@@ -1,17 +1,95 @@
 "use strict";
-/* আক্ষরিক কোরআন — ayah bookmarks + data export/import (v3.9.0).
+/* আক্ষরিক কোরআন — ayah bookmarks + folders + data export/import (v3.11.0).
    Loaded BEFORE app.js (like progress-update.js); app.js globals
    ($, bnNum, esc, surahs, openSurah, currentData, fonts, lastRead,
    readAyahs, showToast, openModal, closeModal...) resolve at runtime.
    Bookmarks live in localStorage "aq-bookmarks":
-   [{surah, ayah, ts, ar, bn}] — ar/bn are short snippets captured when
-   the bookmark was added, so the list works offline. */
+   [{surah, ayah, ts, ar, bn, folderId}] — ar/bn are short snippets
+   captured when the bookmark was added, so the list works offline.
+   Folders live in "aq-bookmark-folders": [{id, name, ts}].
+   folderId null = সাধারণ (uncategorized). v3.9 data without folderId
+   migrates to null without loss. */
 let bookmarks = [];
+let bookmarkFolders = [];
+try {
+  const rawF = JSON.parse(localStorage.getItem("aq-bookmark-folders") || "[]");
+  if (Array.isArray(rawF)) bookmarkFolders = rawF.filter(validFolder)
+    .map((f) => ({ id: String(f.id), name: cleanFolderName(f.name),
+                   ts: Number.isFinite(f.ts) ? f.ts : 0 }))
+    .filter((f) => f.name);
+} catch (e) { bookmarkFolders = []; }
 try {
   const raw = JSON.parse(localStorage.getItem("aq-bookmarks") || "[]");
-  if (Array.isArray(raw)) bookmarks = raw.filter(validBookmark);
+  if (Array.isArray(raw)) bookmarks = raw.filter(validBookmark).map((b) => ({
+    ...b,
+    folderId: (typeof b.folderId === "string" &&
+      bookmarkFolders.some((f) => f.id === b.folderId)) ? b.folderId : null,
+  }));
 } catch (e) { bookmarks = []; }
 let bookmarkSort = "recent"; // "recent" | "surah"
+let bookmarkFilter = "all"; // "all" | "none" | folderId
+
+function validFolder(f) {
+  return f && (typeof f.id === "string" || Number.isFinite(f.id)) &&
+    typeof f.name === "string" && cleanFolderName(f.name).length > 0;
+}
+function cleanFolderName(name) {
+  return String(name == null ? "" : name).trim().replace(/\s+/g, " ").slice(0, 40);
+}
+function folderById(id) {
+  return bookmarkFolders.find((f) => f.id === id) || null;
+}
+function folderName(id) {
+  const f = folderById(id);
+  return f ? f.name : "সাধারণ";
+}
+function saveFolders() {
+  try { localStorage.setItem("aq-bookmark-folders", JSON.stringify(bookmarkFolders)); } catch (e) {}
+}
+function newFolderId() {
+  return "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+/* Returns {folder} or {error} — duplicate names (any case) are refused. */
+function createFolder(name) {
+  const clean = cleanFolderName(name);
+  if (!clean) return { error: "ফোল্ডারের নাম লেখো।" };
+  if (bookmarkFolders.some((f) => f.name.toLowerCase() === clean.toLowerCase()))
+    return { error: `“${clean}” নামে ফোল্ডার আগেই আছে।` };
+  const folder = { id: newFolderId(), name: clean, ts: Date.now() };
+  bookmarkFolders.push(folder);
+  saveFolders();
+  return { folder };
+}
+function renameFolder(id, name) {
+  const f = folderById(id);
+  if (!f) return { error: "ফোল্ডারটা পাওয়া যায়নি।" };
+  const clean = cleanFolderName(name);
+  if (!clean) return { error: "ফোল্ডারের নাম লেখো।" };
+  if (bookmarkFolders.some((x) => x.id !== id &&
+      x.name.toLowerCase() === clean.toLowerCase()))
+    return { error: `“${clean}” নামে ফোল্ডার আগেই আছে।` };
+  f.name = clean;
+  saveFolders();
+  return { folder: f };
+}
+/* Deleting a folder never deletes bookmarks: they become সাধারণ. */
+function deleteFolder(id) {
+  const f = folderById(id);
+  if (!f) return null;
+  let moved = 0;
+  for (const b of bookmarks) if (b.folderId === id) { b.folderId = null; moved++; }
+  bookmarkFolders = bookmarkFolders.filter((x) => x.id !== id);
+  if (bookmarkFilter === id) bookmarkFilter = "all";
+  saveFolders(); saveBookmarks();
+  return { folder: f, moved };
+}
+function setBookmarkFolder(surah, ayah, folderId) {
+  const b = bookmarks.find((x) => x.surah === surah && x.ayah === ayah);
+  if (!b) return false;
+  b.folderId = (folderId && folderById(folderId)) ? folderId : null;
+  saveBookmarks();
+  return true;
+}
 
 function validBookmark(b) {
   return b && Number.isInteger(b.surah) && b.surah >= 1 && b.surah <= 114 &&
@@ -41,25 +119,131 @@ function refreshBookmarkButtons() {
     if (label) label.textContent = on ? "বুকমার্ক করা" : "বুকমার্ক";
   });
 }
+function captureBookmark(surah, ayah, folderId) {
+  const d = (typeof renderedSurah !== "undefined" && renderedSurah === surah &&
+    typeof currentData !== "undefined" && currentData[ayah]) || null;
+  const lit = (window.LITERAL || {})[`${surah}:${ayah}`];
+  bookmarks.push({
+    surah, ayah, ts: Date.now(), folderId: folderId || null,
+    ar: d ? (d.fields.arabic || "").slice(0, 160) : "",
+    bn: d ? (d.fields.bn || "").slice(0, 220) : (lit ? lit.literal.slice(0, 220) : ""),
+  });
+  saveBookmarks();
+  refreshBookmarkButtons();
+  renderBookmarksHome();
+  showToast(`✓ বুকমার্ক করা হয়েছে (${folderName(folderId)}): সূরা ${bmSurahName(surah)} · আয়াত ${bnNum(ayah)}`);
+}
 function toggleBookmark(surah, ayah) {
   const i = bookmarks.findIndex((b) => b.surah === surah && b.ayah === ayah);
   if (i >= 0) {
     bookmarks.splice(i, 1);
     saveBookmarks();
     showToast(`বুকমার্ক সরানো হয়েছে: সূরা ${bmSurahName(surah)} · আয়াত ${bnNum(ayah)}`);
+    refreshBookmarkButtons();
+    renderBookmarksHome();
   } else {
-    const d = (renderedSurah === surah && currentData[ayah]) || null;
-    const lit = (window.LITERAL || {})[`${surah}:${ayah}`];
-    bookmarks.push({
-      surah, ayah, ts: Date.now(),
-      ar: d ? (d.fields.arabic || "").slice(0, 160) : "",
-      bn: d ? (d.fields.bn || "").slice(0, 220) : (lit ? lit.literal.slice(0, 220) : ""),
-    });
-    saveBookmarks();
-    showToast(`✓ বুকমার্ক করা হয়েছে: সূরা ${bmSurahName(surah)} · আয়াত ${bnNum(ayah)}`);
+    openFolderPicker(surah, ayah, null, (folderId) => captureBookmark(surah, ayah, folderId));
   }
-  refreshBookmarkButtons();
-  renderBookmarksHome();
+}
+/* Folder chooser used when adding a bookmark and when moving one.
+   onPick(folderId|null) runs after the modal closes. */
+function openFolderPicker(surah, ayah, currentFolderId, onPick) {
+  const rows = [
+    `<button class="folder-pick${!currentFolderId ? " on" : ""}" data-pick-folder="">` +
+      `<span>সাধারণ (কোনো ফোল্ডার নয়)</span></button>`,
+    ...bookmarkFolders.map((f) =>
+      `<button class="folder-pick${currentFolderId === f.id ? " on" : ""}" data-pick-folder="${esc(f.id)}">` +
+      `<span>${esc(f.name)}</span><span class="folder-count">${bnNum(bookmarks.filter((b) => b.folderId === f.id).length)}টি</span></button>`),
+  ].join("");
+  openModal(`
+    <h3>কোন ফোল্ডারে রাখবে?</h3>
+    <p class="modal-sub">সূরা ${esc(bmSurahName(surah))} · আয়াত ${bnNum(ayah)} — ইচ্ছামতো ফোল্ডার বেছে নাও, যেমন দোয়া, প্রিয় আয়াত, মুখস্থ করার জন্য।</p>
+    <div class="folder-pick-list">${rows}</div>
+    <div class="folder-new-row">
+      <input id="newFolderInput" type="text" maxlength="40" placeholder="নতুন ফোল্ডারের নাম লেখো" aria-label="নতুন ফোল্ডারের নাম">
+      <button id="newFolderBtn" class="primary-btn" type="button">নতুন ফোল্ডার তৈরি করে রাখো</button>
+    </div>
+    <div class="modal-actions"><button id="folderPickCancel" class="act-btn" type="button">বাতিল</button></div>`,
+    { kind: "folder-pick", ayah });
+  document.querySelectorAll("[data-pick-folder]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const id = el.dataset.pickFolder || null;
+      closeModal();
+      onPick(id);
+    }));
+  $("folderPickCancel").onclick = closeModal;
+  const create = () => {
+    const r = createFolder($("newFolderInput").value);
+    if (r.error) { showToast(r.error); return; }
+    closeModal();
+    onPick(r.folder.id);
+  };
+  $("newFolderBtn").onclick = create;
+  $("newFolderInput").addEventListener("keydown", (e) => { if (e.key === "Enter") create(); });
+}
+function openCreateFolder() {
+  openModal(`
+    <h3>নতুন ফোল্ডার</h3>
+    <p class="modal-sub">ইচ্ছামতো নাম দাও — যেমন দোয়া, প্রিয় আয়াত, মুখস্থ করার জন্য।</p>
+    <div class="folder-new-row">
+      <input id="createFolderInput" type="text" maxlength="40" placeholder="ফোল্ডারের নাম লেখো" aria-label="ফোল্ডারের নাম">
+      <button id="createFolderBtn" class="primary-btn" type="button">ফোল্ডার তৈরি করো</button>
+    </div>
+    <div class="modal-actions"><button id="createFolderCancel" class="act-btn" type="button">বাতিল</button></div>`,
+    { kind: "folder-create" });
+  const create = () => {
+    const r = createFolder($("createFolderInput").value);
+    if (r.error) { showToast(r.error); return; }
+    bookmarkFilter = r.folder.id;
+    closeModal();
+    renderBookmarksHome();
+    showToast(`✓ ফোল্ডার তৈরি হয়েছে: ${r.folder.name}`);
+  };
+  $("createFolderBtn").onclick = create;
+  $("createFolderCancel").onclick = closeModal;
+  $("createFolderInput").addEventListener("keydown", (e) => { if (e.key === "Enter") create(); });
+  setTimeout(() => { const i = $("createFolderInput"); if (i) i.focus(); }, 60);
+}
+function openRenameFolder(id) {
+  const f = folderById(id);
+  if (!f) return;
+  openModal(`
+    <h3>ফোল্ডারের নাম বদলাও</h3>
+    <div class="folder-new-row">
+      <input id="renameFolderInput" type="text" maxlength="40" value="${esc(f.name)}" aria-label="ফোল্ডারের নতুন নাম">
+      <button id="renameFolderBtn" class="primary-btn" type="button">নাম বদলাও</button>
+    </div>
+    <div class="modal-actions"><button id="renameFolderCancel" class="act-btn" type="button">বাতিল</button></div>`,
+    { kind: "folder-rename" });
+  const save = () => {
+    const r = renameFolder(id, $("renameFolderInput").value);
+    if (r.error) { showToast(r.error); return; }
+    closeModal();
+    renderBookmarksHome();
+    showToast(`✓ ফোল্ডারের নাম এখন: ${r.folder.name}`);
+  };
+  $("renameFolderBtn").onclick = save;
+  $("renameFolderCancel").onclick = closeModal;
+  $("renameFolderInput").addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+}
+function openDeleteFolder(id) {
+  const f = folderById(id);
+  if (!f) return;
+  const n = bookmarks.filter((b) => b.folderId === id).length;
+  openModal(`
+    <h3>ফোল্ডার মুছে ফেলবে?</h3>
+    <p class="modal-sub">“${esc(f.name)}” ফোল্ডারটা মুছে যাবে। ভেতরের ${bnNum(n)}টি বুকমার্ক মুছবে না — সেগুলো <strong>সাধারণ</strong>-এ চলে যাবে।</p>
+    <div class="modal-actions">
+      <button id="deleteFolderBtn" class="primary-btn" type="button">হ্যাঁ, ফোল্ডার মুছো</button>
+      <button id="deleteFolderCancel" class="act-btn" type="button">বাতিল</button>
+    </div>`, { kind: "folder-delete" });
+  $("deleteFolderBtn").onclick = () => {
+    const r = deleteFolder(id);
+    closeModal();
+    renderBookmarksHome();
+    if (r) showToast(`ফোল্ডার মোছা হয়েছে: ${r.folder.name}। ${bnNum(r.moved)}টি বুকমার্ক সাধারণ-এ গেছে।`);
+  };
+  $("deleteFolderCancel").onclick = closeModal;
 }
 function bmSurahName(n) {
   const s = (typeof surahs !== "undefined" ? surahs : []).find((x) => x.n === n);
@@ -72,13 +256,45 @@ function bmDate(ts) {
       { day: "numeric", month: "long", year: "numeric" });
   } catch (e) { return ""; }
 }
+function filteredBookmarks() {
+  if (bookmarkFilter === "all") return [...bookmarks];
+  if (bookmarkFilter === "none") return bookmarks.filter((b) => !b.folderId);
+  if (!folderById(bookmarkFilter)) { bookmarkFilter = "all"; return [...bookmarks]; }
+  return bookmarks.filter((b) => b.folderId === bookmarkFilter);
+}
 function sortedBookmarks() {
-  const arr = [...bookmarks];
+  const arr = filteredBookmarks();
   if (bookmarkSort === "surah")
     arr.sort((a, b) => a.surah - b.surah || a.ayah - b.ayah);
   else
     arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
   return arr;
+}
+function renderFolderChips() {
+  const bar = $("bookmarkFolders");
+  if (!bar) return;
+  const count = (id) => id === "all" ? bookmarks.length
+    : id === "none" ? bookmarks.filter((b) => !b.folderId).length
+    : bookmarks.filter((b) => b.folderId === id).length;
+  const chip = (id, label) =>
+    `<button class="folder-chip${bookmarkFilter === id ? " on" : ""}" data-folder-filter="${esc(id)}" aria-pressed="${bookmarkFilter === id}">${esc(label)} <span class="folder-count">${bnNum(count(id))}</span></button>`;
+  let html = chip("all", "সব") + chip("none", "সাধারণ") +
+    bookmarkFolders.map((f) => chip(f.id, f.name)).join("");
+  const sel = folderById(bookmarkFilter);
+  if (sel) html += `<span class="folder-manage">
+      <button class="act-btn folder-manage-btn" data-folder-rename="${esc(sel.id)}" type="button">নাম বদলাও</button>
+      <button class="act-btn folder-manage-btn" data-folder-delete="${esc(sel.id)}" type="button">ফোল্ডার মুছো</button>
+    </span>`;
+  bar.innerHTML = html;
+  bar.querySelectorAll("[data-folder-filter]").forEach((el) =>
+    el.addEventListener("click", () => {
+      bookmarkFilter = el.dataset.folderFilter;
+      renderBookmarksHome();
+    }));
+  bar.querySelectorAll("[data-folder-rename]").forEach((el) =>
+    el.addEventListener("click", () => openRenameFolder(el.dataset.folderRename)));
+  bar.querySelectorAll("[data-folder-delete]").forEach((el) =>
+    el.addEventListener("click", () => openDeleteFolder(el.dataset.folderDelete)));
 }
 function renderBookmarksHome() {
   const btn = $("bookmarkListBtn"), box = $("bookmarkList");
@@ -87,20 +303,26 @@ function renderBookmarksHome() {
   const sortBtn = $("bookmarkSortBtn");
   if (sortBtn) sortBtn.textContent = bookmarkSort === "recent"
     ? "সাজানো: সাম্প্রতিক আগে" : "সাজানো: সূরা অনুযায়ী";
-  if (!bookmarks.length) {
-    box.innerHTML = `<p class="search-count bm-empty">এখনো কোনো বুকমার্ক নেই। যেকোনো আয়াতের “বুকমার্ক” বোতামে চাপ দিলে আয়াতটা এখানে জমা হবে, পরে চাপ দিলেই সরাসরি ওই আয়াতে যাওয়া যাবে।</p>`;
+  renderFolderChips();
+  const list = sortedBookmarks();
+  if (!list.length) {
+    box.innerHTML = bookmarks.length
+      ? `<p class="search-count bm-empty">এই ফোল্ডারে এখনো কোনো বুকমার্ক নেই। আয়াত বুকমার্ক করার সময় এই ফোল্ডার বেছে নিলে, বা তালিকা থেকে “ফোল্ডার” বোতামে সরালে, এখানে আসবে।</p>`
+      : `<p class="search-count bm-empty">এখনো কোনো বুকমার্ক নেই। যেকোনো আয়াতের “বুকমার্ক” বোতামে চাপ দিলে ফোল্ডার বেছে রাখা যাবে — যেমন দোয়া, প্রিয় আয়াত, মুখস্থ করার জন্য। পরে চাপ দিলেই সরাসরি ওই আয়াতে যাওয়া যাবে।</p>`;
     return;
   }
-  box.innerHTML = sortedBookmarks().map((b) => {
+  box.innerHTML = list.map((b) => {
     const lit = (window.LITERAL || {})[`${b.surah}:${b.ayah}`];
     const bn = b.bn || (lit ? lit.literal : "");
     return `<div class="bm-item">
       <button class="search-hit bm-hit" data-bm-go="${b.surah}:${b.ayah}">
-        <span class="ayah-ref">সূরা ${esc(bmSurahName(b.surah))} · আয়াত ${bnNum(b.ayah)} <span class="bm-ref">(${bnNum(b.surah)}:${bnNum(b.ayah)})</span></span>
+        <span class="ayah-ref">সূরা ${esc(bmSurahName(b.surah))} · আয়াত ${bnNum(b.ayah)} <span class="bm-ref">(${bnNum(b.surah)}:${bnNum(b.ayah)})</span> <span class="bm-folder-tag">${esc(folderName(b.folderId))}</span></span>
         ${b.ar ? `<span class="hit-ar" lang="ar" dir="rtl">${esc(b.ar)}</span>` : ""}
         ${bn ? `<span class="hit-snippet">${esc(bn)}</span>` : ""}
         ${b.ts ? `<span class="bm-date">বুকমার্ক করা: ${esc(bmDate(b.ts))}</span>` : ""}
       </button>
+      <button class="bm-move" data-bm-move="${b.surah}:${b.ayah}" type="button"
+        aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)} অন্য ফোল্ডারে সরাও" title="ফোল্ডার বদলাও">ফোল্ডার</button>
       <button class="bm-remove" data-bm-remove="${b.surah}:${b.ayah}"
         aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)}-এর বুকমার্ক সরাও" title="বুকমার্ক সরাও">✕</button>
     </div>`;
@@ -115,6 +337,17 @@ function renderBookmarksHome() {
       const [sn, an] = el.dataset.bmRemove.split(":").map(Number);
       toggleBookmark(sn, an);
     }));
+  box.querySelectorAll("[data-bm-move]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const [sn, an] = el.dataset.bmMove.split(":").map(Number);
+      const cur = bookmarks.find((b) => b.surah === sn && b.ayah === an);
+      openFolderPicker(sn, an, cur ? cur.folderId : null, (folderId) => {
+        if (setBookmarkFolder(sn, an, folderId)) {
+          renderBookmarksHome();
+          showToast(`✓ ফোল্ডার বদল হয়েছে: ${folderName(folderId)}`);
+        }
+      });
+    }));
 }
 
 /* ---------- Data export / import ---------- */
@@ -124,10 +357,11 @@ function collectExportData() {
   return {
     app: "akkhorik-quran",
     type: "akkhorik-quran-data",
-    formatVersion: 1,
+    formatVersion: 2,
     appVersion: APP_VERSION,
     exportedAt: new Date().toISOString(),
-    bookmarks: bookmarks.map((b) => ({ ...b })),
+    bookmarkFolders: bookmarkFolders.map((f) => ({ ...f })),
+    bookmarks: bookmarks.map((b) => ({ ...b, folderId: b.folderId || null })),
     readingProgress: JSON.parse(JSON.stringify(readAyahs || {})),
     lastRead: lastRead ? { ...lastRead } : null,
     settings: { fonts: { ...fonts }, audioMode },
@@ -145,14 +379,14 @@ function exportData() {
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast(`✓ ডাটা এক্সপোর্ট হয়েছে: বুকমার্ক ${bnNum(data.bookmarks.length)}টি। ফাইলটা যত্নে রাখো।`);
+    showToast(`✓ ডাটা এক্সপোর্ট হয়েছে: বুকমার্ক ${bnNum(data.bookmarks.length)}টি, ফোল্ডার ${bnNum(data.bookmarkFolders.length)}টি। ফাইলটা যত্নে রাখো।`);
   };
   // On phones the share sheet (Drive/WhatsApp) is often easier than a
   // download folder; offer it when the browser supports file sharing.
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
     openModal(`
       <h3>ডাটা এক্সপোর্ট</h3>
-      <p class="modal-sub">বুকমার্ক ${bnNum(data.bookmarks.length)}টি, পড়ার অগ্রগতি ও সর্বশেষ পড়া জায়গাসহ পুরো ডাটা একটা ফাইলে যাবে। ফোন বদলালে বা অ্যাপ আবার ইনস্টল করলে এই ফাইল ইমপোর্ট করলেই সব ফিরে আসবে।</p>
+      <p class="modal-sub">বুকমার্ক ${bnNum(data.bookmarks.length)}টি, ফোল্ডার ${bnNum(data.bookmarkFolders.length)}টি, পড়ার অগ্রগতি ও সর্বশেষ পড়া জায়গাসহ পুরো ডাটা একটা ফাইলে যাবে। ফোন বদলালে বা অ্যাপ আবার ইনস্টল করলে এই ফাইল ইমপোর্ট করলেই সব ফিরে আসবে।</p>
       <div class="modal-actions">
         <button id="exportShareBtn" class="primary-btn">শেয়ার করে রাখো</button>
         <button id="exportDownloadBtn" class="act-btn">ডাউনলোড করো</button>
@@ -177,6 +411,18 @@ function validateImport(data) {
     const s = (typeof surahs !== "undefined" ? surahs : []).find((x) => x.n === n);
     return s ? s.ayahs : 286;
   };
+  const folders = [];
+  const folderIds = new Set();
+  if (Array.isArray(data.bookmarkFolders)) {
+    for (const f of data.bookmarkFolders) {
+      if (!validFolder(f)) continue;
+      const id = String(f.id), name = cleanFolderName(f.name);
+      if (folderIds.has(id) ||
+          folders.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue;
+      folderIds.add(id);
+      folders.push({ id, name, ts: Number.isFinite(f.ts) ? f.ts : 0 });
+    }
+  }
   const seen = new Set();
   const bms = [];
   for (const b of data.bookmarks) {
@@ -189,6 +435,8 @@ function validateImport(data) {
       ts: Number.isFinite(b.ts) ? b.ts : Date.now(),
       ar: typeof b.ar === "string" ? b.ar.slice(0, 160) : "",
       bn: typeof b.bn === "string" ? b.bn.slice(0, 220) : "",
+      folderId: (typeof b.folderId === "string" && folderIds.has(b.folderId))
+        ? b.folderId : null,
     });
   }
   const progress = {};
@@ -217,12 +465,15 @@ function validateImport(data) {
         ? data.settings.audioMode : "both",
     };
   }
-  return { bookmarks: bms, readingProgress: progress, lastRead: lr, settings,
+  return { bookmarks: bms, bookmarkFolders: folders,
+           readingProgress: progress, lastRead: lr, settings,
            appVersion: typeof data.appVersion === "string" ? data.appVersion : "" };
 }
 function applyImport(incoming, mode) {
   if (mode === "replace") {
+    bookmarkFolders = (incoming.bookmarkFolders || []).map((f) => ({ ...f }));
     bookmarks = incoming.bookmarks;
+    bookmarkFilter = "all";
     for (const k of Object.keys(readAyahs)) delete readAyahs[k];
     Object.assign(readAyahs, incoming.readingProgress);
     lastRead = incoming.lastRead;
@@ -233,8 +484,23 @@ function applyImport(incoming, mode) {
       if (typeof player !== "undefined") { player.mode = incoming.settings.audioMode; updatePlayerUi(); }
     }
   } else { // merge: keep everything current, add what is missing
-    for (const b of incoming.bookmarks)
-      if (!isBookmarked(b.surah, b.ayah)) bookmarks.push(b);
+    // Map imported folders onto existing ones by name (no duplicates);
+    // a clashing id with a different name gets a fresh id.
+    const idMap = {};
+    for (const f of incoming.bookmarkFolders || []) {
+      const sameName = bookmarkFolders.find(
+        (x) => x.name.toLowerCase() === f.name.toLowerCase());
+      if (sameName) { idMap[f.id] = sameName.id; continue; }
+      const id = folderById(f.id) ? newFolderId() : f.id;
+      bookmarkFolders.push({ id, name: f.name, ts: f.ts || Date.now() });
+      idMap[f.id] = id;
+    }
+    for (const b of incoming.bookmarks) {
+      const mapped = { ...b, folderId: b.folderId ? (idMap[b.folderId] || null) : null };
+      const existing = bookmarks.find((x) => x.surah === b.surah && x.ayah === b.ayah);
+      if (!existing) bookmarks.push(mapped);
+      else if (!existing.folderId && mapped.folderId) existing.folderId = mapped.folderId;
+    }
     for (const [k, v] of Object.entries(incoming.readingProgress)) {
       const cur = new Set(readAyahs[k] || []);
       v.forEach((a) => cur.add(a));
@@ -242,6 +508,7 @@ function applyImport(incoming, mode) {
     }
     if (!lastRead && incoming.lastRead) lastRead = incoming.lastRead;
   }
+  saveFolders();
   saveBookmarks();
   saveRead();
   try {
@@ -254,7 +521,7 @@ function applyImport(incoming, mode) {
   renderList($("searchInput") ? $("searchInput").value : "");
   if (renderedSurah) updateReaderReadProgress(renderedSurah);
   const readTotal = Object.values(readAyahs).reduce((t, v) => t + v.length, 0);
-  showToast(`✓ ডাটা ইমপোর্ট হয়েছে: বুকমার্ক ${bnNum(bookmarks.length)}টি, পড়া আয়াত ${bnNum(readTotal)}টি।`);
+  showToast(`✓ ডাটা ইমপোর্ট হয়েছে: বুকমার্ক ${bnNum(bookmarks.length)}টি, ফোল্ডার ${bnNum(bookmarkFolders.length)}টি, পড়া আয়াত ${bnNum(readTotal)}টি।`);
 }
 function importDataFile(file) {
   if (!file) return;
@@ -272,7 +539,7 @@ function importDataFile(file) {
       .reduce((t, v) => t + v.length, 0);
     openModal(`
       <h3>ডাটা ইমপোর্ট</h3>
-      <p class="modal-sub">ফাইলে আছে: বুকমার্ক ${bnNum(incoming.bookmarks.length)}টি, পড়া আয়াত ${bnNum(readTotal)}টি${incoming.lastRead ? `, সর্বশেষ পড়া সূরা ${esc(bmSurahName(incoming.lastRead.surah))} · আয়াত ${bnNum(incoming.lastRead.ayah)}` : ""}।</p>
+      <p class="modal-sub">ফাইলে আছে: বুকমার্ক ${bnNum(incoming.bookmarks.length)}টি, ফোল্ডার ${bnNum((incoming.bookmarkFolders || []).length)}টি, পড়া আয়াত ${bnNum(readTotal)}টি${incoming.lastRead ? `, সর্বশেষ পড়া সূরা ${esc(bmSurahName(incoming.lastRead.surah))} · আয়াত ${bnNum(incoming.lastRead.ayah)}` : ""}।</p>
       <p class="modal-sub"><strong>যোগ করো (Merge)</strong> — বর্তমান ডাটার সঙ্গে ফাইলের ডাটা মিশে যাবে, কিছুই হারাবে না।<br>
       <strong>বদলে দাও (Replace)</strong> — বর্তমান বুকমার্ক ও পড়ার অগ্রগতি মুছে ফাইলের ডাটাই থাকবে।</p>
       <div class="modal-actions">
@@ -297,6 +564,8 @@ function initBookmarks() {
       box.classList.toggle("hidden", !opening);
       const tools = $("bookmarkTools");
       if (tools) tools.classList.toggle("hidden", !opening);
+      const foldersBar = $("bookmarkFolders");
+      if (foldersBar) foldersBar.classList.toggle("hidden", !opening);
       if (opening) renderBookmarksHome();
     };
   }
@@ -305,6 +574,8 @@ function initBookmarks() {
     bookmarkSort = bookmarkSort === "recent" ? "surah" : "recent";
     renderBookmarksHome();
   };
+  const newFolder = $("bookmarkNewFolderBtn");
+  if (newFolder) newFolder.onclick = openCreateFolder;
   const exp = $("dataExportBtn");
   if (exp) exp.onclick = exportData;
   const imp = $("dataImportBtn"), fileInput = $("dataImportFile");

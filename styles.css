@@ -873,3 +873,52 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
   .bm-remove{background:#141a17}
   .bookmark-btn.on{color:#2c1f04}
 }
+
+/* ---------- Bookmark folders (v3.11.0) ---------- */
+.bookmark-tools{gap:8px;flex-wrap:wrap}
+#bookmarkFolders{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0 2px}
+.folder-chip{
+  padding:7px 13px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:700;
+  border:1.5px solid var(--gold-soft);background:var(--card);color:var(--emerald-800);
+}
+.folder-chip.on{
+  background:linear-gradient(120deg,var(--emerald-800),var(--emerald-600));
+  color:#fdf6e0;border-color:var(--gold);
+}
+.folder-count{opacity:.75;font-weight:600;font-size:12.5px}
+.folder-manage{display:inline-flex;gap:7px;margin-left:auto}
+.folder-manage-btn{min-height:36px;font-size:13.5px}
+.bm-folder-tag{
+  display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;
+  background:var(--gold-pale);color:var(--amber-ink);border:1px solid var(--gold-soft);
+  vertical-align:1px;
+}
+.bm-hit{padding-right:118px}
+.bm-move{
+  position:absolute;top:10px;right:52px;height:34px;padding:0 12px;border-radius:999px;
+  border:1.5px solid var(--gold-soft);background:var(--card);color:var(--emerald-800);
+  font-size:13px;font-weight:700;cursor:pointer;line-height:1;
+}
+.bm-move:active{background:var(--gold-pale);color:var(--amber-ink)}
+.folder-pick-list{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.folder-pick{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;
+  padding:12px 15px;border-radius:14px;cursor:pointer;text-align:left;
+  border:1.5px solid var(--gold-soft);background:var(--card);
+  color:var(--emerald-800);font-size:15px;font-weight:700;
+}
+.folder-pick.on{
+  background:linear-gradient(120deg,var(--emerald-800),var(--emerald-600));
+  color:#fdf6e0;border-color:var(--gold);
+}
+.folder-new-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.folder-new-row input{
+  flex:1;min-width:180px;min-height:46px;padding:10px 14px;border-radius:14px;
+  border:1.5px solid var(--gold-soft);background:var(--card);color:inherit;
+  font:inherit;font-size:15px;
+}
+.folder-new-row .primary-btn{min-height:46px}
+@media (prefers-color-scheme:dark){
+  .bm-move{background:#141a17}
+  .folder-chip,.folder-pick{color:#f3e9c8}
+}
