@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.18.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.19.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -730,39 +730,64 @@ async function liveSearch(q) {
   const seq = ++searchSeq;
   if (q.trim().length < 2) { box.innerHTML = ""; box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
+  const local = localSearch(q);
   box.innerHTML = '<p class="center">খোঁজা হচ্ছে…</p>';
+  let apiResults = [], apiTotal = 0;
   try {
-    const url = `${API}/search?q=${encodeURIComponent(q.trim())}&size=20&page=1&language=${detectLang(q)}`;
+    const url = `${API}/search?q=${encodeURIComponent(q.trim())}&size=50&page=1&language=${detectLang(q)}`;
     const res = await fetch(url);
-    if (seq !== searchSeq) return;
-    if (!res.ok || res.status === 204) throw new Error("no results");
-    const data = await res.json();
-    const results = (data.search && data.search.results) || [];
-    if (!results.length) {
-      box.innerHTML = '<p class="center">কোনো আয়াত পাওয়া যায়নি। অন্য শব্দ দিয়ে খোঁজো।</p>';
-      return;
+    if (res.ok && res.status !== 204) {
+      const data = await res.json();
+      apiResults = (data.search && data.search.results) || [];
+      apiTotal = (data.search && data.search.total_results) || 0;
     }
-    box.innerHTML = `<p class="search-count">মোট ${bnNum(data.search.total_results)}টি আয়াত পাওয়া গেছে, প্রথম ${bnNum(results.length)}টি:</p>` +
-      results.map((r) => {
-        const [sn, an] = r.verse_key.split(":").map(Number);
-        const s = surahs.find((x) => x.n === sn);
-        const tr = (r.translations || [])[0];
-        const snippet = tr ? esc(stripTags(tr.text)).slice(0, 220) : "";
-        return `<button class="search-hit" data-hit="${sn}:${an}">
-          <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-          <span class="hit-ar" lang="ar" dir="rtl">${esc(r.text || "")}</span>
-          ${snippet ? `<span class="hit-snippet">${snippet}…</span>` : ""}
-        </button>`;
-      }).join("");
-    box.querySelectorAll("[data-hit]").forEach((b) =>
-      b.addEventListener("click", () => {
-        const [sn, an] = b.dataset.hit.split(":").map(Number);
-        openSurah(sn, an);
-      }));
-  } catch (e) {
-    if (seq !== searchSeq) return;
+  } catch (e) { /* local results still shown */ }
+  if (seq !== searchSeq) return;
+  const seen = new Set(local.map((e) => e.key));
+  const apiOnly = apiResults.filter((r) => !seen.has(r.verse_key));
+  if (!local.length && !apiOnly.length) {
     box.innerHTML = '<p class="center">কোনো আয়াত পাওয়া যায়নি। অন্য শব্দ দিয়ে খোঁজো।</p>';
+    return;
   }
+  const shownLocal = local.slice(0, 60);
+  const shownApi = apiOnly.slice(0, Math.max(0, 60 - shownLocal.length));
+  const totalNote = local.length
+    ? `আক্ষরিক অনুবাদে ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে` +
+      (apiTotal ? `, সাধারণ অনুবাদ/আরবিতে আরও ${bnNum(apiTotal)}টি` : "") +
+      ` — প্রথম ${bnNum(shownLocal.length + shownApi.length)}টি:`
+    : `মোট ${bnNum(apiTotal)}টি আয়াত পাওয়া গেছে, প্রথম ${bnNum(shownApi.length)}টি:`;
+  const localHtml = shownLocal.map((e) => {
+    const [sn, an] = e.key.split(":").map(Number);
+    const sur = surahs.find((x) => x.n === sn);
+    const nq = normalizeSearch(q);
+    const fieldIdx = e.norm.findIndex((f) => f.includes(nq));
+    const snippet = fieldIdx === 4 ? e.lit.literal : e.fields[fieldIdx];
+    const arabic = e.lit.words.map((w) => w[0]).join(" ");
+    return `<button class="search-hit" data-hit="${sn}:${an}">
+      <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
+      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, q)}</span>
+      <span class="hit-snippet">${highlightText(snippetAround(snippet, q, 240), q)}</span>
+    </button>`;
+  }).join("");
+  const apiHtml = shownApi.map((r) => {
+    const [sn, an] = r.verse_key.split(":").map(Number);
+    const sur = surahs.find((x) => x.n === sn);
+    const tr = (r.translations || [])[0];
+    const snippet = tr ? stripTags(tr.text) : "";
+    const lit = (window.LITERAL || {})[r.verse_key];
+    return `<button class="search-hit" data-hit="${sn}:${an}">
+      <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
+      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(r.text || "", q)}</span>
+      ${snippet ? `<span class="hit-snippet">${highlightText(snippetAround(snippet, q, 240), q)}</span>` : ""}
+      ${lit ? `<span class="hit-snippet">${highlightText(snippetAround(lit.literal, q, 240), q)}</span>` : ""}
+    </button>`;
+  }).join("");
+  box.innerHTML = `<p class="search-count">${totalNote}</p>` + localHtml + apiHtml;
+  box.querySelectorAll("[data-hit]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const [sn, an] = b.dataset.hit.split(":").map(Number);
+      openSurah(sn, an);
+    }));
 }
 
 /* ---------- Reader ---------- */
@@ -845,8 +870,8 @@ function ayahHtml(surah, verse) {
     bnGeneral, enGeneral,
     diff: diffOf(key),
     hasPron: !!lit,
-    searchText: [arabicCopy, arabicDisplay, lit ? lit.pron : "", lit ? lit.literal : bnGeneral,
-      litEn || enGeneral,
+    searchText: [arabicCopy, arabicDisplay, lit ? lit.pron : "", lit ? lit.literal : "",
+      bnGeneral, litEn || "", enGeneral,
       lit ? lit.words.map((w) => w.join(" ")).join(" ") :
         apiWordsText(verse)].join(" "),
     shanObj: shan || null,
@@ -1103,10 +1128,85 @@ async function openShanPopup(ayahN) {
 /* ---------- In-surah live search (only the open surah) ---------- */
 function normalizeSearch(s) {
   return String(s ?? "")
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")          // Arabic diacritics + tatweel
+    .normalize("NFC")
+    .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "") // Arabic diacritics/tatweel/marks
     .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
     .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+    .replace(/[\u200C\u200D]/g, "")                              // ZWNJ/ZWJ
+    .replace(/য়/g, "য়").replace(/ড়/g, "ড়").replace(/ঢ়/g, "ঢ়")
+    .replace(/ঈ/g, "ই").replace(/ী/g, "ি").replace(/ঊ/g, "উ").replace(/ূ/g, "ু")
+    .replace(/ণ/g, "ন").replace(/ং/g, "ঙ").replace(/ঃ/g, "")
+    .replace(/[’‘`]/g, "'").replace(/[\u09E6-\u09EF]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d))
     .toLowerCase().replace(/\s+/g, " ").trim();
+}
+/* Highlight every occurrence of the query in text, matching through the
+   same normalization (Arabic diacritics, Bengali spelling variants), so
+   what search matched is exactly what the eye sees highlighted. */
+function highlightText(text, q) {
+  const raw = String(text ?? "");
+  const nq = normalizeSearch(q);
+  if (!nq) return esc(raw);
+  // Build normalized copy with a map back to raw indices.
+  let norm = "", map = [];
+  for (let i = 0; i < raw.length; i++) {
+    const c = normalizeSearch(raw[i]);
+    for (const ch of c) { norm += ch; map.push(i); }
+    if (raw[i] === " " && norm && !norm.endsWith(" ")) { norm += " "; map.push(i); }
+  }
+  let out = "", pos = 0, idx;
+  while ((idx = norm.indexOf(nq, pos)) !== -1) {
+    const start = map[idx], end = map[idx + nq.length - 1] + 1;
+    out += esc(raw.slice(pos === 0 ? 0 : map[pos] ?? 0, start)) +
+      '<mark class="hit-mark">' + esc(raw.slice(start, end)) + "</mark>";
+    pos = idx + nq.length;
+    if (pos >= norm.length) { out += esc(raw.slice(end)); return out; }
+    // continue: remember raw offset via closure var on function
+    highlightText._rawPos = end;
+    // rebuild remainder handling below
+    const rest = raw.slice(end);
+    // recurse on rest to keep offsets simple
+    return out + highlightText(rest, q);
+  }
+  return esc(raw);
+}
+function snippetAround(text, q, len) {
+  const raw = String(text ?? "");
+  if (raw.length <= len) return raw;
+  const nq = normalizeSearch(q);
+  let norm = "", map = [];
+  for (let i = 0; i < raw.length; i++) {
+    const c = normalizeSearch(raw[i]);
+    for (const ch of c) { norm += ch; map.push(i); }
+    if (raw[i] === " " && norm && !norm.endsWith(" ")) { norm += " "; map.push(i); }
+  }
+  const idx = norm.indexOf(nq);
+  if (idx === -1) return raw.slice(0, len) + "…";
+  const at = map[idx];
+  const start = Math.max(0, at - 60);
+  return (start ? "…" : "") + raw.slice(start, start + len) + (start + len < raw.length ? "…" : "");
+}
+/* Local literal index: every handcrafted ayah's literal Bengali + literal
+   English + pronunciation + word-by-word (Arabic + Bengali). Home search
+   MUST check this first — the Quran.com API search returns 0 for common
+   Bengali words like "আমরা" and knows nothing of our literal layer. */
+let localIndex = null;
+function buildLocalIndex() {
+  if (localIndex) return localIndex;
+  localIndex = Object.keys(window.LITERAL || {}).map((key) => {
+    const lit = window.LITERAL[key];
+    const fields = [lit.literal, (window.LITERAL_EN || {})[key] || "", lit.pron,
+      lit.words.map((w) => w[1]).join(" "), lit.words.map((w) => w[0]).join(" ")];
+    return { key, lit, fields, norm: fields.map(normalizeSearch) };
+  });
+  return localIndex;
+}
+function localSearch(q) {
+  const nq = normalizeSearch(q);
+  if (nq.length < 2) return [];
+  return buildLocalIndex()
+    .filter((e) => e.norm.some((f) => f.includes(nq)))
+    .sort((a, b) => { const [as, aa] = a.key.split(":").map(Number), [bs, ba] = b.key.split(":").map(Number);
+      return as - bs || aa - ba; });
 }
 function inSurahSearch(q) {
   const box = $("surahSearchResults");
@@ -1124,8 +1224,8 @@ function inSurahSearch(q) {
   box.innerHTML = `<p class="search-count">এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:</p>` +
     hits.map((d) => `<button class="search-hit" data-surah-hit="${d.ayahN}">
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>
-        <span class="hit-ar" lang="ar" dir="rtl">${esc(d.fields.arabic)}</span>
-        <span class="hit-snippet">${esc(d.fields.bn).slice(0, 220)}</span>
+        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, q)}</span>
+        <span class="hit-snippet">${highlightText(snippetAround(d.searchText, q, 240), q)}</span>
       </button>`).join("");
   box.querySelectorAll("[data-surah-hit]").forEach((b) =>
     b.addEventListener("click", () => jumpToAyah(Number(b.dataset.surahHit))));

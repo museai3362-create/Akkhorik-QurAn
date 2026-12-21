@@ -999,3 +999,7 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
 @media(min-width:760px){
   .options-grid{grid-template-columns:repeat(3,1fr)}
 }
+
+/* search match highlight (v3.19.0) */
+.hit-mark{background:#ffe58a;color:#3a2c00;border-radius:4px;padding:0 2px;font-weight:700}
+@media (prefers-color-scheme:dark){.hit-mark{background:#8a6d1a;color:#fff}}
