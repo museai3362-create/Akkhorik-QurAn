@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.31.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.32.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -521,28 +521,39 @@ function onPopState(e) {
   }
 }
 
-/* ---------- Surah row touch highlight + return glow (v3.31.0) ----------
-   Finger on a home surah row (tap or while scrolling) lights that row
-   with a soft gold glow + shimmer; back from a surah pulses the
-   last-selected row for ~3s. rAF-throttled, class toggles only. */
-let touchingCard = null;
+/* ---------- Surah row cute glow animation (v3.32.0) ----------
+   The LAST touched / hovered / opened surah row keeps animating
+   (gold shimmer sweep, pulsing glow, gentle breathing, sparkles)
+   even after the finger lifts or the mouse moves away — until
+   another row is touched/hovered. Mouse hover moves the glow to
+   the row under the cursor. Remembered across list re-renders and
+   app reopen (localStorage). rAF-throttled, class toggles only,
+   only one row animates at a time (no scroll lag). */
+let activeSurahRow = (() => {
+  try { const n = Number(localStorage.getItem("aq-active-surah")); return n >= 1 && n <= 114 ? n : null; }
+  catch (e) { return null; }
+})();
 let touchRaf = 0;
-function setTouching(card, x, y) {
-  if (touchingCard && touchingCard !== card) touchingCard.classList.remove("touching");
-  touchingCard = card;
+function setActiveSurah(card, x, y) {
   if (!card) return;
-  const r = card.getBoundingClientRect();
-  card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
-  card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
-  if (!card.classList.contains("touching")) {
-    card.classList.remove("touching");
-    void card.offsetWidth; // restart shimmer
-    card.classList.add("touching");
+  const n = Number(card.dataset.surah);
+  if (x != null && y != null) {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
+    card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
   }
+  if (activeSurahRow === n && card.classList.contains("surah-active")) return;
+  document.querySelectorAll(".surah-card.surah-active").forEach((c) => {
+    if (c !== card) c.classList.remove("surah-active");
+  });
+  activeSurahRow = n;
+  try { localStorage.setItem("aq-active-surah", String(n)); } catch (e) {}
+  card.classList.add("surah-active");
 }
-function clearTouching() {
-  if (touchingCard) touchingCard.classList.remove("touching");
-  touchingCard = null;
+function applyActiveSurahRow() {
+  if (!activeSurahRow) return;
+  const card = document.querySelector(`#surahList [data-surah="${activeSurahRow}"]`);
+  if (card) card.classList.add("surah-active");
 }
 function initSurahTouch() {
   const list = $("surahList");
@@ -551,35 +562,32 @@ function initSurahTouch() {
     const el = document.elementFromPoint(x, y);
     return el && el.closest ? el.closest(".surah-card") : null;
   };
+  const queue = (x, y) => {
+    if (touchRaf) return;
+    touchRaf = requestAnimationFrame(() => { touchRaf = 0; setActiveSurah(at(x, y), x, y); });
+  };
   list.addEventListener("touchstart", (e) => {
-    const t = e.touches[0]; if (t) setTouching(at(t.clientX, t.clientY), t.clientX, t.clientY);
+    const t = e.touches[0]; if (t) setActiveSurah(at(t.clientX, t.clientY), t.clientX, t.clientY);
   }, { passive: true });
   list.addEventListener("touchmove", (e) => {
-    const t = e.touches[0]; if (!t || touchRaf) return;
-    const x = t.clientX, y = t.clientY;
-    touchRaf = requestAnimationFrame(() => { touchRaf = 0; setTouching(at(x, y), x, y); });
+    const t = e.touches[0]; if (t) queue(t.clientX, t.clientY);
   }, { passive: true });
-  ["touchend", "touchcancel"].forEach((ev) =>
-    list.addEventListener(ev, () => setTimeout(clearTouching, 180), { passive: true }));
+  /* Finger lifted: glow STAYS on the last touched row (no clear). */
+  list.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return; // mouse/pen hover
+    queue(e.clientX, e.clientY);
+  }, { passive: true });
   list.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch") return;
-    setTouching(at(e.clientX, e.clientY), e.clientX, e.clientY);
+    setActiveSurah(at(e.clientX, e.clientY), e.clientX, e.clientY);
   });
-  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
-    list.addEventListener(ev, () => { if (ev !== "pointerleave" || !touchingCard) setTimeout(clearTouching, 180); }));
+  /* Mouse leaving the list: last hovered row keeps animating. */
 }
-let glowTimer = 0;
 function glowLastSurah() {
-  clearTimeout(glowTimer);
-  const run = () => {
-    if (currentView !== "homeView") return;
-    const card = document.querySelector(`[data-surah="${homeAnchorSurah}"]`);
-    if (!card) return;
-    card.classList.remove("return-glow");
-    void card.offsetWidth; // restart animation
-    card.classList.add("return-glow");
-    glowTimer = setTimeout(() => card.classList.remove("return-glow"), 3300);
-  };
+  // Back from a surah: last-opened row becomes the glowing row and
+  // keeps animating until another row is touched/hovered.
+  if (homeAnchorSurah) activeSurahRow = homeAnchorSurah;
+  const run = () => { if (currentView === "homeView") applyActiveSurahRow(); };
   requestAnimationFrame(run);
   setTimeout(run, 350); // again after scroll-restore settles
 }
@@ -601,10 +609,12 @@ function renderList(filter = "") {
       <span class="surah-chevron" aria-hidden="true">›</span>
     </button></li>`).join("");
   $("noResult").classList.toggle("hidden", items.length > 0);
+  applyActiveSurahRow(); // last touched/opened row keeps its glow
   document.querySelectorAll("[data-surah]").forEach((b) =>
     b.addEventListener("click", () => {
       homeScrollY = window.scrollY;
       homeAnchorSurah = Number(b.dataset.surah);
+      setActiveSurah(b);
       openSurah(homeAnchorSurah);
     }));
 }
