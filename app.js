@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.25.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.26.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -451,7 +451,7 @@ function foldName(s) {
   let t = normalizeSearch(toEnDigits(s))
     .replace(/['’`\-_।,]/g, " ")
     .replace(/\b(surah|sura|soora)\b/g, " ")
-    .replace(/সূরা/g, " ")
+    .replace(/সুরা/g, " ")
     .replace(/\s+/g, " ").trim();
   // Bengali spelling variants people commonly type.
   t = t.replace(/য়/g, "\uE000").replace(/য/g, "জ").replace(/\uE000/g, "য়")
@@ -790,7 +790,9 @@ async function liveSearch(q) {
       ${lit ? `<span class="hit-snippet">${highlightText(snippetAround(lit.literal, terms, 240), terms)}</span>` : ""}
     </button>`;
   }).join("");
-  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + `<p class="search-count">${totalNote}</p>` + localHtml + apiHtml;
+  const spellNote = !note && local.length && !local.some((e) => e.exact)
+    ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
+  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote + `<p class="search-count">${totalNote}</p>` + localHtml + apiHtml;
   box.querySelectorAll("[data-hit]").forEach((b) =>
     b.addEventListener("click", () => {
       const [sn, an] = b.dataset.hit.split(":").map(Number);
@@ -1390,69 +1392,108 @@ function expandQuery(q) {
   const nq = normalizeSearch(q);
   const group = SYNONYM_GROUPS.find((g) => g.some((w) => normalizeSearch(w) === nq));
   if (!group) return { terms: [q], note: "" };
-  const others = group.filter((w) => normalizeSearch(w) !== nq);
+  const others = group.filter((w) => w !== q.trim());
   return { terms: [q, ...others],
     note: `“${q.trim()}” = ${others.join(" / ")} হিসেবেও খোঁজা হয়েছে` };
 }
-function normalizeSearch(s) {
+/* Light normalization: script/diacritic cleanup only, spelling kept.
+   Used to rank exact-spelling matches before phonetic ones. */
+function normalizeExact(s) {
   return String(s ?? "")
     .normalize("NFC")
     .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "") // Arabic diacritics/tatweel/marks
     .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
     .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+    .replace(/صلو/g, "صلا").replace(/زكو/g, "زكا").replace(/حيو/g, "حيا")
+    .replace(/مشكو/g, "مشكا").replace(/ربوا/g, "ربا") // Uthmani spelling: الصلوة=الصلاة
     .replace(/[\u200C\u200D]/g, "")                              // ZWNJ/ZWJ
-    .replace(/য়/g, "য").replace(/ড়/g, "ড").replace(/ঢ়/g, "ঢ")
-    .replace(/ঈ/g, "ই").replace(/ী/g, "ি").replace(/ঊ/g, "উ").replace(/ূ/g, "ু")
-    .replace(/ণ/g, "ন").replace(/ং/g, "ঙ").replace(/ঃ/g, "")
     .replace(/[’‘`]/g, "'").replace(/[\u09E6-\u09EF]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d))
     .toLowerCase().replace(/\s+/g, " ").trim();
+}
+/* Phonetic normalization: Bengali letters that sound the same are folded
+   to one form, on BOTH the query and the indexed text, so any spelling
+   people type still finds the ayah — রোযা=রোজা, যল=জল, নামায=নামাজ,
+   যান্নাত=জান্নাত, বাতাশ=বাতাস, সিঙ্গা=শিঙ্গা, কোরান=কোরআন, ইমান=ঈমান.
+   Folds: জ/য/য়/ইয়, শ/ষ/স, ণ/ন, ঞ/ন, ঈ/ই, ঊ/উ, ঐ/ওই, ঔ/ওউ, ঋ/রি,
+   ড়/ঢ়/র, ক্ষ/খ, জ্ঞ/গ্গ, ্য-ফলা/ে, ভ/ব, ং/ঙ, ঃ ও ঁ বাদ,
+   হসন্ত বাদ (যুক্তাক্ষর ভাঙা বানানেও মিলবে). Exact-spelling matches are
+   ranked first (normalizeExact), phonetic-only matches after. */
+function normalizeSearch(s) {
+  return normalizeExact(s)
+    .replace(/ক্ষ/g, "খ").replace(/জ্ঞ/g, "গ্গ")
+    .replace(/্যা/g, "ে").replace(/্য/g, "ে")
+    .replace(/ইয়/g, "য়")
+    .replace(/ঐ/g, "ওই").replace(/ঔ/g, "ওউ")
+    .replace(/ৈ/g, "োই").replace(/ৌ/g, "োউ")
+    .replace(/ঋ/g, "রি").replace(/ৃ/g, "রি")
+    .replace(/য়/g, "য").replace(/য\u09BC/g, "য")
+    .replace(/ড়/g, "র").replace(/ড\u09BC/g, "র")
+    .replace(/ঢ়/g, "র").replace(/ঢ\u09BC/g, "র")
+    .replace(/য/g, "জ").replace(/[শষ]/g, "স")
+    .replace(/ণ/g, "ন").replace(/ঞ/g, "ন")
+    .replace(/ঈ/g, "ই").replace(/ী/g, "ি")
+    .replace(/ঊ/g, "উ").replace(/ূ/g, "ু")
+    .replace(/ভ/g, "ব")
+    .replace(/ং/g, "ঙ").replace(/ঃ/g, "").replace(/ঁ/g, "")
+    .replace(/\u09BC/g, "").replace(/্/g, "");
 }
 /* Highlight every occurrence of the query in text, matching through the
    same normalization (Arabic diacritics, Bengali spelling variants), so
    what search matched is exactly what the eye sees highlighted. */
+/* Normalized copy of raw text with a map back to raw indices. Multi-char
+   Bengali sequences that fold as one sound (ক্ষ, জ্ঞ, ্য-ফলা, ইয়) are
+   consumed as one segment so the map stays exact. */
+function buildNormMap(raw) {
+  let norm = "", map = [], mapEnd = [];
+  const SEQS = ["্যা", "ক্ষ", "জ্ঞ", "ইয়", "্য", "ড\u09BC", "ঢ\u09BC", "য\u09BC"];
+  for (let i = 0; i < raw.length;) {
+    if (raw[i] === " ") {
+      if (norm && !norm.endsWith(" ")) { norm += " "; map.push(i); mapEnd.push(i + 1); }
+      i++; continue;
+    }
+    const seq = SEQS.find((s) => raw.startsWith(s, i));
+    const seg = seq || raw[i];
+    const c = normalizeSearch(seg);
+    for (const ch of c) { norm += ch; map.push(i); mapEnd.push(i + seg.length); }
+    i += seg.length;
+  }
+  // Arabic Uthmani folds span letters separated by diacritics in the raw
+  // text (ٱلصَّلَوٰة), so apply them on the built norm, adjusting the map.
+  for (const [from, to] of [["صلو", "صلا"], ["زكو", "زكا"], ["حيو", "حيا"],
+      ["مشكو", "مشكا"], ["ربوا", "ربا"]]) {
+    let at;
+    while ((at = norm.indexOf(from)) !== -1) {
+      norm = norm.slice(0, at) + to + norm.slice(at + from.length);
+      const m = map.slice(at, at + from.length), me = mapEnd.slice(at, at + from.length);
+      map.splice(at, from.length, ...to.split("").map((_, k) => m[Math.min(k, m.length - 1)]));
+      mapEnd.splice(at, from.length, ...to.split("").map((_, k) => me[Math.min(k, me.length - 1)]));
+    }
+  }
+  return { norm, map, mapEnd };
+}
 function highlightText(text, q) {
   const raw = String(text ?? "");
   const terms = (Array.isArray(q) ? q : [q]).map(normalizeSearch).filter(Boolean);
   if (!terms.length) return esc(raw);
-  // Build normalized copy with a map back to raw indices.
-  let norm = "", map = [];
-  for (let i = 0; i < raw.length; i++) {
-    const c = normalizeSearch(raw[i]);
-    for (const ch of c) { norm += ch; map.push(i); }
-    if (raw[i] === " " && norm && !norm.endsWith(" ")) { norm += " "; map.push(i); }
+  const { norm, map, mapEnd } = buildNormMap(raw);
+  let idx = -1, nq = "";
+  for (const t of terms) { const i = norm.indexOf(t); if (i !== -1 && (idx === -1 || i < idx)) { idx = i; nq = t; } }
+  if (idx === -1) return esc(raw);
+  let start = map[idx], end = mapEnd[idx + nq.length - 1];
+  if (/[\u0600-\u06FF]/.test(nq)) {
+    // Arabic: highlight the whole word so letter joining stays intact.
+    while (start > 0 && !/\s/.test(raw[start - 1])) start--;
+    while (end < raw.length && !/\s/.test(raw[end])) end++;
   }
-  let out = "", pos = 0, idx = -1, nq = "";
-  for (const t of terms) { const i = norm.indexOf(t, pos); if (i !== -1 && (idx === -1 || i < idx)) { idx = i; nq = t; } }
-  while (idx !== -1) {
-    let start = map[idx], end = map[idx + nq.length - 1] + 1;
-    if (/[\u0600-\u06FF]/.test(nq)) {
-      // Arabic: highlight the whole word so letter joining stays intact.
-      while (start > 0 && !/\s/.test(raw[start - 1])) start--;
-      while (end < raw.length && !/\s/.test(raw[end])) end++;
-    }
-    out += esc(raw.slice(pos === 0 ? 0 : map[pos] ?? 0, start)) +
-      '<mark class="hit-mark">' + esc(raw.slice(start, end)) + "</mark>";
-    pos = idx + nq.length;
-    if (pos >= norm.length) { out += esc(raw.slice(end)); return out; }
-    // continue: remember raw offset via closure var on function
-    highlightText._rawPos = end;
-    // rebuild remainder handling below
-    const rest = raw.slice(end);
-    // recurse on rest to keep offsets simple
-    return out + highlightText(rest, q);
-  }
-  return esc(raw);
+  return esc(raw.slice(0, start)) +
+    '<mark class="hit-mark">' + esc(raw.slice(start, end)) + "</mark>" +
+    highlightText(raw.slice(end), q);
 }
 function snippetAround(text, q, len) {
   const raw = String(text ?? "");
   if (raw.length <= len) return raw;
   const terms = (Array.isArray(q) ? q : [q]).map(normalizeSearch).filter(Boolean);
-  let norm = "", map = [];
-  for (let i = 0; i < raw.length; i++) {
-    const c = normalizeSearch(raw[i]);
-    for (const ch of c) { norm += ch; map.push(i); }
-    if (raw[i] === " " && norm && !norm.endsWith(" ")) { norm += " "; map.push(i); }
-  }
+  const { norm, map } = buildNormMap(raw);
   let idx = -1;
   for (const t of terms) { const i = norm.indexOf(t); if (i !== -1 && (idx === -1 || i < idx)) idx = i; }
   if (idx === -1) return raw.slice(0, len) + "…";
@@ -1471,17 +1512,29 @@ function buildLocalIndex() {
     const lit = window.LITERAL[key];
     const fields = [lit.literal, (window.LITERAL_EN || {})[key] || "", lit.pron,
       lit.words.map((w) => w[1]).join(" "), lit.words.map((w) => w[0]).join(" ")];
-    return { key, lit, fields, norm: fields.map(normalizeSearch) };
+    return { key, lit, fields, norm: fields.map(normalizeSearch),
+      normExact: fields.map(normalizeExact) };
   });
   return localIndex;
+}
+/* Exact-spelling terms for ranking: only variants in the query's own
+   script, so e.g. যান্নাত is not ranked by English "heaven" matches. */
+function exactTerms(q, terms) {
+  const script = (s) => /[\u0980-\u09FF]/.test(s) ? "bn" : /[\u0600-\u06FF]/.test(s) ? "ar" : "en";
+  const qs = script(q);
+  return (terms || [q]).filter((t) => script(t) === qs)
+    .map(normalizeExact).filter((t) => t.length >= 2);
 }
 function localSearch(q, terms) {
   const nqs = (terms || [q]).map(normalizeSearch).filter((t) => t.length >= 2);
   if (!nqs.length) return [];
+  const eqs = exactTerms(q, terms);
   return buildLocalIndex()
     .filter((e) => e.norm.some((f) => nqs.some((nq) => f.includes(nq))))
-    .sort((a, b) => { const [as, aa] = a.key.split(":").map(Number), [bs, ba] = b.key.split(":").map(Number);
-      return as - bs || aa - ba; });
+    .map((e) => ({ ...e, exact: e.normExact.some((f) => eqs.some((t) => f.includes(t))) }))
+    .sort((a, b) => (b.exact - a.exact) ||
+      (() => { const [as, aa] = a.key.split(":").map(Number), [bs, ba] = b.key.split(":").map(Number);
+        return as - bs || aa - ba; })());
 }
 /* Search-term highlight inside the reader: wrap matches in <mark> in the
    rendered ayah text only. Copy/share read currentData fields, never the
@@ -1507,16 +1560,20 @@ function inSurahSearch(q) {
   applySearchHighlight(q);
   const { terms, note } = expandQuery(q.trim());
   const nterms = terms.map(normalizeSearch);
+  const eterms = exactTerms(q, terms);
   const hits = Object.values(currentData)
     .filter((d) => nterms.some((t) => normalizeSearch(d.searchText).includes(t)))
-    .sort((a, b) => a.ayahN - b.ayahN);
+    .map((d) => ({ ...d, exact: eterms.some((t) => normalizeExact(d.searchText).includes(t)) }))
+    .sort((a, b) => (b.exact - a.exact) || (a.ayahN - b.ayahN));
   box.classList.remove("hidden");
   if (!hits.length) {
     box.innerHTML = '<p class="center">এই সূরায় কোনো আয়াত পাওয়া যায়নি।</p>';
     return;
   }
   const s = surahs.find((x) => x.n === currentSurah);
-  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") +
+  const spellNote = !note && !hits.some((d) => d.exact)
+    ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
+  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
     `<p class="search-count">এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:</p>` +
     hits.map((d) => `<button class="search-hit" data-surah-hit="${d.ayahN}">
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>
