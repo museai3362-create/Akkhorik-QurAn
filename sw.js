@@ -1,9 +1,9 @@
-// আক্ষরিক কোরআন service worker — v2.7.1
+// আক্ষরিক কোরআন service worker — v2.8.0
 // Network-first for the app shell so a new deploy reaches the phone on reopen;
 // cache is only an offline fallback. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v2.7.1";
+const CACHE = "akkhorik-quran-v2.8.0";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
-const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "audio-parts.js", "progress-update.js", "surahs.json", "manifest.json", "icon.svg"];
+const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "audio-parts.js", "progress-update.js", "surahs.json", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
