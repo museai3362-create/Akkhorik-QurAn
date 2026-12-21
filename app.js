@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.29.2"; // SINGLE source of truth for running version
+const APP_VERSION = "3.30.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -21,6 +21,11 @@ let fonts = (() => { try { const f = JSON.parse(localStorage.getItem("aq-fonts")
            bn: Math.min(52, Math.max(12, Number(f.bn) || 17)) }; }
   catch (e) { return { ar: 32, bn: 17 }; } })();
 let lastRead = JSON.parse(localStorage.getItem("aq-last") || "null");
+/* Home scroll position (v3.30.0): remembered continuously while on home
+   and anchored to the surah card he tapped, so phone back from a surah
+   (e.g. Ar-Rahman) returns home exactly there — never jumps to Fatiha. */
+let homeScrollY = 0;
+let homeAnchorSurah = null;
 
 function applyFonts() {
   document.documentElement.style.setProperty("--ar-size", fonts.ar + "px");
@@ -326,6 +331,7 @@ const PANEL_TITLES = {
   bookmarks: "আমার বুকমার্ক",
   diff: "পার্থক্যের আয়াত",
   data: "ডাটা এক্সপোর্ট / ইমপোর্ট",
+  offline: "অফলাইন ডাউনলোড",
 };
 function showPanelUi(kind, scrollY = 0) {
   $("panelTitle").textContent = PANEL_TITLES[kind] || "";
@@ -339,6 +345,8 @@ function showPanelUi(kind, scrollY = 0) {
   }
   $("diffList").classList.toggle("hidden", kind !== "diff");
   $("dataPanel").classList.toggle("hidden", kind !== "data");
+  $("offlinePanel").classList.toggle("hidden", kind !== "offline");
+  if (kind === "offline") renderOfflinePanel();
   show("panelView", scrollY);
 }
 function openPanel(kind) {
@@ -409,6 +417,7 @@ function saveScroll() {
   }
 }
 function pushNav(state) {
+  if (currentView === "homeView") homeScrollY = window.scrollY;
   saveScroll();
   history.pushState({ app: true, scrollY: 0, ...state }, "", navUrl(state));
 }
@@ -419,9 +428,29 @@ function goHome(scrollY = 0) {
   closeModalUi();
   const q = $("searchInput") ? $("searchInput").value : "";
   renderList(q); // refresh per-surah reading % after reading
-  show("homeView", scrollY);
+  const target = scrollY || homeScrollY || 0;
+  show("homeView", target);
   renderContinue();
   renderBookmarksHome();
+  if (target > 0) {
+    // Re-apply after layout/fonts settle; if still far from the tapped
+    // surah card, land on that card instead of the top of the list.
+    const restore = () => {
+      if (currentView !== "homeView") return;
+      window.scrollTo(0, target);
+      if (homeAnchorSurah && !q.trim()) {
+        const card = document.querySelector(`[data-surah="${homeAnchorSurah}"]`);
+        if (card) {
+          const r = card.getBoundingClientRect();
+          if (r.bottom < 0 || r.top > window.innerHeight)
+            window.scrollTo(0, Math.max(0, r.top + window.scrollY - stickyOffset()));
+        }
+      }
+    };
+    requestAnimationFrame(restore);
+    setTimeout(restore, 80);
+    setTimeout(restore, 300);
+  }
 }
 function openAbout() {
   if (currentView === "aboutView") return;
@@ -478,7 +507,7 @@ function onPopState(e) {
     showPanelUi(st.panel || "picker", st.scrollY || 0);
   } else if (st.view === "home") {
     openSeq++;
-    goHome(st.scrollY || 0);
+    goHome(st.scrollY || homeScrollY || 0);
   } else if (st.view === "about") {
     openSeq++;
     show("aboutView", st.scrollY || 0);
@@ -509,7 +538,11 @@ function renderList(filter = "") {
     </button></li>`).join("");
   $("noResult").classList.toggle("hidden", items.length > 0);
   document.querySelectorAll("[data-surah]").forEach((b) =>
-    b.addEventListener("click", () => openSurah(Number(b.dataset.surah))));
+    b.addEventListener("click", () => {
+      homeScrollY = window.scrollY;
+      homeAnchorSurah = Number(b.dataset.surah);
+      openSurah(homeAnchorSurah);
+    }));
 }
 
 function renderContinue() {
@@ -895,6 +928,13 @@ async function liveSearch(q) {
 /* ---------- Reader ---------- */
 async function fetchSurah(n) {
   const cacheKey = "aq-surah2-" + n;
+  // Downloaded for offline: serve from Cache Storage, no network needed.
+  try {
+    if ("caches" in window) {
+      const hit = await caches.match(offlineDataUrl(n));
+      if (hit) return await hit.json();
+    }
+  } catch (e) {}
   try {
     const base = `${API}/verses/by_chapter/${n}?words=true&per_page=300&translations=161,20` +
       `&fields=text_indopak_nastaleeq,text_uthmani&word_fields=text_indopak,text_uthmani`;
@@ -1905,6 +1945,12 @@ function playContinuous(surah, ayah, kind, url, segments) {
 function chapterAudio(surah) {
   if (!chapterCache.has(surah)) {
     chapterCache.set(surah, (async () => {
+      try {
+        if ("caches" in window) {
+          const hit = await caches.match(offlineChapterUrl(surah));
+          if (hit) return await hit.json();
+        }
+      } catch (e) {}
       const res = await fetch(`${API}/chapter_recitations/7/${surah}?segments=true`);
       if (!res.ok) throw new Error("chapter audio " + res.status);
       const af = (await res.json()).audio_file;
@@ -2122,10 +2168,14 @@ async function startPlayback(surah, fromAyah, single) {
     return;
   }
   const complete = (window.LITERAL_COMPLETE || []).includes(surah);
+  const downloaded = !!offlineState[surah];
   try {
     if (single && player.mode === "ar") {
       playStep(surah, start, "ar"); // one file already; nothing to chain
-    } else if (single || player.mode === "bn" || (player.mode === "both" && complete)) {
+    } else if (single || player.mode === "bn" || (player.mode === "both" && complete) ||
+               (downloaded && !navigator.onLine)) {
+      // Offline + downloaded: merge the downloaded per-ayah files into
+      // one continuous file (lock-screen safe), no chapter stream needed.
       player.preparing = true; player.active = true; player.ayah = start;
       player.stage = player.mode === "bn" ? "bn" : "ar";
       playerStatus("অডিও প্রস্তুত হচ্ছে…");
@@ -2371,6 +2421,7 @@ async function init() {
   window.addEventListener("orientationchange", () => setTimeout(updateStickyOffset, 120));
   let scrollSaveTimer = null;
   window.addEventListener("scroll", () => {
+    if (currentView === "homeView") homeScrollY = window.scrollY;
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => {
       if (modalOpen) return;
