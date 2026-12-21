@@ -1,0 +1,290 @@
+"use strict";
+/* আক্ষরিক কোরআন — reading progress, last-read, place restore, live update.
+   Loaded BEFORE app.js (deploy connector file-size limit). Functions here
+   are called from app.js at runtime; player/playerAudio/currentView etc.
+   are app.js globals resolved when the functions run, not at load. */
+/* ---------- Reading progress, last-read, place, live update (v2.3.0) ----------
+   - Per-surah reading %: an ayah counts as read when its card stays
+     sufficiently on screen for ~2.5s (fast scrolling past does not count),
+     or when it is played. Stored in localStorage "aq-read".
+   - Last-read (aq-last) follows the ayah actually read/played/stopped at;
+     the home card taps back to that exact ayah.
+   - Place (aq-place) is saved on hide/pagehide/scroll-settle and before an
+     update reload, so after updating he lands exactly where he was.
+   - Live update: version.json is polled while the app runs. RELEASE RULE:
+     every release MUST bump APP_VERSION + index.html + sw.js CACHE and set
+     version.json to {"version":"X.Y.Z","notes_bn":[...]} with Bengali
+     notes saying what was fixed/changed — those notes are shown in the
+     "নতুন আপডেট এসেছে" banner before he taps update. */
+let readAyahs = {};
+try { readAyahs = JSON.parse(localStorage.getItem("aq-read") || "{}") || {}; } catch (e) { readAyahs = {}; }
+let pendingUpdate = null;   // {version, notes_bn} newer than APP_VERSION
+let restoredAudio = null;   // audio place restored after update (paused)
+let readObserver = null;
+const readTimers = new Map();
+const visibleAyahs = new Set();
+
+function saveRead() { try { localStorage.setItem("aq-read", JSON.stringify(readAyahs)); } catch (e) {} }
+function readCount(n) { return (readAyahs[String(n)] || []).length; }
+function readPct(n) {
+  const s = surahs.find((x) => x.n === n);
+  return s && s.ayahs ? Math.round(readCount(n) / s.ayahs * 100) : 0;
+}
+function readProgressHtml(n) {
+  const c = readCount(n);
+  if (!c) return "";
+  const pct = readPct(n), done = pct >= 100;
+  return `<span class="read-progress${done ? " done" : ""}"><span class="rp-line"><span>${done ? "✓ সম্পূর্ণ পড়া" : "পড়া হয়েছে"}</span><span>${bnNum(pct)}%</span></span><span class="rp-bar"><span class="rp-fill" style="width:${pct}%"></span></span></span>`;
+}
+function updateReaderReadProgress(n) {
+  const el = $("readerReadProgress");
+  if (!el) return;
+  const s = surahs.find((x) => x.n === n);
+  if (!s) { el.classList.add("hidden"); return; }
+  const c = readCount(n), pct = readPct(n);
+  el.classList.remove("hidden");
+  el.classList.toggle("done", pct >= 100);
+  el.innerHTML = `<span class="rp-line"><span>${pct >= 100
+    ? "✓ এই সূরা সম্পূর্ণ পড়া হয়েছে"
+    : `এই সূরার পড়া হয়েছে ${bnNum(c)} / ${bnNum(s.ayahs)} আয়াত`}</span><span>${bnNum(pct)}%</span></span>` +
+    `<span class="rp-bar"><span class="rp-fill" style="width:${pct}%"></span></span>`;
+}
+function setLastRead(surah, ayah) {
+  if (!surah || !ayah) return;
+  lastRead = { surah, ayah };
+  try { localStorage.setItem("aq-last", JSON.stringify(lastRead)); } catch (e) {}
+  if (surahs.length) renderContinue();
+}
+function markRead(surah, ayah) {
+  if (!surah || !ayah) return;
+  const key = String(surah);
+  const arr = readAyahs[key] || (readAyahs[key] = []);
+  if (!arr.includes(ayah)) {
+    arr.push(ayah); arr.sort((a, b) => a - b); saveRead();
+    if (renderedSurah === surah) updateReaderReadProgress(surah);
+    const main = document.querySelector(`.surah-card[data-surah="${surah}"] .surah-main`);
+    if (main) {
+      const old = main.querySelector(".read-progress");
+      const html = readProgressHtml(surah);
+      if (old) old.outerHTML = html; else main.insertAdjacentHTML("beforeend", html);
+    }
+  }
+  setLastRead(surah, ayah);
+}
+function setupReadTracking(n) {
+  if (readObserver) readObserver.disconnect();
+  readTimers.forEach((t) => clearTimeout(t));
+  readTimers.clear(); visibleAyahs.clear();
+  if (!("IntersectionObserver" in window)) return;
+  readObserver = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      const ayah = Number(en.target.id.replace("ayah-", ""));
+      // Enough of the card on screen (cards can be taller than the
+      // viewport, so use visible height, not only ratio).
+      const enough = en.isIntersecting &&
+        (en.intersectionRect.height >= Math.min(160, en.target.offsetHeight * 0.35) ||
+         en.intersectionRatio >= 0.3);
+      if (enough && currentView === "readerView" && renderedSurah === n) {
+        visibleAyahs.add(ayah);
+        if (!readTimers.has(ayah)) {
+          // Dwell ~2.5s: scrolling fast past an ayah does not mark it read.
+          readTimers.set(ayah, setTimeout(() => {
+            readTimers.delete(ayah);
+            if (visibleAyahs.has(ayah) && currentView === "readerView" && renderedSurah === n)
+              markRead(n, ayah);
+          }, 2500));
+        }
+      } else {
+        visibleAyahs.delete(ayah);
+        if (readTimers.has(ayah)) { clearTimeout(readTimers.get(ayah)); readTimers.delete(ayah); }
+      }
+    }
+  }, { threshold: [0, 0.1, 0.25, 0.5, 0.75], rootMargin: "-70px 0px -40px 0px" });
+  document.querySelectorAll("#ayahList .ayah").forEach((el) => readObserver.observe(el));
+}
+function topmostVisibleAyah() {
+  if (currentView !== "readerView" || !renderedSurah) return null;
+  const off = stickyOffset();
+  let best = null;
+  document.querySelectorAll("#ayahList .ayah").forEach((el) => {
+    if (best !== null) return;
+    const r = el.getBoundingClientRect();
+    if (r.bottom > off + 10 && r.top < window.innerHeight)
+      best = Number(el.id.replace("ayah-", ""));
+  });
+  return best;
+}
+
+/* ----- Place save / restore ----- */
+function capturePlace(reason) {
+  const ayah = currentView === "readerView"
+    ? (topmostVisibleAyah() ||
+       (player.surah === currentSurah ? player.ayah : null) ||
+       (lastRead && lastRead.surah === currentSurah ? lastRead.ayah : 1))
+    : null;
+  return {
+    reason: reason || "hide",
+    view: currentView === "readerView" ? "reader" : currentView === "aboutView" ? "about" : "home",
+    surah: currentSurah, ayah, scrollY: window.scrollY,
+    homeSearch: $("searchInput") ? $("searchInput").value : "",
+    surahSearch: $("surahSearchInput") ? $("surahSearchInput").value : "",
+    audio: player.surah ? {
+      mode: player.mode, surah: player.surah, ayah: player.ayah,
+      single: !!player.single, active: !!player.active,
+      position: playerAudio ? playerAudio.currentTime : 0,
+    } : null,
+    ts: Date.now(),
+  };
+}
+function savePlace(reason) {
+  try { localStorage.setItem("aq-place", JSON.stringify(capturePlace(reason))); } catch (e) {}
+}
+let toastTimer = null;
+function showToast(msg) {
+  const t = $("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add("hidden"), 4500);
+}
+async function restorePlace(place, afterUpdate) {
+  if (!place) { if (afterUpdate) showToast("✓ আপডেট হয়েছে"); return; }
+  if (place.audio && place.audio.mode) {
+    player.mode = place.audio.mode;
+    try { localStorage.setItem("aq-audio-mode", player.mode); } catch (e) {}
+    updatePlayerUi();
+  }
+  if (place.view === "reader" && place.surah) {
+    history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
+    await openSurah(place.surah, place.ayah || 1, { flash: true });
+    if (place.surahSearch) {
+      $("surahSearchInput").value = place.surahSearch;
+      inSurahSearch(place.surahSearch);
+    }
+    if (place.audio && place.audio.surah && place.audio.ayah) {
+      restoredAudio = place.audio; // paused at that ayah; never autoplay
+      playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ চাপলে সেখান থেকে শুনতে পারবে।`);
+    }
+  } else if (place.view === "about") {
+    history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
+    openAbout();
+  } else {
+    if (place.homeSearch) {
+      $("searchInput").value = place.homeSearch;
+      renderList(place.homeSearch);
+    }
+    show("homeView", place.scrollY || 0);
+    renderContinue();
+  }
+  if (afterUpdate) showToast("✓ আপডেট হয়েছে — আগের জায়গায় ফিরে এসেছো");
+}
+
+/* ----- Live update detection while the app is running ----- */
+function cmpVersion(a, b) {
+  const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  }
+  return 0;
+}
+function appliedVersion() {
+  try { return localStorage.getItem("aq-applied-version") || ""; } catch (e) { return ""; }
+}
+function markApplied(v) {
+  try {
+    if (!v || cmpVersion(v, appliedVersion() || "0") > 0)
+      localStorage.setItem("aq-applied-version", v);
+  } catch (e) {}
+}
+function updateDismissed(v) {
+  try {
+    const d = JSON.parse(localStorage.getItem("aq-update-dismissed") || "null");
+    // "পরে" hides it for this session (reappears next app open), or for
+    // 2 hours if the app simply stays open.
+    return !!(d && d.version === v &&
+      sessionStorage.getItem("aq-update-dismissed-session") === v &&
+      Date.now() < d.until);
+  } catch (e) { return false; }
+}
+function maybeShowUpdate() {
+  if (!pendingUpdate) return;
+  // Never show for a version already running or already applied (v2.4.2 fix:
+  // banner kept reappearing after updating because APP_VERSION was stale).
+  if (cmpVersion(pendingUpdate.version, APP_VERSION) <= 0 ||
+      cmpVersion(pendingUpdate.version, appliedVersion() || "0") <= 0) {
+    pendingUpdate = null;
+    $("updateBanner").classList.add("hidden");
+    return;
+  }
+  if (player.active && !playerAudio.paused) return; // never interrupt audio
+  if (modalOpen) return;                            // wait for popup close
+  const u = pendingUpdate;
+  $("updateVersion").textContent = `নতুন ভার্সন v${u.version} এসেছে (এখন চলছে v${APP_VERSION})`;
+  const notes = (u.notes_bn && u.notes_bn.length) ? u.notes_bn
+    : ["কিছু ঠিক করা ও উন্নত করা হয়েছে।"];
+  $("updateNotes").innerHTML = notes.map((n) => `<li>${esc(n)}</li>`).join("");
+  $("updateBanner").classList.remove("hidden");
+}
+async function checkForUpdate() {
+  try {
+    const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const v = await res.json();
+    if (v.version && cmpVersion(v.version, APP_VERSION) > 0 &&
+        cmpVersion(v.version, appliedVersion() || "0") > 0 &&
+        !updateDismissed(v.version)) {
+      pendingUpdate = v;
+      maybeShowUpdate();
+    } else {
+      pendingUpdate = null;
+      $("updateBanner").classList.add("hidden");
+    }
+  } catch (e) { /* offline: try again next poll */ }
+}
+async function applyUpdate() {
+  if (!pendingUpdate) return;
+  const v = pendingUpdate.version;
+  savePlace("update"); // remember exactly where he is
+  try { localStorage.setItem("aq-just-updated", JSON.stringify({ version: v, ts: Date.now() })); } catch (e) {}
+  markApplied(v); // after reload the banner for this version never returns
+  const btn = $("updateNowBtn");
+  btn.textContent = "আপডেট হচ্ছে…"; btn.disabled = true;
+  let reloaded = false;
+  const reload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+  try {
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        navigator.serviceWorker.addEventListener("controllerchange", reload, { once: true });
+        await reg.update();
+        if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+      }
+    }
+  } catch (e) { /* reload below still fetches the new shell network-first */ }
+  setTimeout(reload, 1600);
+}
+function initLiveUpdate() {
+  markApplied(APP_VERSION); // running version counts as applied
+  $("updateNowBtn").addEventListener("click", applyUpdate);
+  $("updateLaterBtn").addEventListener("click", () => {
+    if (pendingUpdate) {
+      try {
+        localStorage.setItem("aq-update-dismissed", JSON.stringify({
+          version: pendingUpdate.version, until: Date.now() + 2 * 60 * 60 * 1000 }));
+        sessionStorage.setItem("aq-update-dismissed-session", pendingUpdate.version);
+      } catch (e) {}
+    }
+    $("updateBanner").classList.add("hidden");
+  });
+  checkForUpdate();
+  setInterval(checkForUpdate, 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkForUpdate();
+    else savePlace("hide");
+  });
+  window.addEventListener("focus", checkForUpdate);
+  window.addEventListener("online", checkForUpdate);
+  window.addEventListener("pagehide", () => savePlace("hide"));
+}
+

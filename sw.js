@@ -1,0 +1,87 @@
+// আক্ষরিক কোরআন service worker — v2.4.2
+// Network-first for the app shell so a new deploy reaches the phone on reopen;
+// cache is only an offline fallback. Bump CACHE on every version.
+const CACHE = "akkhorik-quran-v2.4.2";
+const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
+const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "audio-parts.js", "progress-update.js", "surahs.json", "manifest.json", "icon.svg"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// The page asks the waiting worker to take over when the user taps
+// "এখন আপডেট করো" in the update banner.
+self.addEventListener("message", (e) => {
+  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET") return;
+  // Quran API: network first, fall back to cached surah for offline reading.
+  if (url.hostname === "api.quran.com") {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          return res;
+        })
+        .catch(() => caches.match(e.request))
+    );
+    return;
+  }
+  // Mushaf + Bengali fonts: cache-first so text renders offline too.
+  if (url.hostname === "verses.quran.foundation" ||
+      url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    e.respondWith(
+      caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      }))
+    );
+    return;
+  }
+  // Full-surah recitation stream: never cache (large, range-streamed).
+  if (url.hostname === "download.quranicaudio.com") return;
+  if (url.origin !== location.origin) return;
+  // version.json drives the live-update banner: always from the network,
+  // never from cache, or a running app would never see a new version.
+  if (url.pathname.endsWith("/version.json")) {
+    e.respondWith(fetch(e.request, { cache: "no-store" }));
+    return;
+  }
+  // Bengali literal audio: cache-first (kept across versions), full file so
+  // range requests from the audio element still work offline after first play.
+  if (url.pathname.includes("/audio/")) {
+    e.respondWith(
+      caches.open(AUDIO_CACHE).then(async (c) => {
+        const hit = await c.match(e.request, { ignoreSearch: true });
+        if (hit) return hit;
+        const res = await fetch(url.href);
+        if (res.ok) c.put(e.request, res.clone());
+        return res;
+      })
+    );
+    return;
+  }
+  // App shell: network first so updates are never trapped in cache.
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>আক্ষরিক কোরআন</title>
+<meta name="description" content="আরবি, বাংলা উচ্চারণ, ঠিক আরবির মতো আক্ষরিক অনুবাদ ও শব্দে শব্দে অর্থসহ কোরআন">
+<meta name="theme-color" content="#07271d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://verses.quran.foundation" crossorigin>
+<link rel="preload" href="https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="backBtn" class="iconbtn hidden" aria-label="পেছনে">←</button>
+  <div class="titlebox">
+    <h1 id="appTitle">আক্ষরিক কোরআন</h1>
+    <span id="versionBadge" class="version">v2.4.2</span>
+  </div>
+  <button id="installBtn" class="iconbtn hidden" aria-label="ইনস্টল করো">⬇</button>
+  <button id="aboutBtn" class="iconbtn" aria-label="সম্পর্কে">i</button>
+</header>
+
+<main>
+  <!-- Home: surah list -->
+  <section id="homeView">
+    <div class="hero">
+      <div class="hero-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+      <p class="hero-bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+      <p class="tagline">আরবি যেভাবে বলা হয়েছে, অনুবাদ ঠিক সেভাবেই।</p>
+      <p class="hero-sub">কাল, বাচ্য ও শব্দ অপরিবর্তিত আক্ষরিক অনুবাদ — বাংলা ও ইংরেজিতে, শব্দে শব্দে অর্থসহ।</p>
+    </div>
+    <div id="progressBox" class="progress-box"></div>
+    <button id="continueBtn" class="continue hidden"></button>
+    <button id="diffListBtn" class="diff-home-btn hidden"></button>
+    <div id="diffList" class="hidden"></div>
+    <section class="picker-card" aria-label="সূরা ও আয়াত বেছে সরাসরি যাও">
+      <div class="picker-head"><span class="picker-ornament" aria-hidden="true">✦</span><h2>সূরা ও আয়াত বেছে যাও</h2><span class="picker-ornament" aria-hidden="true">✦</span></div>
+      <p class="picker-sub">সূরার নাম লিখে খোঁজো, অথবা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাও।</p>
+      <label class="picker-label" for="pickerSurahInput">সূরা</label>
+      <div class="picker-surah-wrap">
+        <input id="pickerSurahInput" type="text" placeholder="সূরার নাম লেখো — যেমন বাকারা, Baqarah, البقرة, ২" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pickerSurahList" aria-autocomplete="list">
+        <button id="pickerSurahToggle" type="button" aria-label="সূরার তালিকা খোলো বা বন্ধ করো">▾</button>
+        <div id="pickerSurahList" class="picker-list hidden" role="listbox" aria-label="সূরার তালিকা"></div>
+      </div>
+      <div class="picker-row">
+        <div class="picker-ayah-box">
+          <label class="picker-label" for="pickerAyahInput">আয়াত নম্বর</label>
+          <input id="pickerAyahInput" type="text" inputmode="numeric" placeholder="যেমন ২৫৫" autocomplete="off">
+          <span id="pickerAyahRange" class="picker-range"></span>
+        </div>
+        <button id="pickerGoBtn" type="button" class="picker-go">যাও →</button>
+      </div>
+      <p class="picker-hint">চাইলে সূরার ঘরেই সরাসরি লিখতে পারো: <strong>২:২৫৫</strong> বা <strong>2:255</strong></p>
+      <p id="pickerMsg" class="picker-msg" role="alert" aria-live="polite"></p>
+    </section>
+    <div class="search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="আয়াত খোঁজো — বাংলা, English বা আরবিতে লেখো" autocomplete="off"></div>
+    <div id="searchResults" class="hidden"></div>
+    <div class="legend">
+      <span class="badge full">আক্ষরিক অনুবাদ আছে</span>
+      <span class="badge partial">কিছু আয়াতে আছে</span>
+      <span class="badge words">শব্দে শব্দে অর্থ</span>
+    </div>
+    <p class="note-line">সব সূরায় আরবি, বাংলা ও ইংরেজি অনুবাদ এবং শব্দে শব্দে অর্থ পড়া যাবে। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে সূরা ধরে ধরে যোগ করা হচ্ছে। উপরে বাংলা, English বা আরবি লিখলেই আয়াত খুঁজে পাবে।</p>
+    <ul id="surahList" class="surah-list"></ul>
+    <p id="noResult" class="hidden center">কোনো সূরা পাওয়া যায়নি।</p>
+  </section>
+
+  <!-- Reader -->
+  <section id="readerView" class="hidden">
+    <div class="reader-head">
+      <h2 id="readerTitle"></h2>
+      <p id="readerMeta" class="reader-meta"></p>
+      <div id="readerReadProgress" class="reader-read-progress hidden"></div>
+    </div>
+    <div class="fontbar">
+      <span>আরবি</span>
+      <button data-font="ar" data-delta="-2">A−</button>
+      <button data-font="ar" data-delta="2">A+</button>
+      <span>বাংলা</span>
+      <button data-font="bn" data-delta="-1">অ−</button>
+      <button data-font="bn" data-delta="1">অ+</button>
+    </div>
+    <div class="search-wrap in-surah"><span class="search-icon" aria-hidden="true">⌕</span><input id="surahSearchInput" type="search" placeholder="এই সূরার ভেতরে খোঁজো — বাংলা, English বা আরবি" autocomplete="off"></div>
+    <div id="surahSearchResults" class="hidden"></div>
+    <div class="player-panel">
+      <div class="player-modes" role="group" aria-label="অডিওর ধরন">
+        <button data-mode="ar">শুধু আরবি</button>
+        <button data-mode="bn">শুধু বাংলা</button>
+        <button data-mode="both">আরবি+বাংলা</button>
+      </div>
+      <div class="player-controls">
+        <button id="playSurahBtn" class="primary-btn">▶ পুরো সূরা শোনো</button>
+        <button id="prevAyahBtn" class="act-btn" aria-label="আগের আয়াত">⏮</button>
+        <button id="playPauseBtn" class="act-btn" aria-label="প্লে বা বিরতি">▶</button>
+        <button id="nextAyahBtn" class="act-btn" aria-label="পরের আয়াত">⏭</button>
+        <button id="stopBtn" class="act-btn" aria-label="বন্ধ করো">⏹</button>
+      </div>
+      <p id="playerStatus" class="player-status">আরবি তিলাওয়াত সব আয়াতে শোনা যাবে। বাংলা আক্ষরিক অডিও যেসব আয়াতে আক্ষরিক অনুবাদ আছে, সেগুলোতে শোনা যাবে।</p>
+    </div>
+    <p id="readerStatus" class="center"></p>
+    <div id="ayahList"></div>
+    <div class="reader-nav">
+      <button id="prevSurahBtn">← আগের সূরা</button>
+      <button id="nextSurahBtn">পরের সূরা →</button>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="aboutView" class="hidden">
+    <h2>এই অ্যাপ সম্পর্কে</h2>
+    <p><strong>আক্ষরিক কোরআন</strong> — প্রতিটি আয়াতে প্রথমে আরবি (ছাপা মুসহাফ বইয়ের মতো IndoPak ফন্টে), তারপর বাংলা উচ্চারণ, তারপর ঠিক আরবির মতো আক্ষরিক অনুবাদ বাংলা ও ইংরেজিতে, তারপর শব্দে শব্দে অর্থ। আরবিতে অতীত রূপে বলা থাকলে অনুবাদেও অতীতই থাকবে, যেমন وَنُفِخَ فِي الصُّورِ = “আর শিঙ্গায় ফুঁক দেওয়া হলো” / “And the Trumpet was blown”। আসল উদ্দেশ্য বোঝাতে হলে তা আলাদা নোটে দেওয়া হয়, অনুবাদ বদলে নয়।</p>
+    <p>লক্ষ্য: সকল সূরার সকল অনুবাদ আক্ষরিক। এখন পর্যন্ত আক্ষরিক অনুবাদ (বাংলা ও ইংরেজি) যাচাই করে যোগ করা হয়েছে: সূরা আল-ফাতিহা, সূরা আদ-দুহা (৯৩) থেকে সূরা আন-নাস (১১৪) পর্যন্ত সব সূরা, আয়াতুল কুরসি (২:২৫৫) এবং সূরা আয-যুমারের ৬৮ নম্বর আয়াত। বাকি আয়াতগুলোতে সাধারণ অনুবাদ আপাতত দেওয়া আছে এবং সেখানে স্পষ্ট লেখা আছে “সাধারণ অনুবাদ” — আক্ষরিক অনুবাদ যাচাই করে ধাপে ধাপে যোগ করা হচ্ছে, যতক্ষণ না পুরো কোরআন আক্ষরিক হয়।</p>
+    <p>যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয় — কাল বদলে দেওয়া, শব্দ বদলে দেওয়া, শব্দ যোগ বা বাদ দেওয়ার মতো পার্থক্য আছে — সেসব আয়াতে হলুদ <strong>“⚠ পার্থক্য আছে”</strong> চিহ্ন থাকবে। চিহ্নে চাপ দিলে আক্ষরিক আর সাধারণ অনুবাদ পাশাপাশি তুলনা করে দেখা যাবে, পার্থক্যের কারণসহ। হোমে “শুধু পার্থক্যের আয়াত” বোতামে সব চিহ্নিত আয়াতের তালিকা পাওয়া যাবে। এই চিহ্ন এখন শুধু যেসব আয়াতের আক্ষরিক অনুবাদ করা হয়েছে সেগুলোতেই আছে; আক্ষরিক অনুবাদ যত বাড়বে, চিহ্নের তালিকাও তত বাড়বে।</p>
+    <p>প্রতিটি আয়াতে “কপি” চাপলে পপ-আপ আসবে, কী কী কপি হবে বেছে নিতে পারবে। “শেয়ার” চাপলে চেক মার্ক করে বেছে নিতে পারবে কী শেয়ার হবে — লেখা (পুরো ডিটেইলস থেকে বেছে), শুধু বাংলা অডিও, শুধু আরবি অডিও, কিংবা আরবি+বাংলা অডিও এক ফাইলে — তারপর ফোনের শেয়ার তালিকা থেকে WhatsApp, Imo বা Messenger-এ পাঠাতে পারবে। “শানে নুযূল” চাপলে আয়াত নাযিলের কারণ দেখা যাবে; নির্দিষ্ট কারণ জানা না থাকলে লেখা থাকবে “নির্দিষ্ট শানে নুযূল পাওয়া যায়নি” — বানিয়ে কিছু লেখা হয় না। শানে নুযূলের নিচে তাফসীর ইবনে কাসীর (বাংলা) পড়া যাবে।</p>
+    <p>হোম পেজে “সূরা ও আয়াত বেছে যাও” কার্ডে সূরার নাম লিখে খুঁজে বা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাওয়া যায় (যেমন আল-বাকারা ২৫৫, কিংবা সরাসরি “২:২৫৫” লিখে)। হোম পেজের সার্চে পুরো কোরআনে খোঁজা যায়, আর সূরা খুললে ভেতরের সার্চে শুধু ওই সূরার আয়াত খোঁজা যায়। অডিওতে শুধু আরবি, শুধু বাংলা, আরবি+বাংলা, পুরো সূরা কিংবা একটি আয়াত শোনা যায়। বাংলা অডিও আক্ষরিক অনুবাদেরই, মানুষের কণ্ঠে পড়া; যেসব আয়াতে আক্ষরিক অনুবাদ এখনো যোগ হয়নি, সেখানে বাংলা অডিও বাজবে না — সাধারণ অনুবাদের অডিওকে আক্ষরিক বলে চালানো হয় না। ফোন লক থাকলেও অডিও চলতে থাকবে এবং লক স্ক্রিনে প্লে/বিরতি/আগের-পরের আয়াতের বোতাম আসবে; তবে অ্যাপ পুরোপুরি বন্ধ করে দিলে বা ফোনের ব্যাটারি সাশ্রয় অ্যাপটাকে থামিয়ে দিলে অডিও বন্ধ হতে পারে।</p>
+    <p>অ্যাপ খোলা থাকলেও নতুন আপডেট এলে উপরে জানানো হবে — কী ঠিক করা হয়েছে তাও লেখা থাকবে। “এখন আপডেট করো” চাপলে অ্যাপ আবার খুলবে, কিন্তু তুমি যেই সূরার যেই আয়াতে ছিলে ঠিক সেখানেই ফিরে আসবে। কোন সূরা কতটুকু পড়া হয়েছে তা সূরার নামের পাশে শতকরা হিসাবে দেখা যাবে, আর হোমে “সর্বশেষ পড়া” কার্ডে চাপ দিলে শেষ পড়া জায়গায় সরাসরি যাওয়া যাবে।</p>
+    <p class="credit">আরবি তিলাওয়াত: মিশারি রশিদ আল-আফাসি (Quran Foundation / Islamic Network CDN)। আরবি পাঠ, শব্দে শব্দে অর্থ ও সার্চের ডাটা: Quran.com / Quran Foundation (api.quran.com)। আরবি ফন্ট: AlQuran IndoPak by QuranWBW, Quran Foundation-এর মাধ্যমে। সাধারণ বাংলা অনুবাদ: তাইসিরুল কুরআন (Tawheed Publication)। সাধারণ ইংরেজি অনুবাদ: Saheeh International। তাফসীর: ইবনে কাসীর (বাংলা), Tawheed Publication। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ এই অ্যাপের নিজস্ব, যাচাই করে যোগ করা।</p>
+    <p id="aboutProgress"></p>
+    <p>ভার্সন: <strong id="aboutVersion">v2.4.2</strong></p>
+  </section>
+</main>
+
+<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v2.4.2</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
+<div id="updateBanner" class="update-banner hidden" role="alertdialog" aria-labelledby="updateTitle">
+  <div class="update-head"><span class="update-ornament" aria-hidden="true">✦</span><h2 id="updateTitle">নতুন আপডেট এসেছে</h2></div>
+  <p id="updateVersion" class="update-version"></p>
+  <p class="update-what">যা ঠিক করা / যোগ করা হয়েছে:</p>
+  <ul id="updateNotes" class="update-notes"></ul>
+  <p class="update-place-note">আপডেটের পর অ্যাপ আবার খুলবে, কিন্তু তুমি যেখানে ছিলে ঠিক সেখানেই ফিরে আসবে।</p>
+  <div class="update-actions">
+    <button id="updateNowBtn" class="primary-btn">এখন আপডেট করো</button>
+    <button id="updateLaterBtn" class="act-btn update-later">পরে</button>
+  </div>
+</div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="modalOverlay" class="modal-overlay hidden"><div id="modalBox" class="modal-box" role="dialog" aria-modal="true"></div></div>
+<script src="literal.js"></script>
+<script src="literal-en.js"></script>
+<script src="literal-89-92.js"></script>
+<script src="literal-85-88.js"></script>
+<script src="copy.js"></script>
+<script src="share.js"></script>
+<script src="difference.js"></script>
+<script src="difference-2.js"></script>
+<script src="difference-3.js"></script>
+<script src="audio-parts.js"></script>
+<script src="progress-update.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

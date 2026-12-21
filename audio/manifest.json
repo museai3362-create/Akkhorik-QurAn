@@ -1,0 +1,19 @@
+{
+ "generated": "2026-12-21T08:44:53.530Z",
+ "voice": "Voice 2 (Helio)",
+ "voiceId": "avocado_v2:MAI_03",
+ "language": "bn",
+ "speed": 100,
+ "emotion": "mood-matched pauses/punctuation at normal speed",
+ "bitrate": "64kbps mono",
+ "count": 336,
+ "fileCount": 343,
+ "totalBytes": 10592313,
+ "parts": {
+  "2:255": 4,
+  "39:68": 2,
+  "91:14": 2,
+  "98:5": 2,
+  "98:8": 2
+ }
+}
