@@ -1,4 +1,4 @@
-// v2.7.0 batch: surahs 73-76 handcrafted literal layer (translation only;
+// v2.7.1 batch: surahs 73-76 handcrafted literal layer (translation only;
 // Bengali audio for these ayahs will be added later).
 Object.assign(window.LITERAL, {
 "73:1":{"literal": "হে নিজেকে জড়ানো জন!", "note": "সম্বোধন নবী ﷺ-কে; ‘চাদর’ শব্দটি আরবিতে নেই, জড়িয়ে থাকার অবস্থা থেকে তাফসিরে বোঝা হয়।", "pron": "ইয়া আইয়ুহাল মুযযাম্মিল", "words": [["يَـٰٓأَيُّهَا", "হে"], ["ٱلْمُزَّمِّلُ", "নিজেকে জড়ানো জন"]]},

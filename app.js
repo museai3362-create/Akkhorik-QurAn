@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "2.7.0"; // SINGLE source of truth for running version
+const APP_VERSION = "2.7.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1166,6 +1166,16 @@ function globalAyahNumber(s, a) {
   return total;
 }
 const arAudioUrl = (s, a) => `https://verses.quran.foundation/Alafasy/mp3/${pad3(s)}${pad3(a)}.mp3`;
+/* Bismillah precedes whole-surah playback in every mode, except
+   Surah 9 (no Bismillah) and Surah 1 (Bismillah is ayah 1 itself).
+   Bismillah is segment/track ayah 0; single-ayah play never prepends. */
+const needsBismillah = (s) => s !== 1 && s !== 9;
+const bismillahTracks = (mode) => {
+  const tracks = [];
+  if (mode !== "bn") tracks.push({ ayah: 0, stage: "ar", url: arAudioUrl(1, 1), fallback: arAudioFallback(1, 1) });
+  if (mode !== "ar") tracks.push({ ayah: 0, stage: "bn", url: bnAudioUrl(1, 1), fallback: null });
+  return tracks;
+};
 const arAudioFallback = (s, a) =>
   `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${globalAyahNumber(s, a)}.mp3`;
 
@@ -1185,6 +1195,10 @@ function surahName(n) { const s = surahs.find((x) => x.n === n); return s ? s.bn
 function surahAyahCount(n) { const s = surahs.find((x) => x.n === n); return s ? s.ayahs : 0; }
 function stageLabel(stage) { return stage === "bn" ? "বাংলা আক্ষরিক অনুবাদ" : "আরবি তিলাওয়াত"; }
 function playingStatus() {
+  if (player.ayah === 0) {
+    playerStatus(`▶ সূরা ${surahName(player.surah)} · বিসমিল্লাহ · ${stageLabel(player.stage)} · স্ক্রিন লক করলেও চলবে`);
+    return;
+  }
   let note = "";
   if (player.mode === "both" && player.stage === "ar" && !hasBnAudio(player.surah, player.ayah))
     note = " (এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি)";
@@ -1202,11 +1216,20 @@ function findStep(surah, ayah, dir) {
   return null;
 }
 function trackFor(surah, ayah, stage, part = 1) {
+  if (ayah === 0) return stage === "bn"
+    ? { url: bnAudioUrl(1, 1), fallback: null }
+    : { url: arAudioUrl(1, 1), fallback: arAudioFallback(1, 1) };
   if (stage === "bn") return { url: bnAudioUrl(surah, ayah, part), fallback: null };
   return { url: arAudioUrl(surah, ayah), fallback: arAudioFallback(surah, ayah) };
 }
 function nextStep() {
   // Chain fallback only: {ayah, stage} after the current track, or null.
+  if (player.ayah === 0) {
+    if (player.mode === "both" && player.stage === "ar")
+      return { ayah: 0, stage: "bn", part: 1 };
+    const first = findStep(player.surah, 1, 1);
+    return first === null ? null : { ayah: first, stage: player.mode === "bn" ? "bn" : "ar", part: 1 };
+  }
   if (player.stage === "bn" && player.part < bnPartCount(player.surah, player.ayah))
     return { ayah: player.ayah, stage: "bn", part: player.part + 1 };
   if (player.mode === "both" && player.stage === "ar" && hasBnAudio(player.surah, player.ayah))
@@ -1243,7 +1266,7 @@ function setMediaSession() {
   if (!("mediaSession" in navigator) || !player.surah) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: `সূরা ${surahName(player.surah)} — আয়াত ${bnNum(player.ayah)} (${stageLabel(player.stage)})`,
+      title: player.ayah === 0 ? `সূরা ${surahName(player.surah)} — বিসমিল্লাহ (${stageLabel(player.stage)})` : `সূরা ${surahName(player.surah)} — আয়াত ${bnNum(player.ayah)} (${stageLabel(player.stage)})`,
       artist: "আক্ষরিক কোরআন",
       album: `সূরা ${surahName(player.surah)}`,
       artwork: [{ src: "icon.svg", sizes: "512x512", type: "image/svg+xml" }],
@@ -1277,7 +1300,7 @@ function syncFromTime() {
   if (seg.ayah !== player.ayah || seg.stage !== player.stage) {
     player.ayah = seg.ayah;
     player.stage = seg.stage;
-    if (!playerAudio.paused) markRead(player.surah, player.ayah);
+    if (!playerAudio.paused && player.ayah > 0) markRead(player.surah, player.ayah);
     playingStatus();
     setMediaSession();
   }
@@ -1301,13 +1324,15 @@ function playContinuous(surah, ayah, kind, url, segments) {
   player.surah = surah; player.kind = kind; player.segments = segments || [];
   player.active = true; player.preparing = false; player.triedFallback = false;
   playerAudio.src = url;
-  const seg = player.segments.find((s) => s.ayah >= ayah) || player.segments[0];
+  const seg = (ayah <= 1 && player.segments[0] && player.segments[0].ayah === 0)
+    ? player.segments[0]
+    : (player.segments.find((s) => s.ayah >= ayah) || player.segments[0]);
   player.ayah = seg ? seg.ayah : ayah;
   player.stage = seg ? seg.stage : (player.mode === "bn" ? "bn" : "ar");
-  if (seg && seg.start > 0.05) seekToAyah(player.ayah);
+  if (seg && seg.start > 0.05) { playerAudio.addEventListener("loadedmetadata", () => { try { playerAudio.currentTime = seg.start + 0.01; } catch (e) {} }, { once: true }); }
   const p = playerAudio.play();
   if (p) p.catch(() => playerStatus("অডিও চালানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"));
-  markRead(surah, player.ayah);
+  if (player.ayah > 0) markRead(surah, player.ayah);
   playingStatus();
   setMediaSession();
   updatePlayerUi();
@@ -1324,7 +1349,7 @@ function chapterAudio(surah) {
         ayah: Number(t.verse_key.split(":")[1]), stage: "ar",
         start: t.timestamp_from / 1000, end: t.timestamp_to / 1000,
       }));
-      return { url: af.audio_url.replace(/^http:/, "https:"), segments };
+      return { url: af.audio_url.replace(/^http:/, "https:"), segments, fileSize: af.file_size || 0 };
     })().catch((e) => { chapterCache.delete(surah); throw e; }));
   }
   return chapterCache.get(surah);
@@ -1343,6 +1368,7 @@ function tracksFor(surah, singleAyah) {
   const ayahs = singleAyah ? [singleAyah]
     : Array.from({ length: total }, (_, i) => i + 1);
   const tracks = [];
+  if (!singleAyah && needsBismillah(surah)) tracks.push(...bismillahTracks(player.mode));
   for (const a of ayahs) {
     if (player.mode !== "bn")
       tracks.push({ ayah: a, stage: "ar", ...trackFor(surah, a, "ar") });
@@ -1433,16 +1459,77 @@ async function buildMerged(surah, singleAyah, seq) {
   return mergedCache;
 }
 
+/* ----- Chapter stream + Bismillah prepended -----
+   The reciter's full-surah MP3 starts at ayah 1 (no Bismillah), so for
+   whole-surah playback Bismillah is prepended. Small/medium chapters are
+   decoded and merged with the Bismillah track(s) into ONE continuous WAV
+   (lock-screen safe, timestamps shifted by the Bismillah duration).
+   Very long chapters (e.g. Al-Baqara) would make a huge WAV, so there
+   the Bismillah track(s) play first, then the chapter stream starts. */
+let chapterMergedCache = null;
+async function buildChapterWithBismillah(surah, ch, seq) {
+  const key = `${surah}|${player.mode}`;
+  if (chapterMergedCache && chapterMergedCache.key === key) return chapterMergedCache;
+  const pre = bismillahTracks(player.mode);
+  const ctx = getAudioCtx();
+  const parts = [];
+  for (const tr of pre) parts.push(toMono16(await ctx.decodeAudioData(await fetchTrackBuffer(tr))));
+  const res = await fetch(ch.url);
+  if (!res.ok) throw new Error("chapter fetch " + res.status);
+  parts.push(toMono16(await ctx.decodeAudioData(await res.arrayBuffer())));
+  if (seq !== playSeq) throw new Error("cancelled");
+  const gap = new Int16Array(Math.round(MERGE_RATE * 0.15));
+  const chunks = [], segments = [];
+  let samples = 0;
+  parts.forEach((buf, i) => {
+    const start = samples / MERGE_RATE;
+    chunks.push(buf); samples += buf.length;
+    const end = samples / MERGE_RATE;
+    if (i < pre.length) segments.push({ ayah: 0, stage: pre[i].stage, start, end });
+    if (i < parts.length - 1) { chunks.push(gap); samples += gap.length; }
+  });
+  const offset = samples / MERGE_RATE - (parts[parts.length - 1].length / MERGE_RATE);
+  for (const s of ch.segments)
+    segments.push({ ayah: s.ayah, stage: "ar", start: s.start + offset, end: s.end + offset });
+  const url = URL.createObjectURL(wavBlob(chunks, samples));
+  if (chapterMergedCache) URL.revokeObjectURL(chapterMergedCache.url);
+  chapterMergedCache = { key, url, segments };
+  return chapterMergedCache;
+}
+let bismillahQueue = null; // {surah, start, ch, tracks} for long chapters
+function playBismillahThenChapter(surah, start, ch) {
+  bismillahQueue = { surah, start, ch, tracks: bismillahTracks(player.mode) };
+  advanceBismillahQueue();
+}
+function advanceBismillahQueue() {
+  const q = bismillahQueue;
+  if (!q) return;
+  const track = q.tracks.shift();
+  if (!track) {
+    bismillahQueue = null;
+    playContinuous(q.surah, q.start, "chapter", q.ch.url, q.ch.segments);
+    return;
+  }
+  player.surah = q.surah; player.ayah = 0; player.stage = track.stage;
+  player.kind = "bismillah"; player.segments = [];
+  player.active = true; player.preparing = false; player.currentTrack = track;
+  playerAudio.src = track.url;
+  const p = playerAudio.play();
+  if (p) p.catch(() => playerStatus("অডিও চালানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"));
+  playingStatus(); setMediaSession(); updatePlayerUi();
+}
+
 /* ----- Chain fallback (old behaviour, only if continuous fails) ----- */
 function playStep(surah, ayah, stage, part = 1) {
   player.surah = surah; player.ayah = ayah; player.stage = stage; player.part = part;
   player.kind = "chain"; player.segments = [];
   player.active = true; player.preparing = false;
   const track = trackFor(surah, ayah, stage, part);
+  player.currentTrack = track;
   playerAudio.src = track.url;
   const p = playerAudio.play();
   if (p) p.catch(() => playerStatus("অডিও চালানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"));
-  markRead(surah, ayah);
+  if (ayah > 0) markRead(surah, ayah);
   playingStatus();
   const nx = nextStep();
   if (nx) preloadAudio.src = trackFor(player.surah, nx.ayah, nx.stage, nx.part).url;
@@ -1452,7 +1539,9 @@ function playStep(surah, ayah, stage, part = 1) {
 function chainFallback(surah, ayah) {
   player.triedFallback = true;
   const start = findStep(surah, ayah, 1);
-  if (start !== null) playStep(surah, start, player.mode === "bn" ? "bn" : "ar");
+  if (start !== null && !player.single && start === 1 && needsBismillah(surah))
+    playStep(surah, 0, player.mode === "bn" ? "bn" : "ar");
+  else if (start !== null) playStep(surah, start, player.mode === "bn" ? "bn" : "ar");
   else stopPlayback("অডিও লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।");
 }
 
@@ -1490,7 +1579,18 @@ async function startPlayback(surah, fromAyah, single) {
       updatePlayerUi();
       const ch = await chapterAudio(surah);
       if (seq !== playSeq) return;
-      playContinuous(surah, start, "chapter", ch.url, ch.segments);
+      if (!single && start === 1 && needsBismillah(surah)) {
+        const dur = ch.segments.length ? ch.segments[ch.segments.length - 1].end : 0;
+        if (dur && dur <= 1500) {
+          const merged = await buildChapterWithBismillah(surah, ch, seq);
+          if (seq !== playSeq) return;
+          playContinuous(surah, start, "chapter", merged.url, merged.segments);
+        } else {
+          playBismillahThenChapter(surah, start, ch);
+        }
+      } else {
+        playContinuous(surah, start, "chapter", ch.url, ch.segments);
+      }
     }
   } catch (e) {
     if (seq !== playSeq) return;
@@ -1507,6 +1607,7 @@ function playSingleAyah(surah, ayah) {
 }
 function stopPlayback(msg) {
   playSeq++;
+  bismillahQueue = null;
   playerAudio.pause();
   playerAudio.removeAttribute("src");
   player.active = false;
@@ -1521,6 +1622,17 @@ function stopPlayback(msg) {
 }
 function gotoAyah(dir) {
   if (!player.surah || player.preparing) return;
+  if (player.ayah === 0 && dir > 0) {
+    const seg = player.segments.find((s) => s.ayah === 1);
+    if (seg && seekToAyah(1)) { if (playerAudio.paused) playerAudio.play().catch(() => {}); return; }
+  }
+  if (dir < 0 && player.ayah === 1 && player.segments.length && player.segments[0].ayah === 0) {
+    player.ayah = 0; player.stage = player.segments[0].stage; lastPlayerScrollKey = null;
+    try { playerAudio.currentTime = player.segments[0].start + 0.01; } catch (e) {}
+    if (playerAudio.paused) playerAudio.play().catch(() => {});
+    playingStatus(); setMediaSession(); updatePlayerUi();
+    return;
+  }
   const target = findStep(player.surah, (player.ayah || 1) + dir, dir);
   if (target === null) {
     if (dir > 0) stopPlayback("সূরা শেষ। আলহামদুলিল্লাহ।");
@@ -1570,6 +1682,7 @@ function initPlayer() {
     if (document.visibilityState === "visible") { syncFromTime(); setMediaSession(); }
   });
   playerAudio.addEventListener("ended", () => {
+    if (player.kind === "bismillah") { advanceBismillahQueue(); return; }
     if (player.kind !== "chain") {
       stopPlayback(player.single ? "আয়াত শেষ।" : "সূরা শেষ। আলহামদুলিল্লাহ।");
       return;
@@ -1580,11 +1693,23 @@ function initPlayer() {
   });
   playerAudio.addEventListener("error", () => {
     if (!player.active || player.preparing) return;
+    if (player.kind === "bismillah") {
+      const track = player.currentTrack;
+      if (track && track.fallback && !player.triedFallback) {
+        player.triedFallback = true;
+        playerAudio.src = track.fallback;
+        playerAudio.play().catch(() => {});
+        return;
+      }
+      player.triedFallback = false;
+      advanceBismillahQueue();
+      return;
+    }
     if (player.kind !== "chain") {
       if (!player.triedFallback) chainFallback(player.surah, player.ayah || 1);
       return;
     }
-    const track = trackFor(player.surah, player.ayah, player.stage, player.part);
+    const track = player.currentTrack || trackFor(player.surah, player.ayah, player.stage, player.part);
     if (track.fallback && !player.triedFallback) {
       player.triedFallback = true;
       playerAudio.src = track.fallback;

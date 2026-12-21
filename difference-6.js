@@ -1,4 +1,4 @@
-// v2.7.0 — difference marker data for surahs 73-76 (see difference.js).
+// v2.7.1 — difference marker data for surahs 73-76 (see difference.js).
 Object.assign(window.DIFF, {
 "73:1":{"cats": ["added", "word"], "lit": "নিজেকে জড়ানো / —", "std": "চাদরে আবৃত (ব্যক্তি) / [in clothing]", "why": "আরবিতে ‘চাদর/ব্যক্তি’ ও ইংরেজিতে ‘in clothing’ শব্দ নেই, যোগ করা হয়েছে; ٱلْمُزَّمِّل শুধু নিজেকে জড়ানো জন।"},
 "73:2":{"cats": ["added"], "lit": "দাঁড়াও, অল্প / Stand", "std": "নামাযে দাঁড়াও, (রাতের) কিছু অংশ / Arise [to pray], a little", "why": "‘নামাযে’, ‘(রাতের) অংশ’ ও ‘[to pray]’ আরবিতে নেই, যোগ করা হয়েছে; قُمِ শুধু ‘দাঁড়াও’, قَلِيلًا শুধু ‘অল্প’।"},
