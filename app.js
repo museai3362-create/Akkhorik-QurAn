@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.27.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.28.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -210,11 +210,7 @@ function renderDiffHome() {
       closeSidebarForNav();
       openSurah(sn, an);
     }));
-  btn.onclick = () => {
-    const opening = box.classList.contains("hidden");
-    box.classList.toggle("hidden", !opening);
-    btn.innerHTML = `<span class="opt-icon" aria-hidden="true">⚠</span><span class="opt-main">পার্থক্যের আয়াত</span><span class="opt-sub">${opening ? "তালিকা বন্ধ করতে চাপ দাও" : `শুধু পার্থক্য চিহ্নিত ${bnNum(keys.length)}টি আয়াত`}</span>`;
-  };
+  btn.onclick = () => openPanel("diff");
 }
 function openDiffPopup(ayahN) {
   const d = currentData[ayahN];
@@ -271,7 +267,7 @@ function renderProgress() {
 }
 
 function show(view, scrollY = 0) {
-  ["homeView", "readerView", "aboutView"].forEach((v) => $(v).classList.toggle("hidden", v !== view));
+  ["homeView", "readerView", "aboutView", "panelView"].forEach((v) => $(v).classList.toggle("hidden", v !== view));
   $("backBtn").classList.toggle("hidden", view === "homeView");
   currentView = view;
   if (scrollY !== null) window.scrollTo(0, scrollY);
@@ -315,6 +311,37 @@ function closeSidebarForNav() {
     const { sidebar, ...rest } = st;
     try { history.replaceState(rest, "", navUrl(rest)); } catch (e) {}
   }
+}
+
+/* ---------- Option panels (outside the sidebar) ----------
+   Sidebar always shows options only. Picker / bookmarks / difference
+   list / data open as their own main view, so phone back returns to
+   wherever he was (home or the open surah). */
+const PANEL_TITLES = {
+  picker: "সূরা ও আয়াত বেছে যাও",
+  bookmarks: "আমার বুকমার্ক",
+  diff: "পার্থক্যের আয়াত",
+  data: "ডাটা এক্সপোর্ট / ইমপোর্ট",
+};
+function showPanelUi(kind, scrollY = 0) {
+  $("panelTitle").textContent = PANEL_TITLES[kind] || "";
+  $("pickerPanel").classList.toggle("hidden", kind !== "picker");
+  document.querySelector(".bookmark-panel").classList.toggle("hidden", kind !== "bookmarks");
+  if (kind === "bookmarks") {
+    $("bookmarkTools").classList.remove("hidden");
+    $("bookmarkFolders").classList.remove("hidden");
+    $("bookmarkList").classList.remove("hidden");
+    renderBookmarksHome();
+  }
+  $("diffList").classList.toggle("hidden", kind !== "diff");
+  $("dataPanel").classList.toggle("hidden", kind !== "data");
+  show("panelView", scrollY);
+}
+function openPanel(kind) {
+  closeSidebarForNav();
+  if (currentView === "panelView" && history.state && history.state.panel === kind) return;
+  pushNav({ view: "panel", panel: kind });
+  showPanelUi(kind, 0);
 }
 
 /* ---------- Sticky-bar-aware scrolling ----------
@@ -368,6 +395,7 @@ function navUrl(state) {
   if (state.view === "reader")
     return `#surah-${state.surah}${state.ayah ? "-" + state.ayah : ""}`;
   if (state.view === "about") return "#about";
+  if (state.view === "panel") return "#panel-" + (state.panel || "picker");
   return location.pathname;
 }
 function saveScroll() {
@@ -426,7 +454,8 @@ function onPopState(e) {
     setSidebarUi(false);
     if ((st.view === "home" && currentView === "homeView") ||
         (st.view === "reader" && currentView === "readerView" && renderedSurah === st.surah) ||
-        (st.view === "about" && currentView === "aboutView")) return;
+        (st.view === "about" && currentView === "aboutView") ||
+        (st.view === "panel" && currentView === "panelView")) return;
   }
   if (st.modal) { // forward button back into a popup
     if (st.view === "reader" && renderedSurah !== st.surah) {
@@ -440,7 +469,10 @@ function onPopState(e) {
     return;
   }
   if (modalOpen) closeModalUi();
-  if (st.view === "home") {
+  if (st.view === "panel") {
+    openSeq++;
+    showPanelUi(st.panel || "picker", st.scrollY || 0);
+  } else if (st.view === "home") {
     openSeq++;
     goHome(st.scrollY || 0);
   } else if (st.view === "about") {
@@ -993,6 +1025,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
   const s = surahs.find((x) => x.n === n);
   show("readerView", 0);
   $("readerTitle").textContent = `সূরা ${s.bn}`;
+  fillAyahSelect($("readerAyahSelect"), s.ayahs, jumpAyah || 1);
   $("readerMeta").innerHTML = `<span class="reader-ar" lang="ar">${s.ar}</span><span class="reader-info">${bnNum(s.ayahs)} আয়াত · ${s.revelation || ""}</span><span class="badge-row center-row">${literalBadge(n)}</span>`;
   updateReaderReadProgress(n);
   $("prevSurahBtn").disabled = n <= 1;
@@ -2260,6 +2293,42 @@ function initPlayer() {
   updatePlayerUi();
 }
 
+/* ---------- Quick surah+ayah dropdowns (home row + reader) ---------- */
+function fillAyahSelect(sel, count, value) {
+  if (!sel) return;
+  sel.innerHTML = Array.from({ length: count }, (_, i) =>
+    `<option value="${i + 1}">${bnNum(i + 1)}</option>`).join("");
+  sel.value = String(Math.min(Math.max(value || 1, 1), count));
+}
+function initQuickJump() {
+  const sSel = $("homeSurahSelect"), aSel = $("homeAyahSelect"), go = $("homeGoBtn");
+  if (!sSel || !aSel || !go) return;
+  sSel.innerHTML = surahs.map((s) =>
+    `<option value="${s.n}">${bnNum(s.n)}. সূরা ${esc(s.bn)}</option>`).join("");
+  const start = (lastRead && surahs.find((x) => x.n === lastRead.surah)) || surahs[0];
+  sSel.value = String(start.n);
+  fillAyahSelect(aSel, start.ayahs, lastRead && lastRead.surah === start.n ? lastRead.ayah : 1);
+  sSel.addEventListener("change", () => {
+    const s = surahs.find((x) => x.n === Number(sSel.value));
+    if (s) fillAyahSelect(aSel, s.ayahs, 1);
+  });
+  go.addEventListener("click", () =>
+    openSurah(Number(sSel.value), Number(aSel.value) || 1, { flash: true }));
+}
+function initReaderAyahJump() {
+  const sel = $("readerAyahSelect");
+  if (!sel) return;
+  sel.addEventListener("change", () => {
+    const ayah = Number(sel.value) || 1;
+    if (renderedSurah === currentSurah) {
+      scrollToAyah(ayah, "smooth", true);
+      replaceNav({ view: "reader", surah: currentSurah, ayah });
+    } else {
+      openSurah(currentSurah, ayah, { push: false, replace: true, flash: true });
+    }
+  });
+}
+
 /* ---------- Init ---------- */
 async function init() {
   // Badge/footer/about always show APP_VERSION — never a stale hard-coded copy.
@@ -2305,7 +2374,11 @@ async function init() {
       savePlace("hide");
       if (currentView === "readerView" && renderedSurah) {
         const a = topmostVisibleAyah();
-        if (a) setLastRead(renderedSurah, a);
+        if (a) {
+          setLastRead(renderedSurah, a);
+          const sel = $("readerAyahSelect");
+          if (sel && document.activeElement !== sel) sel.value = String(a);
+        }
       }
     }, 450);
   }, { passive: true });
@@ -2321,17 +2394,10 @@ async function init() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && sidebarOpen && !modalOpen) closeSidebar();
   });
-  [["pickerToggleBtn", "pickerPanel"], ["dataToggleBtn", "dataPanel"]].forEach(([b, p]) => {
-    const btn = $(b), panel = $(p);
-    if (!btn || !panel) return;
-    btn.addEventListener("click", () => {
-      const opening = panel.classList.contains("hidden");
-      panel.classList.toggle("hidden", !opening);
-      btn.setAttribute("aria-expanded", String(opening));
-      btn.classList.toggle("opt-open", opening);
-      if (opening) setTimeout(() => panel.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
-    });
-  });
+  $("pickerToggleBtn").addEventListener("click", () => openPanel("picker"));
+  $("dataToggleBtn").addEventListener("click", () => openPanel("data"));
+  initQuickJump();
+  initReaderAyahJump();
   $("prevSurahBtn").addEventListener("click", () => currentSurah > 1 && openSurah(currentSurah - 1));
   $("nextSurahBtn").addEventListener("click", () => currentSurah < 114 && openSurah(currentSurah + 1));
   $("modalOverlay").addEventListener("click", (e) => { if (e.target === $("modalOverlay")) closeModal(); });

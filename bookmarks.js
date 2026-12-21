@@ -560,15 +560,7 @@ function importDataFile(file) {
 function initBookmarks() {
   const btn = $("bookmarkListBtn"), box = $("bookmarkList");
   if (btn && box) {
-    btn.onclick = () => {
-      const opening = box.classList.contains("hidden");
-      box.classList.toggle("hidden", !opening);
-      const tools = $("bookmarkTools");
-      if (tools) tools.classList.toggle("hidden", !opening);
-      const foldersBar = $("bookmarkFolders");
-      if (foldersBar) foldersBar.classList.toggle("hidden", !opening);
-      if (opening) renderBookmarksHome();
-    };
+    btn.onclick = () => { if (typeof openPanel === "function") openPanel("bookmarks"); };
   }
   const sortBtn = $("bookmarkSortBtn");
   if (sortBtn) sortBtn.onclick = () => {

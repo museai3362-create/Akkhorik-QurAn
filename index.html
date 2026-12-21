@@ -23,7 +23,7 @@
   <div class="titlebox">
     <img class="app-logo" src="icon.svg" alt="" aria-hidden="true">
     <h1 id="appTitle">আক্ষরিক কোরআন</h1>
-    <span id="versionBadge" class="version">v3.27.0</span>
+    <span id="versionBadge" class="version">v3.28.0</span>
   </div>
   <button id="installBtn" class="iconbtn hidden" aria-label="ইনস্টল করো">⬇</button>
   <button id="aboutBtn" class="iconbtn" aria-label="সম্পর্কে">i</button>
@@ -35,7 +35,7 @@
     <img class="sidebar-logo" src="icon.svg" alt="" aria-hidden="true">
     <div class="sidebar-titlebox">
       <p class="sidebar-name">আক্ষরিক কোরআন</p>
-      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.27.0</span></p>
+      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.28.0</span></p>
     </div>
     <button id="sidebarCloseBtn" class="iconbtn sidebar-close" type="button" aria-label="মেনু বন্ধ করো">✕</button>
   </div>
@@ -56,44 +56,6 @@
         <span class="opt-sub">বুকমার্ক ও পড়ার অগ্রগতি ফাইলে রাখো</span>
       </button>
     </div>
-    <section id="pickerPanel" class="picker-card hidden" aria-label="সূরা ও আয়াত বেছে সরাসরি যাও">
-      <div class="picker-head"><span class="picker-ornament" aria-hidden="true">✦</span><h2>সূরা ও আয়াত বেছে যাও</h2><span class="picker-ornament" aria-hidden="true">✦</span></div>
-      <p class="picker-sub">সূরার নাম লিখে খোঁজো, অথবা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাও।</p>
-      <label class="picker-label" for="pickerSurahInput">সূরা</label>
-      <div class="picker-surah-wrap">
-        <input id="pickerSurahInput" type="text" placeholder="সূরার নাম লেখো — যেমন বাকারা, Baqarah, البقرة, ২" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pickerSurahList" aria-autocomplete="list">
-        <button id="pickerSurahToggle" type="button" aria-label="সূরার তালিকা খোলো বা বন্ধ করো">▾</button>
-        <div id="pickerSurahList" class="picker-list hidden" role="listbox" aria-label="সূরার তালিকা"></div>
-      </div>
-      <div class="picker-row">
-        <div class="picker-ayah-box">
-          <label class="picker-label" for="pickerAyahInput">আয়াত নম্বর</label>
-          <input id="pickerAyahInput" type="text" inputmode="numeric" placeholder="যেমন ২৫৫" autocomplete="off">
-          <span id="pickerAyahRange" class="picker-range"></span>
-        </div>
-        <button id="pickerGoBtn" type="button" class="picker-go">যাও →</button>
-      </div>
-      <p class="picker-hint">চাইলে সূরার ঘরেই সরাসরি লিখতে পারো: <strong>২:২৫৫</strong> বা <strong>2:255</strong></p>
-      <p id="pickerMsg" class="picker-msg" role="alert" aria-live="polite"></p>
-    </section>
-    <section class="bookmark-panel" aria-label="আমার বুকমার্ক">
-      <div id="bookmarkTools" class="bookmark-tools hidden">
-        <button id="bookmarkNewFolderBtn" class="act-btn" type="button">＋ নতুন ফোল্ডার</button>
-        <button id="bookmarkSortBtn" class="act-btn" type="button"></button>
-      </div>
-      <div id="bookmarkFolders" class="hidden" aria-label="বুকমার্ক ফোল্ডার"></div>
-      <div id="bookmarkList" class="hidden"></div>
-    </section>
-    <div id="diffList" class="hidden"></div>
-    <section id="dataPanel" class="data-tools hidden" aria-label="ডাটা এক্সপোর্ট ও ইমপোর্ট">
-      <p class="data-tools-title">আমার ডাটা (বুকমার্ক, পড়ার অগ্রগতি, সর্বশেষ পড়া)</p>
-      <div class="data-tools-row">
-        <button id="dataExportBtn" class="act-btn data-btn" type="button">⬇ ডাটা এক্সপোর্ট (Data Export)</button>
-        <button id="dataImportBtn" class="act-btn data-btn" type="button">⬆ ডাটা ইমপোর্ট (Data Import)</button>
-        <input id="dataImportFile" type="file" accept="application/json,.json" class="hidden" aria-label="ডাটা ফাইল বেছে নাও">
-      </div>
-      <p class="data-tools-sub">এক্সপোর্ট করা ফাইল যত্নে রাখলে ফোন বদলালেও বুকমার্ক আর পড়ার অগ্রগতি ইমপোর্ট করে ফিরিয়ে আনা যাবে।</p>
-    </section>
     <div id="progressBox" class="progress-box"></div>
     <!-- Developer -->
     <section class="developer-card" aria-label="ডেভেলপার পরিচিতি">
@@ -142,6 +104,13 @@
       <div class="search-wrap home-search"><span class="search-icon" aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="এখানে লেখো — যেমন শিঙ্গায়, trumpet, نفخ في الصور" autocomplete="off" aria-label="আয়াত খোঁজো"></div>
       <div id="searchResults" class="hidden"></div>
     </section>
+    <div class="quick-jump" aria-label="সূরা ও আয়াত বেছে সরাসরি যাও">
+      <label class="quick-field quick-surah"><span>সূরা</span>
+        <select id="homeSurahSelect" aria-label="সূরা বেছে নাও"></select></label>
+      <label class="quick-field quick-ayah"><span>আয়াত</span>
+        <select id="homeAyahSelect" aria-label="আয়াত নম্বর বেছে নাও"></select></label>
+      <button id="homeGoBtn" class="quick-go" type="button">Go →</button>
+    </div>
     <h2 class="home-section-title">সূরার তালিকা</h2>
     <div class="legend">
       <span class="badge full">আক্ষরিক অনুবাদ আছে</span>
@@ -158,6 +127,7 @@
   <section id="readerView" class="hidden">
     <div class="reader-head">
       <h2 id="readerTitle"></h2>
+      <label class="reader-ayah-jump"><span>আয়াত</span><select id="readerAyahSelect" aria-label="আয়াত নম্বর বেছে সরাসরি যাও"></select></label>
       <p id="readerMeta" class="reader-meta"></p>
       <div id="readerReadProgress" class="reader-read-progress hidden"></div>
     </div>
@@ -194,6 +164,49 @@
     </div>
   </section>
 
+  <!-- Option panels: always outside the sidebar (sidebar = options only) -->
+  <section id="panelView" class="hidden">
+    <div class="panel-head"><h2 id="panelTitle"></h2></div>
+    <section id="pickerPanel" class="picker-card hidden" aria-label="সূরা ও আয়াত বেছে সরাসরি যাও">
+      <div class="picker-head"><span class="picker-ornament" aria-hidden="true">✦</span><h2>সূরা ও আয়াত বেছে যাও</h2><span class="picker-ornament" aria-hidden="true">✦</span></div>
+      <p class="picker-sub">সূরার নাম লিখে খোঁজো, অথবা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাও।</p>
+      <label class="picker-label" for="pickerSurahInput">সূরা</label>
+      <div class="picker-surah-wrap">
+        <input id="pickerSurahInput" type="text" placeholder="সূরার নাম লেখো — যেমন বাকারা, Baqarah, البقرة, ২" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="pickerSurahList" aria-autocomplete="list">
+        <button id="pickerSurahToggle" type="button" aria-label="সূরার তালিকা খোলো বা বন্ধ করো">▾</button>
+        <div id="pickerSurahList" class="picker-list hidden" role="listbox" aria-label="সূরার তালিকা"></div>
+      </div>
+      <div class="picker-row">
+        <div class="picker-ayah-box">
+          <label class="picker-label" for="pickerAyahInput">আয়াত নম্বর</label>
+          <input id="pickerAyahInput" type="text" inputmode="numeric" placeholder="যেমন ২৫৫" autocomplete="off">
+          <span id="pickerAyahRange" class="picker-range"></span>
+        </div>
+        <button id="pickerGoBtn" type="button" class="picker-go">যাও →</button>
+      </div>
+      <p class="picker-hint">চাইলে সূরার ঘরেই সরাসরি লিখতে পারো: <strong>২:২৫৫</strong> বা <strong>2:255</strong></p>
+      <p id="pickerMsg" class="picker-msg" role="alert" aria-live="polite"></p>
+    </section>
+    <section class="bookmark-panel" aria-label="আমার বুকমার্ক">
+      <div id="bookmarkTools" class="bookmark-tools hidden">
+        <button id="bookmarkNewFolderBtn" class="act-btn" type="button">＋ নতুন ফোল্ডার</button>
+        <button id="bookmarkSortBtn" class="act-btn" type="button"></button>
+      </div>
+      <div id="bookmarkFolders" class="hidden" aria-label="বুকমার্ক ফোল্ডার"></div>
+      <div id="bookmarkList" class="hidden"></div>
+    </section>
+    <div id="diffList" class="hidden"></div>
+    <section id="dataPanel" class="data-tools hidden" aria-label="ডাটা এক্সপোর্ট ও ইমপোর্ট">
+      <p class="data-tools-title">আমার ডাটা (বুকমার্ক, পড়ার অগ্রগতি, সর্বশেষ পড়া)</p>
+      <div class="data-tools-row">
+        <button id="dataExportBtn" class="act-btn data-btn" type="button">⬇ ডাটা এক্সপোর্ট (Data Export)</button>
+        <button id="dataImportBtn" class="act-btn data-btn" type="button">⬆ ডাটা ইমপোর্ট (Data Import)</button>
+        <input id="dataImportFile" type="file" accept="application/json,.json" class="hidden" aria-label="ডাটা ফাইল বেছে নাও">
+      </div>
+      <p class="data-tools-sub">এক্সপোর্ট করা ফাইল যত্নে রাখলে ফোন বদলালেও বুকমার্ক আর পড়ার অগ্রগতি ইমপোর্ট করে ফিরিয়ে আনা যাবে।</p>
+    </section>
+  </section>
+
   <!-- About -->
   <section id="aboutView" class="hidden">
     <h2>এই অ্যাপ সম্পর্কে</h2>
@@ -205,11 +218,11 @@
     <p>অ্যাপ খোলা থাকলেও নতুন আপডেট এলে উপরে জানানো হবে — কী ঠিক করা হয়েছে তাও লেখা থাকবে। “এখন আপডেট করো” চাপলে অ্যাপ আবার খুলবে, কিন্তু তুমি যেই সূরার যেই আয়াতে ছিলে ঠিক সেখানেই ফিরে আসবে। কোন সূরা কতটুকু পড়া হয়েছে তা সূরার নামের পাশে শতকরা হিসাবে দেখা যাবে, আর ☰ মেনুর সাইডবারে “সর্বশেষ পড়া” অপশনে চাপ দিলে শেষ পড়া জায়গায় সরাসরি যাওয়া যাবে।</p>
     <p class="credit">আরবি তিলাওয়াত: মিশারি রশিদ আল-আফাসি (Quran Foundation / Islamic Network CDN)। আরবি পাঠ, শব্দে শব্দে অর্থ ও সার্চের ডাটা: Quran.com / Quran Foundation (api.quran.com)। আরবি ফন্ট: AlQuran IndoPak by QuranWBW, Quran Foundation-এর মাধ্যমে। সাধারণ বাংলা অনুবাদ: তাইসিরুল কুরআন (Tawheed Publication)। সাধারণ ইংরেজি অনুবাদ: Saheeh International। তাফসীর: ইবনে কাসীর (বাংলা), Tawheed Publication। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ এই অ্যাপের নিজস্ব, যাচাই করে যোগ করা।</p>
     <p id="aboutProgress"></p>
-    <p>ভার্সন: <strong id="aboutVersion">v3.27.0</strong></p>
+    <p>ভার্সন: <strong id="aboutVersion">v3.28.0</strong></p>
   </section>
 </main>
 
-<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.27.0</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
+<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.28.0</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
 <div id="updateBanner" class="update-banner hidden" role="alertdialog" aria-labelledby="updateTitle">
   <div class="update-head"><span class="update-ornament" aria-hidden="true">✦</span><h2 id="updateTitle">নতুন আপডেট এসেছে</h2></div>
   <p id="updateVersion" class="update-version"></p>
