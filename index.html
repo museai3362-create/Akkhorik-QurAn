@@ -18,31 +18,28 @@
 </head>
 <body>
 <header class="topbar">
+  <button id="menuBtn" class="iconbtn" type="button" aria-label="মেনু খোলো" aria-expanded="false" aria-controls="sidebar">☰</button>
   <button id="backBtn" class="iconbtn hidden" aria-label="পেছনে">←</button>
   <div class="titlebox">
     <img class="app-logo" src="icon.svg" alt="" aria-hidden="true">
     <h1 id="appTitle">আক্ষরিক কোরআন</h1>
-    <span id="versionBadge" class="version">v3.18.0</span>
+    <span id="versionBadge" class="version">v3.27.0</span>
   </div>
   <button id="installBtn" class="iconbtn hidden" aria-label="ইনস্টল করো">⬇</button>
   <button id="aboutBtn" class="iconbtn" aria-label="সম্পর্কে">i</button>
 </header>
 
-<main>
-  <!-- Home: surah list -->
-  <section id="homeView">
-    <div class="hero">
-      <div class="hero-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
-      <p class="hero-bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-      <p class="tagline">আরবি যেভাবে বলা হয়েছে, অনুবাদ ঠিক সেভাবেই।</p>
-      <p class="hero-sub">কাল, বাচ্য ও শব্দ অপরিবর্তিত আক্ষরিক অনুবাদ — বাংলা ও ইংরেজিতে, শব্দে শব্দে অর্থসহ।</p>
+<div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+<aside id="sidebar" class="sidebar" aria-label="সব অপশন" aria-hidden="true">
+  <div class="sidebar-head">
+    <img class="sidebar-logo" src="icon.svg" alt="" aria-hidden="true">
+    <div class="sidebar-titlebox">
+      <p class="sidebar-name">আক্ষরিক কোরআন</p>
+      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.27.0</span></p>
     </div>
-    <section class="search-card" aria-label="আয়াত খোঁজো">
-      <h2 class="search-title"><span class="search-title-icon" aria-hidden="true">⌕</span> আয়াত খোঁজো</h2>
-      <p class="search-sub">বাংলা, English বা আরবি — যেকোনো ভাষায় লিখলেই পুরো কোরআন থেকে আয়াত খুঁজে পাবে।</p>
-      <div class="search-wrap home-search"><span class="search-icon" aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="এখানে লেখো — যেমন শিঙ্গায়, trumpet, نفخ في الصور" autocomplete="off" aria-label="আয়াত খোঁজো"></div>
-      <div id="searchResults" class="hidden"></div>
-    </section>
+    <button id="sidebarCloseBtn" class="iconbtn sidebar-close" type="button" aria-label="মেনু বন্ধ করো">✕</button>
+  </div>
+  <div class="sidebar-body">
     <h2 class="home-section-title">সব অপশন</h2>
     <div class="options-grid">
       <button id="continueBtn" class="option-card opt-continue hidden" type="button"></button>
@@ -98,16 +95,6 @@
       <p class="data-tools-sub">এক্সপোর্ট করা ফাইল যত্নে রাখলে ফোন বদলালেও বুকমার্ক আর পড়ার অগ্রগতি ইমপোর্ট করে ফিরিয়ে আনা যাবে।</p>
     </section>
     <div id="progressBox" class="progress-box"></div>
-    <h2 class="home-section-title">সূরার তালিকা</h2>
-    <div class="legend">
-      <span class="badge full">আক্ষরিক অনুবাদ আছে</span>
-      <span class="badge partial">কিছু আয়াতে আছে</span>
-      <span class="badge words">শব্দে শব্দে অর্থ</span>
-    </div>
-    <p class="note-line">সব সূরায় আরবি, বাংলা ও ইংরেজি অনুবাদ এবং শব্দে শব্দে অর্থ পড়া যাবে। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে সূরা ধরে ধরে যোগ করা হচ্ছে।</p>
-    <ul id="surahList" class="surah-list"></ul>
-    <p id="noResult" class="hidden center">কোনো সূরা পাওয়া যায়নি।</p>
-
     <!-- Developer -->
     <section class="developer-card" aria-label="ডেভেলপার পরিচিতি">
       <div class="developer-inner">
@@ -137,6 +124,34 @@
         <p class="dev-note">এই অ্যাপে কোনো প্রকার বিজ্ঞাপন (এড) নেই এবং এখান থেকে কোনো আয় হয় না।</p>
       </div>
     </section>
+  </div>
+</aside>
+
+<main>
+  <!-- Home: surah list -->
+  <section id="homeView">
+    <div class="hero">
+      <div class="hero-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+      <p class="hero-bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+      <p class="tagline">আরবি যেভাবে বলা হয়েছে, অনুবাদ ঠিক সেভাবেই।</p>
+      <p class="hero-sub">কাল, বাচ্য ও শব্দ অপরিবর্তিত আক্ষরিক অনুবাদ — বাংলা ও ইংরেজিতে, শব্দে শব্দে অর্থসহ।</p>
+    </div>
+    <section class="search-card" aria-label="আয়াত খোঁজো">
+      <h2 class="search-title"><span class="search-title-icon" aria-hidden="true">⌕</span> আয়াত খোঁজো</h2>
+      <p class="search-sub">বাংলা, English বা আরবি — যেকোনো ভাষায় লিখলেই পুরো কোরআন থেকে আয়াত খুঁজে পাবে।</p>
+      <div class="search-wrap home-search"><span class="search-icon" aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="এখানে লেখো — যেমন শিঙ্গায়, trumpet, نفخ في الصور" autocomplete="off" aria-label="আয়াত খোঁজো"></div>
+      <div id="searchResults" class="hidden"></div>
+    </section>
+    <h2 class="home-section-title">সূরার তালিকা</h2>
+    <div class="legend">
+      <span class="badge full">আক্ষরিক অনুবাদ আছে</span>
+      <span class="badge partial">কিছু আয়াতে আছে</span>
+      <span class="badge words">শব্দে শব্দে অর্থ</span>
+    </div>
+    <p class="note-line">সব সূরায় আরবি, বাংলা ও ইংরেজি অনুবাদ এবং শব্দে শব্দে অর্থ পড়া যাবে। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে সূরা ধরে ধরে যোগ করা হচ্ছে।</p>
+    <ul id="surahList" class="surah-list"></ul>
+    <p id="noResult" class="hidden center">কোনো সূরা পাওয়া যায়নি।</p>
+
   </section>
 
   <!-- Reader -->
@@ -184,17 +199,17 @@
     <h2>এই অ্যাপ সম্পর্কে</h2>
     <p><strong>আক্ষরিক কোরআন</strong> — প্রতিটি আয়াতে প্রথমে আরবি (ছাপা মুসহাফ বইয়ের মতো IndoPak ফন্টে), তারপর বাংলা উচ্চারণ, তারপর ঠিক আরবির মতো আক্ষরিক অনুবাদ বাংলা ও ইংরেজিতে, তারপর শব্দে শব্দে অর্থ। আরবিতে অতীত রূপে বলা থাকলে অনুবাদেও অতীতই থাকবে, যেমন وَنُفِخَ فِي الصُّورِ = “আর শিঙ্গায় ফুঁক দেওয়া হলো” / “And the Trumpet was blown”। আসল উদ্দেশ্য বোঝাতে হলে তা আলাদা নোটে দেওয়া হয়, অনুবাদ বদলে নয়।</p>
     <p>লক্ষ্য: সকল সূরার সকল অনুবাদ আক্ষরিক। এখন পর্যন্ত আক্ষরিক অনুবাদ (বাংলা ও ইংরেজি) যাচাই করে যোগ করা হয়েছে: সূরা আল-ফাতিহা, সূরা আদ-দুহা (৯৩) থেকে সূরা আন-নাস (১১৪) পর্যন্ত সব সূরা, আয়াতুল কুরসি (২:২৫৫) এবং সূরা আয-যুমারের ৬৮ নম্বর আয়াত। বাকি আয়াতগুলোতে সাধারণ অনুবাদ আপাতত দেওয়া আছে এবং সেখানে স্পষ্ট লেখা আছে “সাধারণ অনুবাদ” — আক্ষরিক অনুবাদ যাচাই করে ধাপে ধাপে যোগ করা হচ্ছে, যতক্ষণ না পুরো কোরআন আক্ষরিক হয়।</p>
-    <p>যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয় — কাল বদলে দেওয়া, শব্দ বদলে দেওয়া, শব্দ যোগ বা বাদ দেওয়ার মতো পার্থক্য আছে — সেসব আয়াতে হলুদ <strong>“⚠ পার্থক্য আছে”</strong> চিহ্ন থাকবে। চিহ্নে চাপ দিলে আক্ষরিক আর সাধারণ অনুবাদ পাশাপাশি তুলনা করে দেখা যাবে, পার্থক্যের কারণসহ। হোমে “শুধু পার্থক্যের আয়াত” বোতামে সব চিহ্নিত আয়াতের তালিকা পাওয়া যাবে। এই চিহ্ন এখন শুধু যেসব আয়াতের আক্ষরিক অনুবাদ করা হয়েছে সেগুলোতেই আছে; আক্ষরিক অনুবাদ যত বাড়বে, চিহ্নের তালিকাও তত বাড়বে।</p>
+    <p>যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয় — কাল বদলে দেওয়া, শব্দ বদলে দেওয়া, শব্দ যোগ বা বাদ দেওয়ার মতো পার্থক্য আছে — সেসব আয়াতে হলুদ <strong>“⚠ পার্থক্য আছে”</strong> চিহ্ন থাকবে। চিহ্নে চাপ দিলে আক্ষরিক আর সাধারণ অনুবাদ পাশাপাশি তুলনা করে দেখা যাবে, পার্থক্যের কারণসহ। ☰ মেনুর সাইডবারে “পার্থক্যের আয়াত” অপশনে সব চিহ্নিত আয়াতের তালিকা পাওয়া যাবে। এই চিহ্ন এখন শুধু যেসব আয়াতের আক্ষরিক অনুবাদ করা হয়েছে সেগুলোতেই আছে; আক্ষরিক অনুবাদ যত বাড়বে, চিহ্নের তালিকাও তত বাড়বে।</p>
     <p>প্রতিটি আয়াতে “কপি” চাপলে পপ-আপ আসবে, কী কী কপি হবে বেছে নিতে পারবে। “শেয়ার” চাপলে চেক মার্ক করে বেছে নিতে পারবে কী শেয়ার হবে — লেখা (পুরো ডিটেইলস থেকে বেছে), শুধু বাংলা অডিও, শুধু আরবি অডিও, কিংবা আরবি+বাংলা অডিও এক ফাইলে — তারপর ফোনের শেয়ার তালিকা থেকে WhatsApp, Imo বা Messenger-এ পাঠাতে পারবে। “শানে নুযূল” চাপলে আয়াত নাযিলের কারণ দেখা যাবে; নির্দিষ্ট কারণ জানা না থাকলে লেখা থাকবে “নির্দিষ্ট শানে নুযূল পাওয়া যায়নি” — বানিয়ে কিছু লেখা হয় না। শানে নুযূলের নিচে তাফসীর ইবনে কাসীর (বাংলা) পড়া যাবে।</p>
-    <p>হোম পেজে “সূরা ও আয়াত বেছে যাও” কার্ডে সূরার নাম লিখে খুঁজে বা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাওয়া যায় (যেমন আল-বাকারা ২৫৫, কিংবা সরাসরি “২:২৫৫” লিখে)। হোম পেজের সার্চে পুরো কোরআনে খোঁজা যায়, আর সূরা খুললে ভেতরের সার্চে শুধু ওই সূরার আয়াত খোঁজা যায়। অডিওতে শুধু আরবি, শুধু বাংলা, আরবি+বাংলা, পুরো সূরা কিংবা একটি আয়াত শোনা যায়। বাংলা অডিও আক্ষরিক অনুবাদেরই, মানুষের কণ্ঠে পড়া; যেসব আয়াতে আক্ষরিক অনুবাদ এখনো যোগ হয়নি, সেখানে বাংলা অডিও বাজবে না — সাধারণ অনুবাদের অডিওকে আক্ষরিক বলে চালানো হয় না। ফোন লক থাকলেও অডিও চলতে থাকবে এবং লক স্ক্রিনে প্লে/বিরতি/আগের-পরের আয়াতের বোতাম আসবে; তবে অ্যাপ পুরোপুরি বন্ধ করে দিলে বা ফোনের ব্যাটারি সাশ্রয় অ্যাপটাকে থামিয়ে দিলে অডিও বন্ধ হতে পারে।</p>
-    <p>অ্যাপ খোলা থাকলেও নতুন আপডেট এলে উপরে জানানো হবে — কী ঠিক করা হয়েছে তাও লেখা থাকবে। “এখন আপডেট করো” চাপলে অ্যাপ আবার খুলবে, কিন্তু তুমি যেই সূরার যেই আয়াতে ছিলে ঠিক সেখানেই ফিরে আসবে। কোন সূরা কতটুকু পড়া হয়েছে তা সূরার নামের পাশে শতকরা হিসাবে দেখা যাবে, আর হোমে “সর্বশেষ পড়া” কার্ডে চাপ দিলে শেষ পড়া জায়গায় সরাসরি যাওয়া যাবে।</p>
+    <p>উপরে বামে ☰ মেনু খুলে সাইডবারের “সূরা ও আয়াত বেছে যাও” অপশনে সূরার নাম লিখে খুঁজে বা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাওয়া যায় (যেমন আল-বাকারা ২৫৫, কিংবা সরাসরি “২:২৫৫” লিখে)। হোম পেজের সার্চে পুরো কোরআনে খোঁজা যায়, আর সূরা খুললে ভেতরের সার্চে শুধু ওই সূরার আয়াত খোঁজা যায়। অডিওতে শুধু আরবি, শুধু বাংলা, আরবি+বাংলা, পুরো সূরা কিংবা একটি আয়াত শোনা যায়। বাংলা অডিও আক্ষরিক অনুবাদেরই, মানুষের কণ্ঠে পড়া; যেসব আয়াতে আক্ষরিক অনুবাদ এখনো যোগ হয়নি, সেখানে বাংলা অডিও বাজবে না — সাধারণ অনুবাদের অডিওকে আক্ষরিক বলে চালানো হয় না। ফোন লক থাকলেও অডিও চলতে থাকবে এবং লক স্ক্রিনে প্লে/বিরতি/আগের-পরের আয়াতের বোতাম আসবে; তবে অ্যাপ পুরোপুরি বন্ধ করে দিলে বা ফোনের ব্যাটারি সাশ্রয় অ্যাপটাকে থামিয়ে দিলে অডিও বন্ধ হতে পারে।</p>
+    <p>অ্যাপ খোলা থাকলেও নতুন আপডেট এলে উপরে জানানো হবে — কী ঠিক করা হয়েছে তাও লেখা থাকবে। “এখন আপডেট করো” চাপলে অ্যাপ আবার খুলবে, কিন্তু তুমি যেই সূরার যেই আয়াতে ছিলে ঠিক সেখানেই ফিরে আসবে। কোন সূরা কতটুকু পড়া হয়েছে তা সূরার নামের পাশে শতকরা হিসাবে দেখা যাবে, আর ☰ মেনুর সাইডবারে “সর্বশেষ পড়া” অপশনে চাপ দিলে শেষ পড়া জায়গায় সরাসরি যাওয়া যাবে।</p>
     <p class="credit">আরবি তিলাওয়াত: মিশারি রশিদ আল-আফাসি (Quran Foundation / Islamic Network CDN)। আরবি পাঠ, শব্দে শব্দে অর্থ ও সার্চের ডাটা: Quran.com / Quran Foundation (api.quran.com)। আরবি ফন্ট: AlQuran IndoPak by QuranWBW, Quran Foundation-এর মাধ্যমে। সাধারণ বাংলা অনুবাদ: তাইসিরুল কুরআন (Tawheed Publication)। সাধারণ ইংরেজি অনুবাদ: Saheeh International। তাফসীর: ইবনে কাসীর (বাংলা), Tawheed Publication। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ এই অ্যাপের নিজস্ব, যাচাই করে যোগ করা।</p>
     <p id="aboutProgress"></p>
-    <p>ভার্সন: <strong id="aboutVersion">v3.18.0</strong></p>
+    <p>ভার্সন: <strong id="aboutVersion">v3.27.0</strong></p>
   </section>
 </main>
 
-<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.18.0</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
+<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.27.0</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
 <div id="updateBanner" class="update-banner hidden" role="alertdialog" aria-labelledby="updateTitle">
   <div class="update-head"><span class="update-ornament" aria-hidden="true">✦</span><h2 id="updateTitle">নতুন আপডেট এসেছে</h2></div>
   <p id="updateVersion" class="update-version"></p>

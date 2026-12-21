@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.26.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.27.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -207,6 +207,7 @@ function renderDiffHome() {
   box.querySelectorAll("[data-diff-hit]").forEach((b) =>
     b.addEventListener("click", () => {
       const [sn, an] = b.dataset.diffHit.split(":").map(Number);
+      closeSidebarForNav();
       openSurah(sn, an);
     }));
   btn.onclick = () => {
@@ -275,6 +276,45 @@ function show(view, scrollY = 0) {
   currentView = view;
   if (scrollY !== null) window.scrollTo(0, scrollY);
   updateStickyOffset();
+}
+
+/* ---------- Sidebar drawer ----------
+   Options live in a left drawer so home opens straight onto search +
+   surah list. Opening pushes a history entry, so the phone back button
+   closes the drawer first (same pattern as modals). */
+let sidebarOpen = false;
+function setSidebarUi(open) {
+  sidebarOpen = open;
+  const bar = $("sidebar"), bd = $("sidebarBackdrop"), btn = $("menuBtn");
+  if (bar) { bar.classList.toggle("open", open); bar.setAttribute("aria-hidden", String(!open)); }
+  if (bd) bd.classList.toggle("open", open);
+  if (btn) btn.setAttribute("aria-expanded", String(open));
+  document.body.classList.toggle("sidebar-open", open);
+}
+function openSidebar() {
+  if (sidebarOpen) return;
+  const base = (history.state && history.state.app) ? history.state
+    : { app: true, view: "home", scrollY: window.scrollY };
+  history.pushState({ ...base, sidebar: true, scrollY: window.scrollY }, "", navUrl(base));
+  setSidebarUi(true);
+  const close = $("sidebarCloseBtn"); if (close) close.focus({ preventScroll: true });
+}
+function closeSidebar() {
+  if (!sidebarOpen) return;
+  if (history.state && history.state.sidebar && !history.state.modal) history.back();
+  else setSidebarUi(false);
+}
+/* Navigating to a surah from inside the drawer: drop the sidebar flag
+   from the current entry first, so phone back from the reader returns
+   home instead of reopening the drawer. */
+function closeSidebarForNav() {
+  if (!sidebarOpen) return;
+  setSidebarUi(false);
+  const st = history.state;
+  if (st && st.sidebar) {
+    const { sidebar, ...rest } = st;
+    try { history.replaceState(rest, "", navUrl(rest)); } catch (e) {}
+  }
 }
 
 /* ---------- Sticky-bar-aware scrolling ----------
@@ -369,9 +409,24 @@ function reopenModalFromState(st) {
 function onPopState(e) {
   const st = e.state;
   if (!st || !st.app) { // entry from before the app: show home, never trap
+    setSidebarUi(false);
     openSeq++;
     goHome(0);
     return;
+  }
+  if (st.sidebar && !st.modal) {
+    // Back from a modal opened inside the drawer, or forward into the
+    // drawer entry: drawer stays/opens, underlying view unchanged.
+    if (modalOpen) closeModalUi();
+    setSidebarUi(true);
+    return;
+  }
+  if (sidebarOpen && !st.modal) {
+    // Phone back closed the drawer; stay on the same view/scroll.
+    setSidebarUi(false);
+    if ((st.view === "home" && currentView === "homeView") ||
+        (st.view === "reader" && currentView === "readerView" && renderedSurah === st.surah) ||
+        (st.view === "about" && currentView === "aboutView")) return;
   }
   if (st.modal) { // forward button back into a popup
     if (st.view === "reader" && renderedSurah !== st.surah) {
@@ -431,7 +486,7 @@ function renderContinue() {
     `<span class="opt-main">সর্বশেষ পড়া</span>` +
     `<span class="opt-sub">সূরা ${esc(s.bn)} · আয়াত ${bnNum(lastRead.ayah)} · এই সূরার ${bnNum(pct)}% পড়া হয়েছে</span>`;
   btn.classList.remove("hidden");
-  btn.onclick = () => openSurah(lastRead.surah, lastRead.ayah, { flash: true });
+  btn.onclick = () => { closeSidebarForNav(); openSurah(lastRead.surah, lastRead.ayah, { flash: true }); };
 }
 
 
@@ -653,6 +708,7 @@ function pickerGo() {
   updatePickerRange();
   setPickerMsg("");
   closePickerList();
+  closeSidebarForNav();
   openSurah(surahN, ayahN, { flash: true });
 }
 function initPicker() {
@@ -2210,6 +2266,7 @@ async function init() {
   $("versionBadge").textContent = "v" + APP_VERSION;
   const av=$("aboutVersion"); if(av) av.textContent="v"+APP_VERSION;
   const fv=$("footerVersion"); if(fv) fv.textContent="v"+APP_VERSION;
+  const sv=$("sidebarVersion"); if(sv) sv.textContent="v"+APP_VERSION;
   applyFonts();
   try {
     surahs = await (await fetch("surahs.json")).json();
@@ -2258,6 +2315,12 @@ async function init() {
     else { goHome(0); replaceNav({ view: "home", scrollY: 0 }); }
   });
   $("aboutBtn").addEventListener("click", openAbout);
+  $("menuBtn").addEventListener("click", openSidebar);
+  $("sidebarCloseBtn").addEventListener("click", closeSidebar);
+  $("sidebarBackdrop").addEventListener("click", closeSidebar);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sidebarOpen && !modalOpen) closeSidebar();
+  });
   [["pickerToggleBtn", "pickerPanel"], ["dataToggleBtn", "dataPanel"]].forEach(([b, p]) => {
     const btn = $(b), panel = $(p);
     if (!btn || !panel) return;
@@ -2266,7 +2329,7 @@ async function init() {
       panel.classList.toggle("hidden", !opening);
       btn.setAttribute("aria-expanded", String(opening));
       btn.classList.toggle("opt-open", opening);
-      if (opening) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (opening) setTimeout(() => panel.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
     });
   });
   $("prevSurahBtn").addEventListener("click", () => currentSurah > 1 && openSurah(currentSurah - 1));

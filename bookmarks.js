@@ -330,6 +330,7 @@ function renderBookmarksHome() {
   box.querySelectorAll("[data-bm-go]").forEach((el) =>
     el.addEventListener("click", () => {
       const [sn, an] = el.dataset.bmGo.split(":").map(Number);
+      if (typeof closeSidebarForNav === "function") closeSidebarForNav();
       openSurah(sn, an, { flash: true });
     }));
   box.querySelectorAll("[data-bm-remove]").forEach((el) =>
