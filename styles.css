@@ -717,3 +717,97 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
 @media (prefers-color-scheme:dark){
   .share-btn{background:linear-gradient(180deg,#2a2415,#241d0e)}
 }
+
+/* ---------- v2.4.5: Developer card (animated colour system) ---------- */
+.developer-card{
+  position:relative;margin:30px 0 6px;padding:2.5px;border-radius:28px;overflow:hidden;
+  background:linear-gradient(120deg,#8a6414,#e7cf93,#14634a,#25d366,#b98a2f,#f7ead0,#0f513c,#8a6414);
+  background-size:300% 300%;
+  animation:devBorderFlow 9s ease-in-out infinite;
+  box-shadow:0 18px 44px rgba(5,32,24,.30),0 0 26px rgba(185,138,47,.28);
+}
+@keyframes devBorderFlow{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+.developer-inner{
+  position:relative;overflow:hidden;text-align:center;color:#fdf6e0;
+  border-radius:26px;padding:28px 20px 24px;
+  background:
+    radial-gradient(460px 220px at 50% -80px,rgba(231,207,147,.34),transparent 70%),
+    radial-gradient(380px 200px at 110% 115%,rgba(37,211,102,.20),transparent 70%),
+    linear-gradient(155deg,#052018,#0b3d2e 55%,#0f513c);
+  box-shadow:inset 0 0 0 1px rgba(231,207,147,.28),inset 0 0 0 6px rgba(231,207,147,.07);
+}
+.developer-inner::before{
+  content:"";position:absolute;inset:-45%;
+  background:conic-gradient(from 0deg,transparent 0deg,rgba(231,207,147,.10) 40deg,transparent 85deg,rgba(37,211,102,.08) 150deg,transparent 205deg,rgba(231,207,147,.10) 285deg,transparent 340deg);
+  animation:devGlowSpin 26s linear infinite;pointer-events:none;
+}
+@keyframes devGlowSpin{to{transform:rotate(360deg)}}
+.dev-ornament{position:absolute;color:rgba(231,207,147,.75);pointer-events:none;animation:devFloat 5.5s ease-in-out infinite}
+.dev-ornament-a{top:16px;left:20px;font-size:17px}
+.dev-ornament-b{top:34px;right:24px;font-size:13px;animation-delay:-1.8s}
+.dev-ornament-c{bottom:18px;left:30px;font-size:12px;animation-delay:-3.4s}
+@keyframes devFloat{0%,100%{transform:translateY(0) rotate(0deg);opacity:.55}50%{transform:translateY(-7px) rotate(22deg);opacity:1}}
+.dev-logo{
+  position:relative;width:58px;height:58px;border-radius:17px;display:block;margin:0 auto 10px;
+  border:1.5px solid rgba(231,207,147,.75);
+  box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 18px rgba(231,207,147,.35);
+  animation:devLogoPulse 4.5s ease-in-out infinite;
+}
+@keyframes devLogoPulse{0%,100%{transform:translateY(0);box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 12px rgba(231,207,147,.25)}50%{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.42),0 0 26px rgba(231,207,147,.55)}}
+.dev-label{
+  position:relative;margin:0;color:#e7cf93;font-size:14.5px;font-weight:700;letter-spacing:.6px;
+}
+.dev-name{
+  position:relative;margin:4px 0 6px;font-family:var(--font-head);font-size:31px;font-weight:800;line-height:1.35;
+  background:linear-gradient(100deg,#b98a2f 0%,#f7ead0 28%,#e7cf93 48%,#fff8e1 55%,#b98a2f 78%,#e7cf93 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:#f0d48a;
+  animation:devNameShimmer 5s ease-in-out infinite;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.35));
+}
+@keyframes devNameShimmer{0%{background-position:110% 0}55%,100%{background-position:-60% 0}}
+.dev-contact{position:relative;margin:8px 0 18px;display:grid;gap:7px;justify-items:center}
+.dev-contact-line{
+  display:inline-flex;align-items:center;gap:9px;max-width:100%;
+  color:#eaf4ec;text-decoration:none;font-size:16.5px;font-weight:600;
+  padding:5px 12px;border-radius:999px;user-select:text;-webkit-user-select:text;
+  overflow-wrap:anywhere;transition:background .2s ease,color .2s ease;
+}
+.dev-contact-line:hover,.dev-contact-line:focus-visible{background:rgba(231,207,147,.16);color:#ffffff}
+.dev-icon{width:21px;height:21px;flex:none;fill:currentColor}
+.dev-icon-wa{color:#25d366}
+.dev-actions{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:11px;max-width:520px;margin:0 auto}
+.dev-btn{
+  display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;
+  padding:13px 14px;border-radius:17px;text-decoration:none;
+  font-size:16.5px;font-weight:800;line-height:1.35;text-align:center;
+  transition:transform .15s ease,box-shadow .2s ease,filter .2s ease;
+}
+.dev-btn:active{transform:scale(.97)}
+.dev-btn-wa{
+  color:#ffffff;border:1px solid rgba(255,255,255,.45);
+  background:linear-gradient(115deg,#128c4b,#25d366 45%,#1ebe5d 70%,#128c4b);
+  background-size:240% 100%;animation:devBtnFlow 6s ease-in-out infinite;
+  box-shadow:0 10px 24px rgba(18,140,75,.42),inset 0 1px 0 rgba(255,255,255,.45);
+}
+.dev-btn-mail{
+  color:#2c1f04;border:1px solid #f0d48a;
+  background:linear-gradient(115deg,#b98a2f,#f0d48a 45%,#e7cf93 70%,#b98a2f);
+  background-size:240% 100%;animation:devBtnFlow 6s ease-in-out infinite reverse;
+  box-shadow:0 10px 24px rgba(185,138,47,.38),inset 0 1px 0 rgba(255,255,255,.6);
+}
+@keyframes devBtnFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media(hover:hover){.dev-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}}
+@media(max-width:520px){
+  .developer-inner{padding:24px 15px 20px}
+  .dev-name{font-size:27px}
+  .dev-actions{grid-template-columns:1fr}
+  .dev-contact-line{font-size:15.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .developer-card,.developer-inner::before,.dev-ornament,.dev-logo,.dev-name,.dev-btn{animation:none!important}
+}
