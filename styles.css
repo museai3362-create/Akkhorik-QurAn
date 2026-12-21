@@ -67,6 +67,7 @@ button{transition:transform .12s ease,background .2s ease,box-shadow .2s ease,bo
   box-shadow:0 8px 26px rgba(5,32,24,.35);
 }
 .titlebox{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.app-logo{width:40px;height:40px;flex:none;border-radius:11px;border:1px solid rgba(231,207,147,.55);box-shadow:0 3px 10px rgba(0,0,0,.28)}
 .titlebox h1{
   font-family:var(--font-head);font-size:23px;font-weight:800;margin:0;letter-spacing:.2px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;

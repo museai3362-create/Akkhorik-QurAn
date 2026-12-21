@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "2.4.3"; // SINGLE source of truth for running version
+const APP_VERSION = "2.4.4"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1241,8 +1241,7 @@ function setMediaSession() {
       title: `সূরা ${surahName(player.surah)} — আয়াত ${bnNum(player.ayah)} (${stageLabel(player.stage)})`,
       artist: "আক্ষরিক কোরআন",
       album: `সূরা ${surahName(player.surah)}`,
-      artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" },
-                { src: "icon-192.png", sizes: "192x192", type: "image/png" }],
+      artwork: [{ src: "icon.svg", sizes: "512x512", type: "image/svg+xml" }],
     });
     navigator.mediaSession.playbackState = playerAudio.paused ? "paused" : "playing";
     if (playerAudio.duration && isFinite(playerAudio.duration)) {

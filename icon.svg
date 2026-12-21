@@ -1,6 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0b3d2e"/>
-  <rect x="36" y="36" width="440" height="440" rx="72" fill="none" stroke="#b98a2f" stroke-width="10"/>
-  <text x="256" y="300" font-family="serif" font-size="190" fill="#f7f4ec" text-anchor="middle">قرآن</text>
-  <text x="256" y="400" font-family="sans-serif" font-size="52" font-weight="bold" fill="#b98a2f" text-anchor="middle">আক্ষরিক</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="আক্ষরিক কোরআন">
+  <title>আক্ষরিক কোরআন</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b4a36"/>
+      <stop offset="0.55" stop-color="#073d2c"/>
+      <stop offset="1" stop-color="#052e21"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#d9ae55" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#d9ae55" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2d98c"/>
+      <stop offset="0.48" stop-color="#d9ae55"/>
+      <stop offset="1" stop-color="#b9822e"/>
+    </linearGradient>
+    <g id="half-book" fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+      <!-- outer cover and page layers -->
+      <path d="M256 388 L60 334 L112 216" stroke-width="12"/>
+      <path d="M256 374 C204 338 144 321 74 317 L124 202" stroke-width="8"/>
+      <path d="M256 365 C209 331 153 313 88 307 L137 194" stroke-width="8"/>
+      <!-- inner open page -->
+      <path d="M256 366 V250 C228 205 188 179 137 156 L109 295 C164 311 219 333 256 366 Z"
+            fill="#073d2c" stroke-width="11"/>
+      <!-- page-edge curve -->
+      <path d="M256 350 C213 320 161 301 103 292" stroke-width="6"/>
+    </g>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+
+  <!-- eight-pointed Islamic star -->
+  <path d="M256 58 L271 82 L296 82 L296 107 L320 122 L296 137 L296 162 L271 162 L256 186 L241 162 L216 162 L216 137 L192 122 L216 107 L216 82 L241 82 Z"
+        fill="#073d2c" stroke="url(#gold)" stroke-width="11" stroke-linejoin="round"/>
+
+  <use href="#half-book"/>
+  <use href="#half-book" transform="translate(512 0) scale(-1 1)"/>
+
+  <!-- spine -->
+  <path d="M256 250 V388" fill="none" stroke="url(#gold)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M222 388 C231 412 281 412 290 388" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
 </svg>
