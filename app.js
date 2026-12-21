@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.15.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.16.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -192,7 +192,7 @@ function renderDiffHome() {
       return as - bs || aa - ba; });
   if (!keys.length) { btn.classList.add("hidden"); return; }
   btn.classList.remove("hidden");
-  btn.textContent = `⚠ শুধু পার্থক্যের আয়াত (${bnNum(keys.length)}টি)`;
+  btn.innerHTML = `<span class="opt-icon" aria-hidden="true">⚠</span><span class="opt-main">পার্থক্যের আয়াত</span><span class="opt-sub">শুধু পার্থক্য চিহ্নিত ${bnNum(keys.length)}টি আয়াত</span>`;
   box.innerHTML = `<p class="search-count">যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয়, সেগুলো। চাপ দিলে ওই আয়াতে যাবে। এই চিহ্ন এখন শুধু আক্ষরিক করা আয়াতগুলোতে আছে।</p>` +
     keys.map((key) => {
       const [sn, an] = key.split(":").map(Number);
@@ -212,9 +212,7 @@ function renderDiffHome() {
   btn.onclick = () => {
     const opening = box.classList.contains("hidden");
     box.classList.toggle("hidden", !opening);
-    btn.textContent = opening
-      ? `⚠ পার্থক্যের আয়াতের তালিকা বন্ধ করো (${bnNum(keys.length)}টি)`
-      : `⚠ শুধু পার্থক্যের আয়াত (${bnNum(keys.length)}টি)`;
+    btn.innerHTML = `<span class="opt-icon" aria-hidden="true">⚠</span><span class="opt-main">পার্থক্যের আয়াত</span><span class="opt-sub">${opening ? "তালিকা বন্ধ করতে চাপ দাও" : `শুধু পার্থক্য চিহ্নিত ${bnNum(keys.length)}টি আয়াত`}</span>`;
   };
 }
 function openDiffPopup(ayahN) {
@@ -429,8 +427,9 @@ function renderContinue() {
   const s = surahs.find((x) => x.n === lastRead.surah);
   if (!s) { btn.classList.add("hidden"); return; }
   const pct = readPct(lastRead.surah);
-  btn.innerHTML = `<span class="continue-main">▶ সর্বশেষ পড়া: সূরা ${esc(s.bn)} · আয়াত ${bnNum(lastRead.ayah)}</span>` +
-    `<span class="continue-sub">এই সূরার ${bnNum(pct)}% পড়া হয়েছে — চাপ দিলে ওই জায়গায় যাবে</span>`;
+  btn.innerHTML = `<span class="opt-icon" aria-hidden="true">▶</span>` +
+    `<span class="opt-main">সর্বশেষ পড়া</span>` +
+    `<span class="opt-sub">সূরা ${esc(s.bn)} · আয়াত ${bnNum(lastRead.ayah)} · এই সূরার ${bnNum(pct)}% পড়া হয়েছে</span>`;
   btn.classList.remove("hidden");
   btn.onclick = () => openSurah(lastRead.surah, lastRead.ayah, { flash: true });
 }
@@ -1792,6 +1791,17 @@ async function init() {
     else { goHome(0); replaceNav({ view: "home", scrollY: 0 }); }
   });
   $("aboutBtn").addEventListener("click", openAbout);
+  [["pickerToggleBtn", "pickerPanel"], ["dataToggleBtn", "dataPanel"]].forEach(([b, p]) => {
+    const btn = $(b), panel = $(p);
+    if (!btn || !panel) return;
+    btn.addEventListener("click", () => {
+      const opening = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !opening);
+      btn.setAttribute("aria-expanded", String(opening));
+      btn.classList.toggle("opt-open", opening);
+      if (opening) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  });
   $("prevSurahBtn").addEventListener("click", () => currentSurah > 1 && openSurah(currentSurah - 1));
   $("nextSurahBtn").addEventListener("click", () => currentSurah < 114 && openSurah(currentSurah + 1));
   $("modalOverlay").addEventListener("click", (e) => { if (e.target === $("modalOverlay")) closeModal(); });

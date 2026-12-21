@@ -299,7 +299,7 @@ function renderFolderChips() {
 function renderBookmarksHome() {
   const btn = $("bookmarkListBtn"), box = $("bookmarkList");
   if (!btn || !box) return;
-  btn.innerHTML = `${BM_ICON}<span>আমার বুকমার্ক (${bnNum(bookmarks.length)}টি)</span>`;
+  btn.innerHTML = `<span class="opt-icon" aria-hidden="true">${BM_ICON}</span><span class="opt-main">আমার বুকমার্ক</span><span class="opt-sub">${bnNum(bookmarks.length)}টি বুকমার্ক · ফোল্ডারসহ</span>`;
   const sortBtn = $("bookmarkSortBtn");
   if (sortBtn) sortBtn.textContent = bookmarkSort === "recent"
     ? "সাজানো: সাম্প্রতিক আগে" : "সাজানো: সূরা অনুযায়ী";
