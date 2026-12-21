@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.21.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.22.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1347,12 +1347,26 @@ function updatePlayerUi() {
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.classList.toggle("on", b.dataset.mode === player.mode));
   $("playPauseBtn").textContent = player.active && !playerAudio.paused ? "⏸" : "▶";
-  document.querySelectorAll(".ayah.playing").forEach((el) => el.classList.remove("playing"));
+  document.querySelectorAll(".ayah.playing,.ayah.playing-ar,.ayah.playing-bn,.ayah.playing-paused")
+    .forEach((el) => el.classList.remove("playing", "playing-ar", "playing-bn", "playing-paused"));
+  document.querySelectorAll(".bismillah.playing-ar,.bismillah.playing-bn,.bismillah.playing-paused")
+    .forEach((el) => el.classList.remove("playing-ar", "playing-bn", "playing-paused"));
   if (!player.active) lastPlayerScrollKey = null;
+  // Language highlight: Arabic stage lights the Arabic text, Bengali stage
+  // lights the Bengali translation; both-mode switches with player.stage.
+  const stageClass = player.stage === "bn" ? "playing-bn" : "playing-ar";
+  if (player.active && player.surah === currentSurah && player.ayah === 0) {
+    const b = document.querySelector("#ayahList .bismillah");
+    if (b) {
+      b.classList.add(stageClass);
+      if (playerAudio.paused) b.classList.add("playing-paused");
+    }
+  }
   if (player.active && player.surah === currentSurah && player.ayah) {
     const el = $("ayah-" + player.ayah);
     if (el) {
-      el.classList.add("playing");
+      el.classList.add("playing", stageClass);
+      if (playerAudio.paused) el.classList.add("playing-paused");
       // Scroll only when the ayah changes (not on pause/resume or the
       // Arabic->Bengali stage switch), landing the card top fully below
       // the sticky bars instead of centring a tall card off-screen.
