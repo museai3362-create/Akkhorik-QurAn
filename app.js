@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.30.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.31.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -424,12 +424,13 @@ function pushNav(state) {
 function replaceNav(state) {
   history.replaceState({ app: true, scrollY: window.scrollY, ...state }, "", navUrl(state));
 }
-function goHome(scrollY = 0) {
+function goHome(scrollY = 0, glow = false) {
   closeModalUi();
   const q = $("searchInput") ? $("searchInput").value : "";
   renderList(q); // refresh per-surah reading % after reading
   const target = scrollY || homeScrollY || 0;
   show("homeView", target);
+  if (glow && homeAnchorSurah) glowLastSurah();
   renderContinue();
   renderBookmarksHome();
   if (target > 0) {
@@ -507,7 +508,7 @@ function onPopState(e) {
     showPanelUi(st.panel || "picker", st.scrollY || 0);
   } else if (st.view === "home") {
     openSeq++;
-    goHome(st.scrollY || homeScrollY || 0);
+    goHome(st.scrollY || homeScrollY || 0, currentView === "readerView");
   } else if (st.view === "about") {
     openSeq++;
     show("aboutView", st.scrollY || 0);
@@ -518,6 +519,69 @@ function onPopState(e) {
       openSurah(st.surah, st.ayah || undefined, { push: false, scrollY: st.scrollY });
     }
   }
+}
+
+/* ---------- Surah row touch highlight + return glow (v3.31.0) ----------
+   Finger on a home surah row (tap or while scrolling) lights that row
+   with a soft gold glow + shimmer; back from a surah pulses the
+   last-selected row for ~3s. rAF-throttled, class toggles only. */
+let touchingCard = null;
+let touchRaf = 0;
+function setTouching(card, x, y) {
+  if (touchingCard && touchingCard !== card) touchingCard.classList.remove("touching");
+  touchingCard = card;
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
+  card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
+  if (!card.classList.contains("touching")) {
+    card.classList.remove("touching");
+    void card.offsetWidth; // restart shimmer
+    card.classList.add("touching");
+  }
+}
+function clearTouching() {
+  if (touchingCard) touchingCard.classList.remove("touching");
+  touchingCard = null;
+}
+function initSurahTouch() {
+  const list = $("surahList");
+  if (!list) return;
+  const at = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    return el && el.closest ? el.closest(".surah-card") : null;
+  };
+  list.addEventListener("touchstart", (e) => {
+    const t = e.touches[0]; if (t) setTouching(at(t.clientX, t.clientY), t.clientX, t.clientY);
+  }, { passive: true });
+  list.addEventListener("touchmove", (e) => {
+    const t = e.touches[0]; if (!t || touchRaf) return;
+    const x = t.clientX, y = t.clientY;
+    touchRaf = requestAnimationFrame(() => { touchRaf = 0; setTouching(at(x, y), x, y); });
+  }, { passive: true });
+  ["touchend", "touchcancel"].forEach((ev) =>
+    list.addEventListener(ev, () => setTimeout(clearTouching, 180), { passive: true }));
+  list.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") return;
+    setTouching(at(e.clientX, e.clientY), e.clientX, e.clientY);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
+    list.addEventListener(ev, () => { if (ev !== "pointerleave" || !touchingCard) setTimeout(clearTouching, 180); }));
+}
+let glowTimer = 0;
+function glowLastSurah() {
+  clearTimeout(glowTimer);
+  const run = () => {
+    if (currentView !== "homeView") return;
+    const card = document.querySelector(`[data-surah="${homeAnchorSurah}"]`);
+    if (!card) return;
+    card.classList.remove("return-glow");
+    void card.offsetWidth; // restart animation
+    card.classList.add("return-glow");
+    glowTimer = setTimeout(() => card.classList.remove("return-glow"), 3300);
+  };
+  requestAnimationFrame(run);
+  setTimeout(run, 350); // again after scroll-restore settles
 }
 
 function renderList(filter = "") {
@@ -1064,6 +1128,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
   if (opts.push !== false) pushNav({ view: "reader", surah: n, ayah: jumpAyah || null });
   else if (opts.replace) replaceNav({ view: "reader", surah: n, ayah: jumpAyah || null });
   currentSurah = n;
+  homeAnchorSurah = n; // last-selected surah: return-glow target on home
   renderedSurah = null;
   currentData = {};
   const s = surahs.find((x) => x.n === n);
@@ -2398,6 +2463,7 @@ async function init() {
     return;
   }
   renderList();
+  initSurahTouch();
   renderContinue();
   renderProgress();
   renderDiffHome();

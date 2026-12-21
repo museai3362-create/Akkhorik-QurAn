@@ -1240,3 +1240,58 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
   .offline-name{color:#f3e9c8}
   .offline-state.done{color:#8fd0b2}
 }
+
+/* ---------- v3.31.0: surah row touch + return-glow animation ---------- */
+.surah-card{
+  position:relative;overflow:hidden;isolation:isolate;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease;
+  will-change:transform;
+}
+.surah-card::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;
+  background:
+    radial-gradient(220px 120px at var(--tx,50%) var(--ty,50%),rgba(240,212,138,.55),rgba(240,212,138,0) 70%),
+    linear-gradient(105deg,transparent 30%,rgba(255,244,200,.75) 50%,transparent 70%);
+  background-size:100% 100%,220% 100%;
+  background-position:0 0,180% 0;
+}
+.surah-card>*{position:relative;z-index:1}
+.surah-card.touching{
+  transform:scale(.982);
+  border-color:var(--gold);
+  background:linear-gradient(180deg,#fff8e2,#f7ecc9);
+  box-shadow:0 0 0 2px rgba(217,174,85,.55),0 10px 26px rgba(185,138,47,.30);
+}
+.surah-card.touching::after{opacity:1;animation:surahShimmer .65s ease-out}
+.surah-card.touching .surah-chevron{color:var(--gold-dark);transform:translateX(3px)}
+.surah-card.touching .surah-num{box-shadow:0 0 0 3px rgba(240,212,138,.8),0 8px 20px rgba(185,138,47,.45)}
+.surah-chevron{transition:transform .22s ease,color .22s ease}
+@keyframes surahShimmer{
+  from{background-position:0 0,180% 0}
+  to{background-position:0 0,-80% 0}
+}
+.surah-card.return-glow{
+  border-color:var(--gold);
+  animation:surahReturnGlow 1.05s ease-in-out 3;
+}
+.surah-card.return-glow::after{opacity:1;animation:surahShimmer 1.05s ease-in-out 3}
+@keyframes surahReturnGlow{
+  0%,100%{background:linear-gradient(180deg,var(--card),var(--card2));
+    box-shadow:0 0 0 0 rgba(217,174,85,0),var(--shadow-sm);transform:scale(1)}
+  50%{background:linear-gradient(180deg,#fff3cf,#f3dfae);
+    box-shadow:0 0 0 3px rgba(217,174,85,.75),0 14px 34px rgba(185,138,47,.42);transform:scale(1.012)}
+}
+@media (prefers-color-scheme:dark){
+  .surah-card.touching{background:linear-gradient(180deg,#2a2415,#241d0e)}
+  @keyframes surahReturnGlow{
+    0%,100%{box-shadow:0 0 0 0 rgba(217,174,85,0),var(--shadow-sm);transform:scale(1)}
+    50%{background:linear-gradient(180deg,#3a2f16,#2a2415);
+      box-shadow:0 0 0 3px rgba(217,174,85,.8),0 14px 34px rgba(185,138,47,.45);transform:scale(1.012)}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .surah-card,.surah-chevron{transition:none}
+  .surah-card.touching,.surah-card.return-glow{transform:none;animation:none}
+  .surah-card::after{display:none}
+}
