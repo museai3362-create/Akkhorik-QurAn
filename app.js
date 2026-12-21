@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.9.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.10.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -264,7 +264,7 @@ function renderProgress() {
         <div class="progress-bar"><div class="progress-fill" style="width:${Math.max(pct, 1)}%"></div></div>
       </div>
     </div>
-    <p class="progress-sub">লক্ষ্য: সকল সূরার সকল অনুবাদ আক্ষরিক। সম্পূর্ণ আক্ষরিক সূরা: ${completeNames}। এছাড়া আয়াতুল কুরসি (২:২৫৫) ও ৩৯:৬৮। বাকি আয়াতে আপাতত সাধারণ অনুবাদ, যাচাই করে ধাপে ধাপে আক্ষরিক যোগ হচ্ছে।</p>
+    <p class="progress-sub">লক্ষ্য: সকল সূরার সকল অনুবাদ আক্ষরিক। সম্পূর্ণ আক্ষরিক সূরা: ${completeNames}। এছাড়া আয়াতুল কুরসি (২:২৫৫)। বাকি আয়াতে আপাতত সাধারণ অনুবাদ, যাচাই করে ধাপে ধাপে আক্ষরিক যোগ হচ্ছে।</p>
     <p class="progress-sub">⚠ সাধারণ অনুবাদে আক্ষরিক থেকে পার্থক্য পাওয়া গেছে এমন আয়াত: <strong>${bnNum(diffCount())}টি</strong> (আক্ষরিক করা ${bnNum(done)} আয়াতের মধ্যে যাচাই করা; আক্ষরিক বাড়লে এই তালিকাও বাড়বে)।</p>`;
   const box = $("progressBox"); if (box) box.innerHTML = html;
   const about = $("aboutProgress");
