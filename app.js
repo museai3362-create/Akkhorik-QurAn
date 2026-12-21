@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.23.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.24.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -730,23 +730,32 @@ async function liveSearch(q) {
   const seq = ++searchSeq;
   if (q.trim().length < 2) { box.innerHTML = ""; box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
-  const local = localSearch(q);
+  const { terms, note } = expandQuery(q.trim());
+  const local = localSearch(q, terms);
   box.innerHTML = '<p class="center">খোঁজা হচ্ছে…</p>';
   let apiResults = [], apiTotal = 0;
   try {
-    const url = `${API}/search?q=${encodeURIComponent(q.trim())}&size=50&page=1&language=${detectLang(q)}`;
-    const res = await fetch(url);
-    if (res.ok && res.status !== 204) {
-      const data = await res.json();
-      apiResults = (data.search && data.search.results) || [];
-      apiTotal = (data.search && data.search.total_results) || 0;
+    const datas = await Promise.all(terms.map(async (t) => {
+      try {
+        const res = await fetch(`${API}/search?q=${encodeURIComponent(t)}&size=50&page=1&language=${detectLang(t)}`);
+        return res.ok && res.status !== 204 ? await res.json() : null;
+      } catch (e) { return null; }
+    }));
+    const seenApi = new Set();
+    for (const data of datas) {
+      if (!data || !data.search) continue;
+      apiTotal += data.search.total_results || 0;
+      for (const r of data.search.results || [])
+        if (!seenApi.has(r.verse_key)) { seenApi.add(r.verse_key); apiResults.push(r); }
     }
+    if (terms.length > 1) apiTotal = Math.max(apiResults.length, apiTotal - (terms.length - 1) * 0);
   } catch (e) { /* local results still shown */ }
   if (seq !== searchSeq) return;
   const seen = new Set(local.map((e) => e.key));
   const apiOnly = apiResults.filter((r) => !seen.has(r.verse_key));
   if (!local.length && !apiOnly.length) {
-    box.innerHTML = '<p class="center">কোনো আয়াত পাওয়া যায়নি। অন্য শব্দ দিয়ে খোঁজো।</p>';
+    box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") +
+      '<p class="center">কোনো আয়াত পাওয়া যায়নি। অন্য শব্দ দিয়ে খোঁজো।</p>';
     return;
   }
   const shownLocal = local.slice(0, 60);
@@ -759,14 +768,13 @@ async function liveSearch(q) {
   const localHtml = shownLocal.map((e) => {
     const [sn, an] = e.key.split(":").map(Number);
     const sur = surahs.find((x) => x.n === sn);
-    const nq = normalizeSearch(q);
-    const fieldIdx = e.norm.findIndex((f) => f.includes(nq));
+    const fieldIdx = e.norm.findIndex((f) => terms.some((t) => f.includes(normalizeSearch(t))));
     const snippet = fieldIdx === 4 ? e.lit.literal : e.fields[fieldIdx];
     const arabic = e.lit.words.map((w) => w[0]).join(" ");
     return `<button class="search-hit" data-hit="${sn}:${an}">
       <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, q)}</span>
-      <span class="hit-snippet">${highlightText(snippetAround(snippet, q, 240), q)}</span>
+      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, terms)}</span>
+      <span class="hit-snippet">${highlightText(snippetAround(snippet, terms, 240), terms)}</span>
     </button>`;
   }).join("");
   const apiHtml = shownApi.map((r) => {
@@ -777,12 +785,12 @@ async function liveSearch(q) {
     const lit = (window.LITERAL || {})[r.verse_key];
     return `<button class="search-hit" data-hit="${sn}:${an}">
       <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(r.text || "", q)}</span>
-      ${snippet ? `<span class="hit-snippet">${highlightText(snippetAround(snippet, q, 240), q)}</span>` : ""}
-      ${lit ? `<span class="hit-snippet">${highlightText(snippetAround(lit.literal, q, 240), q)}</span>` : ""}
+      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(r.text || "", terms)}</span>
+      ${snippet ? `<span class="hit-snippet">${highlightText(snippetAround(snippet, terms, 240), terms)}</span>` : ""}
+      ${lit ? `<span class="hit-snippet">${highlightText(snippetAround(lit.literal, terms, 240), terms)}</span>` : ""}
     </button>`;
   }).join("");
-  box.innerHTML = `<p class="search-count">${totalNote}</p>` + localHtml + apiHtml;
+  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + `<p class="search-count">${totalNote}</p>` + localHtml + apiHtml;
   box.querySelectorAll("[data-hit]").forEach((b) =>
     b.addEventListener("click", () => {
       const [sn, an] = b.dataset.hit.split(":").map(Number);
@@ -1127,6 +1135,118 @@ async function openShanPopup(ayahN) {
 
 
 /* ---------- In-surah live search (only the open surah) ---------- */
+/* Synonym search: common Bengali Islamic terms have several spellings /
+   same-meaning words (রোজা = সিয়াম, নামাজ = সালাত). Searching one must
+   find ayahs written with another. expandQuery returns every variant in
+   the group; search + highlight then match any of them. */
+const SYNONYM_GROUPS = [
+["রোজা", "সিয়াম", "সওম"],
+  ["নামাজ", "নামায", "সালাত", "সলাত", "সালাহ", "সালাৎ"],
+  ["যাকাত", "জাকাত"],
+  ["হজ", "হজ্জ", "হাজ্জ"],
+  ["জান্নাত", "বেহেশত", "বেহেস্ত"],
+  ["জাহান্নাম", "দোজখ", "দোযখ"],
+  ["কোরআন", "কুরআন", "কোরান", "কুরান"],
+  ["দোয়া", "দুআ"],
+  ["ঈমান", "ইমান"],
+  ["কিয়ামত", "কেয়ামত"],
+  ["ফেরেশতা", "ফিরিশতা", "ফেরেস্তা"],
+  ["ইবাদত", "এবাদত", "উপাসনা"],
+  ["তওবা", "তোবা"],
+  ["গুনাহ", "পাপ"],
+  ["সওয়াব", "ছওয়াব", "সোয়াব"],
+  ["আল্লাহ", "খোদা"],
+  ["নবী", "পয়গম্বর"],
+  ["রাসূল", "রসুল", "রাসুল"],
+  ["মৃত্যু", "মরণ"],
+  ["কবর", "সমাধি"],
+  ["আখিরাত", "আখেরাত", "পরকাল"],
+  ["দুনিয়া", "পৃথিবী"],
+  ["সাদকা", "সদকা"],
+  ["ফরজ", "ফরয"],
+  ["সুন্নত", "সুন্নাহ", "সুন্নাত"],
+  ["হারাম", "নিষিদ্ধ"],
+  ["হালাল", "বৈধ"],
+  ["মাদ্রাসা", "মাদরাসা"],
+  ["আলেম", "আলিম"],
+  ["হাফেজ", "হাফিজ"],
+  ["কারি", "ক্বারী", "ক্বারি"],
+  ["মুফতি", "মুফতী"],
+  ["মুয়াজ্জিন", "মোয়াজ্জিন"],
+  ["আজান", "আযান"],
+  ["একামত", "ইকামত"],
+  ["জুমা", "জুম্মা", "জুমআ"],
+  ["ঈদ", "ইদ"],
+  ["কুরবানি", "কোরবানি", "কুরবানী"],
+  ["আকিকা", "আকীকা"],
+  ["জানাজা", "জানাযা"],
+  ["গোসল", "গুসল"],
+  ["ওজু", "অজু", "উজু"],
+  ["তায়াম্মুম", "তায়াম্মম"],
+  ["পবিত্র", "পাক"],
+  ["অপবিত্র", "নাপাক"],
+  ["হায়েজ", "হায়েয"],
+  ["সাহরি", "সেহরি", "সেহেরি"],
+  ["ইফতার", "এফতার"],
+  ["তারাবি", "তারাবী", "তারাবিহ"],
+  ["তাহাজ্জুদ", "তাহাজ্জত"],
+  ["বিতর", "বেতের"],
+  ["ফজর", "ফযর"],
+  ["জোহর", "যোহর", "জুহর"],
+  ["আসর", "আছর"],
+  ["মাগরিব", "মাগরীব"],
+  ["এশা", "ইশা"],
+  ["রমজান", "রমযান", "রামাদান"],
+  ["মহররম", "মোহররম"],
+  ["হিজরি", "হিজরী"],
+  ["মক্কা", "মাক্কা"],
+  ["মদিনা", "মদীনা"],
+  ["উহুদ", "ওহুদ"],
+  ["মিরাজ", "মেরাজ"],
+  ["লাইলাতুল কদর", "শবে কদর"],
+  ["শবে বরাত", "লাইলাতুল বরাত"],
+  ["আরাফা", "আরাফাত"],
+  ["মিনা", "মীনা"],
+  ["মুজদালিফা", "মুযদালিফা"],
+  ["জমজম", "যমযম"],
+  ["তাওয়াফ", "তোয়াফ"],
+  ["ইহরাম", "এহরাম"],
+  ["উমরা", "ওমরা"],
+  ["হাজি", "হাজী"],
+  ["কাফির", "কাফের"],
+  ["মুশরিক", "মুশরেক"],
+  ["মুনাফিক", "মুনাফেক"],
+  ["মুমিন", "মোমিন"],
+  ["মুসলিম", "মুসলমান"],
+  ["ইহুদি", "ইহুদী", "ইয়াহুদি"],
+  ["খ্রিস্টান", "খৃষ্টান", "নাসারা"],
+  ["শিরক", "শেরেক"],
+  ["কুফর", "কুফরি", "কুফুরি"],
+  ["বিদআত", "বেদাত", "বিদয়াত"],
+  ["হিংসা", "ঈর্ষা"],
+  ["অহংকার", "অহঙ্কার", "দম্ভ"],
+  ["ক্রোধ", "রাগ", "গোস্বা"],
+  ["ধৈর্য", "সবর"],
+  ["কৃতজ্ঞতা", "শুকরিয়া", "শোকর"],
+  ["ক্ষমা", "মাফ", "মার্জনা"],
+  ["রহমত", "করুণা", "দয়া"],
+  ["নেয়ামত", "নিয়ামত"],
+  ["রিজিক", "রিযিক", "রিজক"],
+  ["হেদায়েত", "হিদায়াত", "হেদায়াত"],
+  ["গোমরাহি", "গুমরাহি", "পথভ্রষ্টতা"],
+  ["সত্য", "হক"],
+  ["মিথ্যা", "মিছা"],
+  ["ন্যায়", "ইনসাফ", "ন্যায়বিচার"],
+  ["অন্যায়", "জুলুম", "অত্যাচার"],
+];
+function expandQuery(q) {
+  const nq = normalizeSearch(q);
+  const group = SYNONYM_GROUPS.find((g) => g.some((w) => normalizeSearch(w) === nq));
+  if (!group) return { terms: [q], note: "" };
+  const others = group.filter((w) => normalizeSearch(w) !== nq);
+  return { terms: [q, ...others],
+    note: `“${q.trim()}” = ${others.join(" / ")} হিসেবেও খোঁজা হয়েছে` };
+}
 function normalizeSearch(s) {
   return String(s ?? "")
     .normalize("NFC")
@@ -1134,7 +1254,7 @@ function normalizeSearch(s) {
     .replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
     .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
     .replace(/[\u200C\u200D]/g, "")                              // ZWNJ/ZWJ
-    .replace(/য়/g, "য়").replace(/ড়/g, "ড়").replace(/ঢ়/g, "ঢ়")
+    .replace(/য়/g, "য").replace(/ড়/g, "ড").replace(/ঢ়/g, "ঢ")
     .replace(/ঈ/g, "ই").replace(/ী/g, "ি").replace(/ঊ/g, "উ").replace(/ূ/g, "ু")
     .replace(/ণ/g, "ন").replace(/ং/g, "ঙ").replace(/ঃ/g, "")
     .replace(/[’‘`]/g, "'").replace(/[\u09E6-\u09EF]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d))
@@ -1145,8 +1265,8 @@ function normalizeSearch(s) {
    what search matched is exactly what the eye sees highlighted. */
 function highlightText(text, q) {
   const raw = String(text ?? "");
-  const nq = normalizeSearch(q);
-  if (!nq) return esc(raw);
+  const terms = (Array.isArray(q) ? q : [q]).map(normalizeSearch).filter(Boolean);
+  if (!terms.length) return esc(raw);
   // Build normalized copy with a map back to raw indices.
   let norm = "", map = [];
   for (let i = 0; i < raw.length; i++) {
@@ -1154,10 +1274,11 @@ function highlightText(text, q) {
     for (const ch of c) { norm += ch; map.push(i); }
     if (raw[i] === " " && norm && !norm.endsWith(" ")) { norm += " "; map.push(i); }
   }
-  let out = "", pos = 0, idx;
-  while ((idx = norm.indexOf(nq, pos)) !== -1) {
+  let out = "", pos = 0, idx = -1, nq = "";
+  for (const t of terms) { const i = norm.indexOf(t, pos); if (i !== -1 && (idx === -1 || i < idx)) { idx = i; nq = t; } }
+  while (idx !== -1) {
     let start = map[idx], end = map[idx + nq.length - 1] + 1;
-    if (/[\u0600-\u06FF]/.test(q)) {
+    if (/[\u0600-\u06FF]/.test(nq)) {
       // Arabic: highlight the whole word so letter joining stays intact.
       while (start > 0 && !/\s/.test(raw[start - 1])) start--;
       while (end < raw.length && !/\s/.test(raw[end])) end++;
@@ -1178,14 +1299,15 @@ function highlightText(text, q) {
 function snippetAround(text, q, len) {
   const raw = String(text ?? "");
   if (raw.length <= len) return raw;
-  const nq = normalizeSearch(q);
+  const terms = (Array.isArray(q) ? q : [q]).map(normalizeSearch).filter(Boolean);
   let norm = "", map = [];
   for (let i = 0; i < raw.length; i++) {
     const c = normalizeSearch(raw[i]);
     for (const ch of c) { norm += ch; map.push(i); }
     if (raw[i] === " " && norm && !norm.endsWith(" ")) { norm += " "; map.push(i); }
   }
-  const idx = norm.indexOf(nq);
+  let idx = -1;
+  for (const t of terms) { const i = norm.indexOf(t); if (i !== -1 && (idx === -1 || i < idx)) idx = i; }
   if (idx === -1) return raw.slice(0, len) + "…";
   const at = map[idx];
   const start = Math.max(0, at - 60);
@@ -1206,11 +1328,11 @@ function buildLocalIndex() {
   });
   return localIndex;
 }
-function localSearch(q) {
-  const nq = normalizeSearch(q);
-  if (nq.length < 2) return [];
+function localSearch(q, terms) {
+  const nqs = (terms || [q]).map(normalizeSearch).filter((t) => t.length >= 2);
+  if (!nqs.length) return [];
   return buildLocalIndex()
-    .filter((e) => e.norm.some((f) => f.includes(nq)))
+    .filter((e) => e.norm.some((f) => nqs.some((nq) => f.includes(nq))))
     .sort((a, b) => { const [as, aa] = a.key.split(":").map(Number), [bs, ba] = b.key.split(":").map(Number);
       return as - bs || aa - ba; });
 }
@@ -1221,7 +1343,7 @@ function localSearch(q) {
 function applySearchHighlight(q, ayahN) {
   const root = ayahN ? document.getElementById("ayah-" + ayahN) : $("ayahList");
   if (!root) return;
-  const query = normalizeSearch(q || "").length >= 2 ? q : "";
+  const query = normalizeSearch(q || "").length >= 2 ? expandQuery(q).terms : "";
   root.querySelectorAll(".arabic,.bismillah,.pron,.literal,.general,.w-ar,.w-bn,.w-en")
     .forEach((el) => {
       el.innerHTML = query ? highlightText(el.textContent, query) : esc(el.textContent);
@@ -1236,8 +1358,10 @@ function inSurahSearch(q) {
     return;
   }
   applySearchHighlight(q);
+  const { terms, note } = expandQuery(q.trim());
+  const nterms = terms.map(normalizeSearch);
   const hits = Object.values(currentData)
-    .filter((d) => normalizeSearch(d.searchText).includes(query))
+    .filter((d) => nterms.some((t) => normalizeSearch(d.searchText).includes(t)))
     .sort((a, b) => a.ayahN - b.ayahN);
   box.classList.remove("hidden");
   if (!hits.length) {
@@ -1245,11 +1369,12 @@ function inSurahSearch(q) {
     return;
   }
   const s = surahs.find((x) => x.n === currentSurah);
-  box.innerHTML = `<p class="search-count">এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:</p>` +
+  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") +
+    `<p class="search-count">এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:</p>` +
     hits.map((d) => `<button class="search-hit" data-surah-hit="${d.ayahN}">
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>
-        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, q)}</span>
-        <span class="hit-snippet">${highlightText(snippetAround(d.searchText, q, 240), q)}</span>
+        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, terms)}</span>
+        <span class="hit-snippet">${highlightText(snippetAround(d.searchText, terms, 240), terms)}</span>
       </button>`).join("");
   box.querySelectorAll("[data-surah-hit]").forEach((b) =>
     b.addEventListener("click", () => jumpToAyah(Number(b.dataset.surahHit))));
