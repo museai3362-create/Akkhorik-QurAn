@@ -298,16 +298,20 @@ function openSharePopup(ayahN) {
     // (v2.4.0 bug: text never arrived). So when text+audio are both
     // selected, copy the text first; he pastes it after sending audio.
     let textCopied = false;
-    if (text && files.length) {
+    if (text) {
       try { await navigator.clipboard.writeText(text); textCopied = true; } catch (e) { /* note below */ }
     }
-    const payload = { title };
+    // No title in payload: some receiving apps (WhatsApp/Imo/Messenger)
+    // keep only the title or first line when title+text are both sent,
+    // which dropped everything after Bismillah. Full text only, and it
+    // is also on the clipboard as a paste fallback.
+    const payload = {};
     if (text) payload.text = text;
     if (files.length) payload.files = files;
     try {
       await navigator.share(payload);
       $("shareMsg").textContent = textCopied
-        ? "✓ অডিও শেয়ার হয়েছে, আর লেখাটা কপি করা আছে — এবার ওই চ্যাটে লেখাটা পেস্ট করে পাঠিয়ে দাও।"
+        ? "✓ শেয়ার হয়েছে, আর পুরো লেখাটা কপিও করা আছে — চ্যাটে লেখা পুরোটা না গেলে পেস্ট করে পাঠিয়ে দাও।"
         : "✓ শেয়ার হয়ে গেছে";
     } catch (e) {
       if (e && e.name === "AbortError") {
