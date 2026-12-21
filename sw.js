@@ -1,9 +1,9 @@
-// আক্ষরিক কোরআন service worker — v3.2.0
+// আক্ষরিক কোরআন service worker — v3.3.0
 // Network-first for the app shell so a new deploy reaches the phone on reopen;
 // cache is only an offline fallback. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.2.0";
+const CACHE = "akkhorik-quran-v3.3.0";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
-const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "audio-parts.js", "progress-update.js", "surahs.json", "manifest.json", "icon.svg"];
+const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "literal-53-54.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "difference-12.js", "audio-parts.js", "progress-update.js", "surahs.json", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
