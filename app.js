@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "2.4.2"; // SINGLE source of truth for running version
+const APP_VERSION = "2.4.3"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -300,7 +300,19 @@ function scrollToAyah(ayahN, behavior = "smooth", flash = false) {
   const el = $("ayah-" + ayahN);
   if (!el) return false;
   updateStickyOffset();
-  const y = el.getBoundingClientRect().top + window.scrollY - stickyOffset();
+  const rect = el.getBoundingClientRect();
+  let y = rect.top + window.scrollY - stickyOffset();
+  // While the floating player is open, keep the whole card above it when
+  // it fits between the sticky bars and the player (laptop screenshot:
+  // the player covered the translation). Taller cards still start below
+  // the sticky bars so reading begins at the top.
+  if (document.body.classList.contains("player-active")) {
+    const panel = document.querySelector(".player-panel");
+    const playerH = panel ? panel.offsetHeight + 20 : 150;
+    const visibleH = window.innerHeight - stickyOffset() - playerH;
+    if (rect.height <= visibleH)
+      y = rect.bottom + window.scrollY - (window.innerHeight - playerH - 10);
+  }
   window.scrollTo({ top: Math.max(0, y), behavior });
   if (flash) {
     el.classList.add("flash");
