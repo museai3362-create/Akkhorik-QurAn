@@ -1,7 +1,7 @@
-// আক্ষরিক কোরআন service worker — v2.5.0
+// আক্ষরিক কোরআন service worker — v2.5.1
 // Network-first for the app shell so a new deploy reaches the phone on reopen;
 // cache is only an offline fallback. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v2.5.0";
+const CACHE = "akkhorik-quran-v2.5.1";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "audio-parts.js", "progress-update.js", "surahs.json", "manifest.json", "icon.svg"];
 
