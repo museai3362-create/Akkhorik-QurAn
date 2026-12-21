@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "2.4.5"; // SINGLE source of truth for running version
+const APP_VERSION = "2.4.6"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);

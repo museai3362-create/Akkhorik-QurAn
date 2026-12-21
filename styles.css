@@ -718,19 +718,16 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
   .share-btn{background:linear-gradient(180deg,#2a2415,#241d0e)}
 }
 
-/* ---------- v2.4.5: Developer card (animated colour system) ---------- */
+/* ---------- v2.4.6: Developer card (animated colour system) ---------- */
+@property --dev-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
 .developer-card{
-  position:relative;margin:30px 0 6px;padding:2.5px;border-radius:28px;overflow:hidden;
-  background:linear-gradient(120deg,#8a6414,#e7cf93,#14634a,#25d366,#b98a2f,#f7ead0,#0f513c,#8a6414);
-  background-size:300% 300%;
-  animation:devBorderFlow 9s ease-in-out infinite;
+  position:relative;margin:30px 0 6px;padding:2.5px;border-radius:28px;overflow:hidden;isolation:isolate;
+  background:conic-gradient(from var(--dev-angle),#8a6414,#f7ead0,#14634a,#25d366,#b98a2f,#fff3cf,#0f513c,#e7cf93,#8a6414);
+  animation:devBorderSpin 7s linear infinite,devCardGlow 4.5s ease-in-out infinite;
   box-shadow:0 18px 44px rgba(5,32,24,.30),0 0 26px rgba(185,138,47,.28);
 }
-@keyframes devBorderFlow{
-  0%{background-position:0% 50%}
-  50%{background-position:100% 50%}
-  100%{background-position:0% 50%}
-}
+@keyframes devBorderSpin{to{--dev-angle:360deg}}
+@keyframes devCardGlow{0%,100%{box-shadow:0 18px 44px rgba(5,32,24,.30),0 0 18px rgba(185,138,47,.22)}50%{box-shadow:0 22px 52px rgba(5,32,24,.36),0 0 42px rgba(37,211,102,.30),0 0 30px rgba(231,207,147,.35)}}
 .developer-inner{
   position:relative;overflow:hidden;text-align:center;color:#fdf6e0;
   border-radius:26px;padding:28px 20px 24px;
@@ -738,55 +735,69 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
     radial-gradient(460px 220px at 50% -80px,rgba(231,207,147,.34),transparent 70%),
     radial-gradient(380px 200px at 110% 115%,rgba(37,211,102,.20),transparent 70%),
     linear-gradient(155deg,#052018,#0b3d2e 55%,#0f513c);
+  background-size:140% 140%,140% 140%,180% 180%;
+  animation:devBgDrift 11s ease-in-out infinite alternate;
   box-shadow:inset 0 0 0 1px rgba(231,207,147,.28),inset 0 0 0 6px rgba(231,207,147,.07);
 }
+@keyframes devBgDrift{0%{background-position:50% 0%,100% 100%,0% 50%}100%{background-position:50% 18%,82% 86%,100% 50%}}
 .developer-inner::before{
-  content:"";position:absolute;inset:-45%;
-  background:conic-gradient(from 0deg,transparent 0deg,rgba(231,207,147,.10) 40deg,transparent 85deg,rgba(37,211,102,.08) 150deg,transparent 205deg,rgba(231,207,147,.10) 285deg,transparent 340deg);
-  animation:devGlowSpin 26s linear infinite;pointer-events:none;
+  content:"";position:absolute;inset:-45%;z-index:0;
+  background:conic-gradient(from 0deg,transparent 0deg,rgba(231,207,147,.12) 40deg,transparent 85deg,rgba(37,211,102,.10) 150deg,transparent 205deg,rgba(231,207,147,.12) 285deg,transparent 340deg);
+  animation:devGlowSpin 24s linear infinite;pointer-events:none;
 }
 @keyframes devGlowSpin{to{transform:rotate(360deg)}}
-.dev-ornament{position:absolute;color:rgba(231,207,147,.75);pointer-events:none;animation:devFloat 5.5s ease-in-out infinite}
-.dev-ornament-a{top:16px;left:20px;font-size:17px}
-.dev-ornament-b{top:34px;right:24px;font-size:13px;animation-delay:-1.8s}
-.dev-ornament-c{bottom:18px;left:30px;font-size:12px;animation-delay:-3.4s}
-@keyframes devFloat{0%,100%{transform:translateY(0) rotate(0deg);opacity:.55}50%{transform:translateY(-7px) rotate(22deg);opacity:1}}
+.developer-inner::after{
+  content:"";position:absolute;top:-20%;bottom:-20%;left:-70%;width:45%;z-index:1;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,248,225,.16) 45%,rgba(255,255,255,.28) 50%,rgba(255,248,225,.16) 55%,transparent);
+  transform:skewX(-18deg);animation:devLightSweep 5.5s ease-in-out infinite;
+}
+@keyframes devLightSweep{0%,55%{left:-70%}88%,100%{left:135%}}
 .dev-logo{
-  position:relative;width:58px;height:58px;border-radius:17px;display:block;margin:0 auto 10px;
+  position:relative;z-index:2;width:58px;height:58px;border-radius:17px;display:block;margin:0 auto 10px;
   border:1.5px solid rgba(231,207,147,.75);
   box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 18px rgba(231,207,147,.35);
   animation:devLogoPulse 4.5s ease-in-out infinite;
 }
-@keyframes devLogoPulse{0%,100%{transform:translateY(0);box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 12px rgba(231,207,147,.25)}50%{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.42),0 0 26px rgba(231,207,147,.55)}}
+@keyframes devLogoPulse{0%,100%{transform:translateY(0) scale(1);box-shadow:0 8px 22px rgba(0,0,0,.38),0 0 12px rgba(231,207,147,.25)}50%{transform:translateY(-3px) scale(1.035);box-shadow:0 12px 26px rgba(0,0,0,.42),0 0 30px rgba(231,207,147,.60)}}
 .dev-label{
-  position:relative;margin:0;color:#e7cf93;font-size:14.5px;font-weight:700;letter-spacing:.6px;
+  position:relative;z-index:2;margin:0;color:#e7cf93;font-size:14.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;
 }
 .dev-name{
-  position:relative;margin:4px 0 6px;font-family:var(--font-head);font-size:31px;font-weight:800;line-height:1.35;
-  background:linear-gradient(100deg,#b98a2f 0%,#f7ead0 28%,#e7cf93 48%,#fff8e1 55%,#b98a2f 78%,#e7cf93 100%);
+  position:relative;z-index:2;margin:6px 0 8px;
+  font-family:"Playfair Display","Noto Serif Bengali",Georgia,serif;
+  font-size:36px;font-weight:800;font-style:italic;letter-spacing:.5px;line-height:1.3;
+  background:linear-gradient(100deg,#b98a2f 0%,#f7ead0 28%,#e7cf93 48%,#ffffff 55%,#b98a2f 78%,#e7cf93 100%);
   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;color:#f0d48a;
-  animation:devNameShimmer 5s ease-in-out infinite;
-  filter:drop-shadow(0 2px 8px rgba(0,0,0,.35));
+  animation:devNameShimmer 4.5s ease-in-out infinite;
+  filter:drop-shadow(0 2px 10px rgba(0,0,0,.40));
 }
 @keyframes devNameShimmer{0%{background-position:110% 0}55%,100%{background-position:-60% 0}}
-.dev-contact{position:relative;margin:8px 0 18px;display:grid;gap:7px;justify-items:center}
+.dev-contact{position:relative;z-index:2;margin:8px 0 18px;display:grid;gap:7px;justify-items:center}
 .dev-contact-line{
   display:inline-flex;align-items:center;gap:9px;max-width:100%;
   color:#eaf4ec;text-decoration:none;font-size:16.5px;font-weight:600;
   padding:5px 12px;border-radius:999px;user-select:text;-webkit-user-select:text;
-  overflow-wrap:anywhere;transition:background .2s ease,color .2s ease;
+  overflow-wrap:anywhere;transition:background .2s ease,color .2s ease,transform .2s ease;
 }
-.dev-contact-line:hover,.dev-contact-line:focus-visible{background:rgba(231,207,147,.16);color:#ffffff}
+.dev-contact-line:hover,.dev-contact-line:focus-visible{background:rgba(231,207,147,.16);color:#ffffff;transform:translateY(-1px)}
 .dev-icon{width:21px;height:21px;flex:none;fill:currentColor}
 .dev-icon-wa{color:#25d366}
-.dev-actions{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:11px;max-width:520px;margin:0 auto}
+.dev-actions{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:11px;max-width:520px;margin:0 auto}
 .dev-btn{
+  position:relative;overflow:hidden;
   display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;
   padding:13px 14px;border-radius:17px;text-decoration:none;
   font-size:16.5px;font-weight:800;line-height:1.35;text-align:center;
   transition:transform .15s ease,box-shadow .2s ease,filter .2s ease;
 }
+.dev-btn::after{
+  content:"";position:absolute;top:0;bottom:0;left:-80%;width:45%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);
+  transform:skewX(-20deg);animation:devBtnShine 3.8s ease-in-out infinite;
+}
+.dev-btn-mail::after{animation-delay:-1.9s}
+@keyframes devBtnShine{0%,45%{left:-80%}85%,100%{left:140%}}
 .dev-btn:active{transform:scale(.97)}
 .dev-btn-wa{
   color:#ffffff;border:1px solid rgba(255,255,255,.45);
@@ -802,12 +813,19 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
 }
 @keyframes devBtnFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 @media(hover:hover){.dev-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}}
+.dev-note{
+  position:relative;z-index:2;max-width:520px;margin:18px auto 0;padding:12px 16px;
+  border:1px solid rgba(231,207,147,.35);border-radius:16px;
+  background:linear-gradient(120deg,rgba(231,207,147,.10),rgba(37,211,102,.08),rgba(231,207,147,.10));
+  background-size:220% 100%;animation:devBtnFlow 8s ease-in-out infinite;
+  color:#f3e9c8;font-size:15px;font-weight:600;line-height:1.75;
+}
 @media(max-width:520px){
   .developer-inner{padding:24px 15px 20px}
-  .dev-name{font-size:27px}
+  .dev-name{font-size:30px}
   .dev-actions{grid-template-columns:1fr}
   .dev-contact-line{font-size:15.5px}
 }
 @media (prefers-reduced-motion:reduce){
-  .developer-card,.developer-inner::before,.dev-ornament,.dev-logo,.dev-name,.dev-btn{animation:none!important}
+  .developer-card,.developer-inner,.developer-inner::before,.developer-inner::after,.dev-logo,.dev-name,.dev-btn,.dev-btn::after,.dev-note{animation:none!important}
 }
