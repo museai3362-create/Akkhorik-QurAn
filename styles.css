@@ -829,3 +829,47 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
 @media (prefers-reduced-motion:reduce){
   .developer-card,.developer-inner,.developer-inner::before,.developer-inner::after,.dev-logo,.dev-name,.dev-btn,.dev-btn::after,.dev-note{animation:none!important}
 }
+
+/* ---------- Bookmarks + data export/import (v3.9.0) ---------- */
+.bookmark-card{margin-bottom:14px}
+.bookmark-home-btn{
+  display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+  padding:15px 16px;cursor:pointer;border-radius:18px;font-size:16.5px;font-weight:700;
+  border:1.5px solid var(--gold-soft);color:#fdf6e0;
+  background:linear-gradient(120deg,var(--emerald-800),var(--emerald-600));
+  box-shadow:var(--shadow-md);
+}
+.bm-icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.bookmark-home-btn .bm-icon{fill:var(--gold-soft);stroke:var(--gold-soft)}
+.bookmark-tools{display:flex;justify-content:flex-end;margin:10px 0 2px}
+#bookmarkList{margin-top:10px}
+.bm-empty{text-align:center}
+.bm-item{position:relative;margin-bottom:10px}
+.bm-hit{width:100%;text-align:left;padding-right:52px}
+.bm-ref{color:var(--muted);font-size:13px;font-weight:600}
+.bm-date{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}
+.bm-remove{
+  position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;
+  border:1.5px solid var(--line);background:#fff;color:var(--muted);
+  font-size:14px;font-weight:700;cursor:pointer;line-height:1;
+}
+.bm-remove:active{background:var(--gold-pale);color:var(--amber-ink)}
+.bookmark-btn{display:inline-flex;align-items:center;gap:6px}
+.bookmark-btn.on{
+  background:linear-gradient(135deg,#d9ae55,var(--gold));
+  border-color:var(--gold);color:#2c1f04;
+}
+.bookmark-btn.on .bm-icon{fill:#2c1f04;stroke:#2c1f04}
+.data-tools{
+  margin-top:12px;padding:14px 16px;border:1.5px solid var(--gold-soft);
+  border-radius:var(--radius);background:linear-gradient(180deg,var(--card),var(--card2));
+  box-shadow:var(--shadow-sm);
+}
+.data-tools-title{margin:0 0 10px;font-weight:800;color:var(--emerald-800);font-size:15px}
+.data-tools-row{display:flex;gap:9px;flex-wrap:wrap}
+.data-btn{flex:1;min-width:150px;min-height:44px;font-size:14.5px}
+.data-tools-sub{margin:10px 0 0;color:var(--muted);font-size:13px;line-height:1.65}
+@media (prefers-color-scheme:dark){
+  .bm-remove{background:#141a17}
+  .bookmark-btn.on{color:#2c1f04}
+}

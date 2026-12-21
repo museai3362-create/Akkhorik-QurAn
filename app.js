@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.8.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.9.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -351,6 +351,7 @@ function goHome(scrollY = 0) {
   renderList(q); // refresh per-surah reading % after reading
   show("homeView", scrollY);
   renderContinue();
+  renderBookmarksHome();
 }
 function openAbout() {
   if (currentView === "aboutView") return;
@@ -886,6 +887,7 @@ function ayahHtml(surah, verse) {
         <button class="act-btn" data-copy="${ayahN}">কপি</button>
         <button class="act-btn share-btn" data-share="${ayahN}">শেয়ার</button>
         <button class="act-btn" data-shan="${ayahN}">শানে নুযূল</button>
+        ${bookmarkBtnHtml(surahN, ayahN)}
         <button class="mark-btn${marked ? " on" : ""}" data-mark="${ayahN}">${marked ? "✓ এখানে থেমেছো" : "এখানে থামলাম"}</button>
       </span>
     </div>${diffOf(key) ? `<button class="diff-badge" data-diff="${ayahN}">⚠ পার্থক্য আছে — ${diffCatLabels(diffOf(key)).map(esc).join(" · ")}</button>` : ""}${body}</article>`;
@@ -938,6 +940,8 @@ async function openSurah(n, jumpAyah, opts = {}) {
       b.addEventListener("click", () => openShanPopup(Number(b.dataset.shan))));
     document.querySelectorAll("[data-diff]").forEach((b) =>
       b.addEventListener("click", () => openDiffPopup(Number(b.dataset.diff))));
+    document.querySelectorAll("[data-bookmark]").forEach((b) =>
+      b.addEventListener("click", () => toggleBookmark(n, Number(b.dataset.bookmark))));
     if (opts.scrollY != null) {
       window.scrollTo(0, opts.scrollY);
     } else if (jumpAyah) {
@@ -1751,6 +1755,7 @@ async function init() {
   renderContinue();
   renderProgress();
   renderDiffHome();
+  initBookmarks();
   initPicker();
   $("searchInput").addEventListener("input", (e) => {
     renderList(e.target.value);
