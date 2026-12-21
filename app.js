@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.29.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.29.2"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -16,14 +16,18 @@ let reopeningModal = false; // true while restoring a modal from history (no new
 let openSeq = 0; // guards against a stale async surah load after navigation
 let lastPlayerScrollKey = null;
 let currentData = {}; // ayah number -> copy/shan fields
-let fonts = JSON.parse(localStorage.getItem("aq-fonts") || '{"ar":32,"bn":17}');
+let fonts = (() => { try { const f = JSON.parse(localStorage.getItem("aq-fonts") || "{}");
+  return { ar: Math.min(52, Math.max(12, Number(f.ar) || 32)),
+           bn: Math.min(52, Math.max(12, Number(f.bn) || 17)) }; }
+  catch (e) { return { ar: 32, bn: 17 }; } })();
 let lastRead = JSON.parse(localStorage.getItem("aq-last") || "null");
 
 function applyFonts() {
   document.documentElement.style.setProperty("--ar-size", fonts.ar + "px");
   document.documentElement.style.setProperty("--bn-size", fonts.bn + "px");
-  localStorage.setItem("aq-fonts", JSON.stringify(fonts));
+  try { localStorage.setItem("aq-fonts", JSON.stringify(fonts)); } catch (e) {}
 }
+applyFonts(); // restore saved font sizes immediately on load
 
 function literalBadge(n) {
   if (window.LITERAL_COMPLETE.includes(n)) return '<span class="badge full">আক্ষরিক অনুবাদ আছে</span>';
