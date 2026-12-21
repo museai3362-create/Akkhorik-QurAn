@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.22.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.23.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -786,7 +786,7 @@ async function liveSearch(q) {
   box.querySelectorAll("[data-hit]").forEach((b) =>
     b.addEventListener("click", () => {
       const [sn, an] = b.dataset.hit.split(":").map(Number);
-      openSurah(sn, an);
+      openSurah(sn, an, { searchQ: q, flash: true });
     }));
 }
 
@@ -945,6 +945,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
     html += verses.map((v) => ayahHtml(s, v)).join("");
     $("ayahList").innerHTML = html;
     renderedSurah = n;
+    if (opts.searchQ && jumpAyah) applySearchHighlight(opts.searchQ, jumpAyah);
     setupReadTracking(n);
     updateReaderReadProgress(n);
     document.querySelectorAll("[data-mark]").forEach((b) =>
@@ -1155,7 +1156,12 @@ function highlightText(text, q) {
   }
   let out = "", pos = 0, idx;
   while ((idx = norm.indexOf(nq, pos)) !== -1) {
-    const start = map[idx], end = map[idx + nq.length - 1] + 1;
+    let start = map[idx], end = map[idx + nq.length - 1] + 1;
+    if (/[\u0600-\u06FF]/.test(q)) {
+      // Arabic: highlight the whole word so letter joining stays intact.
+      while (start > 0 && !/\s/.test(raw[start - 1])) start--;
+      while (end < raw.length && !/\s/.test(raw[end])) end++;
+    }
     out += esc(raw.slice(pos === 0 ? 0 : map[pos] ?? 0, start)) +
       '<mark class="hit-mark">' + esc(raw.slice(start, end)) + "</mark>";
     pos = idx + nq.length;
@@ -1208,10 +1214,28 @@ function localSearch(q) {
     .sort((a, b) => { const [as, aa] = a.key.split(":").map(Number), [bs, ba] = b.key.split(":").map(Number);
       return as - bs || aa - ba; });
 }
+/* Search-term highlight inside the reader: wrap matches in <mark> in the
+   rendered ayah text only. Copy/share read currentData fields, never the
+   DOM, so no markup can leak; playback highlight is a class on the ayah
+   card / whole text block, so the word-level mark coexists inside it. */
+function applySearchHighlight(q, ayahN) {
+  const root = ayahN ? document.getElementById("ayah-" + ayahN) : $("ayahList");
+  if (!root) return;
+  const query = normalizeSearch(q || "").length >= 2 ? q : "";
+  root.querySelectorAll(".arabic,.bismillah,.pron,.literal,.general,.w-ar,.w-bn,.w-en")
+    .forEach((el) => {
+      el.innerHTML = query ? highlightText(el.textContent, query) : esc(el.textContent);
+    });
+}
 function inSurahSearch(q) {
   const box = $("surahSearchResults");
   const query = normalizeSearch(q);
-  if (query.length < 2) { box.innerHTML = ""; box.classList.add("hidden"); return; }
+  if (query.length < 2) {
+    box.innerHTML = ""; box.classList.add("hidden");
+    applySearchHighlight("");
+    return;
+  }
+  applySearchHighlight(q);
   const hits = Object.values(currentData)
     .filter((d) => normalizeSearch(d.searchText).includes(query))
     .sort((a, b) => a.ayahN - b.ayahN);

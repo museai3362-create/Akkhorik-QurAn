@@ -1033,4 +1033,5 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
 
 /* search match highlight (v3.19.0) */
 .hit-mark{background:#ffe58a;color:#3a2c00;border-radius:4px;padding:0 2px;font-weight:700}
+.arabic .hit-mark,.bismillah .hit-mark,.w-ar .hit-mark{padding:0}
 @media (prefers-color-scheme:dark){.hit-mark{background:#8a6d1a;color:#fff}}
