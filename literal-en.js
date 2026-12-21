@@ -98,7 +98,7 @@ window.LITERAL_EN = {
 "107:5":"who are heedless of their prayer,",
 "107:6":"who show off,",
 "107:7":"and withhold small assistance.",
-"108:1":"Indeed, We have given you Al-Kawthar.",
+"108:1":"Indeed, We have given you Al-Kawthar, abundant good.",
 "108:2":"So pray to your Lord and sacrifice.",
 "108:3":"Indeed, your hater is the cut-off one.",
 "109:1":"Say: O disbelievers,",
@@ -161,10 +161,10 @@ window.LITERAL_EN = {
 "96:17":"So let him call his assembly;",
 "96:18":"We will call the Zabaniyah.",
 "96:19":"No! Do not obey him; and prostrate and draw near.",
-"97:1":"Indeed, We sent it down in the Night of Decree.",
-"97:2":"And what made you know what the Night of Decree is?",
-"97:3":"The Night of Decree is better than a thousand months.",
-"97:4":"The angels and the Spirit come down in it, by permission of their Lord, with every matter.",
+"97:1":"Indeed, We sent it down in the Night of Al-Qadr, the Night of Decree.",
+"97:2":"And what made you know what the Night of Al-Qadr, the Night of Decree is?",
+"97:3":"The Night of Al-Qadr, the Night of Decree is better than a thousand months.",
+"97:4":"The angels and Ar-Ruh, Jibreel come down in it, by permission of their Lord, with every matter.",
 "97:5":"It is peace, until the rising of dawn."
 };
 
