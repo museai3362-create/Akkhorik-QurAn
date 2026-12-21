@@ -8,7 +8,7 @@ window.LITERAL_EN = {
 "1:6":"Guide us to the straight path,",
 "1:7":"the path of those You blessed — not of those upon whom wrath was brought, nor of those who went astray.",
 "112:1":"Say: He is Allah, One.",
-"112:2":"Allah is As-Samad.",
+"112:2":"Allah, As-Samad — the One to whom all turn for their needs, and He needs no one.",
 "112:3":"He did not beget, and He was not begotten.",
 "112:4":"And no one was equal to Him.",
 "113:1":"Say: I seek refuge with the Lord of the dawn,",
