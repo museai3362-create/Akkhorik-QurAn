@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "2.4.6"; // SINGLE source of truth for running version
+const APP_VERSION = "2.6.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1150,7 +1150,12 @@ function jumpToAyah(ayahN) {
      plays Arabic+Bengali for literal ayahs).
    The old per-ayah chain remains only as an error fallback. */
 const pad3 = (n) => String(n).padStart(3, "0");
-const hasBnAudio = (s, a) => !!window.LITERAL[`${s}:${a}`];
+/* Bengali literal audio exists only for ayahs recorded before the
+   translation-first decision (2026-12-21): surahs 85-114, Al-Fatiha,
+   2:255 and 39:68. Newer literal ayahs (81-84 onward) honestly report
+   audio not added yet until their audio is generated and uploaded. */
+const hasBnAudio = (s, a) => !!window.LITERAL[`${s}:${a}`] &&
+  (s >= 85 || s === 1 || (s === 2 && a === 255) || (s === 39 && a === 68));
 const bnPartCount = (s, a) => (window.BN_AUDIO_PARTS || {})[`${s}:${a}`] || 1;
 const bnAudioUrl = (s, a, part = 1) => bnPartCount(s, a) > 1
   ? `audio/bn-v2/${pad3(s)}${pad3(a)}-${part}.mp3`
@@ -1460,7 +1465,7 @@ async function startPlayback(surah, fromAyah, single) {
   const start = findStep(surah, fromAyah, 1);
   if (start === null) {
     playerStatus(player.mode === "bn"
-      ? "এই সূরায় বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি। আক্ষরিক অনুবাদ যোগ হলে অডিওও আসবে।"
+      ? "এই সূরায় বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি। অনুবাদের কাজ আগে শেষ করে পরে অডিও যোগ করা হবে।"
       : "শোনার মতো আয়াত পাওয়া যায়নি।");
     return;
   }
