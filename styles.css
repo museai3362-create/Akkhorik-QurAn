@@ -1150,3 +1150,67 @@ body.sidebar-open{overflow:hidden}
   .quick-field select,.reader-ayah-jump select{background:#141a17;color:#f3e9c8}
   .panel-head h2{color:#f3e9c8}
 }
+
+/* ---------- v3.29.0: compact surah view (header / audio / ayah actions) ---------- */
+/* 1) Surah header: one compact card, title + ayah dropdown on one row */
+.reader-head{
+  display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;
+  text-align:left;padding:11px 14px 10px;border-radius:20px;margin:2px 0 10px;
+  box-shadow:var(--shadow-sm),inset 0 0 0 4px rgba(231,207,147,.12);
+}
+.reader-head h2{font-size:21px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reader-ayah-jump{margin-top:0;gap:6px;font-size:12.5px;flex:none}
+.reader-ayah-jump select{min-width:74px;min-height:36px;padding:5px 24px 5px 9px;border-radius:11px;font-size:14px}
+.reader-meta{
+  grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:3px;
+}
+.reader-ar{display:inline;font-size:25px;line-height:1.55}
+.reader-info{display:inline;font-size:13px;margin-top:0;color:#cfe0d2}
+.reader-meta .badge-row{margin-top:0}
+.reader-meta .badge{font-size:11.5px;padding:2px 9px}
+.reader-read-progress{grid-column:1/-1;margin:7px 0 1px;max-width:none}
+.reader-read-progress .rp-line{font-size:12px}
+.reader-read-progress .rp-bar{height:5px;margin-top:3px}
+/* font bar + in-surah search: slim */
+.fontbar{padding:5px 8px;gap:6px}
+.fontbar span{font-size:12.5px}
+.fontbar button{padding:4px 12px;font-size:13.5px;min-height:32px}
+.search-wrap.in-surah{margin:8px 0 2px}
+/* 2) Audio: compact toolbar, segmented modes, inline controls */
+.player-panel{padding:10px 12px;border-radius:20px;margin:10px 0;box-shadow:var(--shadow-sm),inset 0 0 0 3px rgba(231,207,147,.12)}
+.player-modes{
+  gap:3px;flex-wrap:nowrap;margin-bottom:8px;padding:3px;border-radius:999px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(231,207,147,.35);
+}
+.player-modes button{border:0;background:transparent;padding:6px 4px;font-size:13px;min-height:34px;border-radius:999px}
+.player-modes button.on{box-shadow:0 3px 10px rgba(0,0,0,.30)}
+.player-controls{gap:6px}
+.player-controls .primary-btn{flex:1;min-height:40px;padding:8px 10px;font-size:14.5px;border-radius:13px}
+.player-controls .act-btn{
+  flex:none;width:42px;min-height:40px;padding:0;font-size:15px;border-radius:13px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.player-status{font-size:12.5px;line-height:1.55;margin:7px 2px 0;color:#bcd2c1}
+body.player-active .player-panel{padding:8px 10px;border-radius:18px}
+body.player-active .player-modes{margin-bottom:6px}
+body.player-active .player-controls .primary-btn{min-height:38px;padding:7px 10px}
+body.player-active .player-controls .act-btn{min-height:38px;padding:0}
+/* 3) Ayah card top: slim action row + small difference badge */
+.ayah{padding:14px 14px 16px;margin:12px 0;border-radius:20px}
+.ayah-top{gap:6px;margin-bottom:7px}
+.ayah-ref{font-size:13px;padding:3px 11px}
+.ayah-actions{gap:5px}
+.ayah-actions .act-btn,.ayah-actions .mark-btn{
+  padding:5px 10px;font-size:12.5px;min-height:34px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.ayah-actions .bookmark-btn{gap:4px}
+.diff-badge{margin:0 0 8px;padding:4px 11px;font-size:12.5px;box-shadow:0 2px 6px rgba(138,100,20,.14)}
+.ayah .arabic{margin:4px 0 10px;padding:10px 14px 6px;border-radius:15px}
+@media(max-width:420px){
+  .reader-head{padding:10px 12px 9px;border-radius:18px}
+  .reader-head h2{font-size:19px}
+  .reader-ar{font-size:23px}
+  .ayah{padding:13px 12px 15px;border-radius:18px}
+  .player-controls .act-btn{width:40px}
+}
