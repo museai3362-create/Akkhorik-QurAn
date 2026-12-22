@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.37.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.37.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -507,7 +507,7 @@ function goHomeFromTitle() {
       (box && !box.classList.contains("hidden") && box.innerHTML.trim());
     if (!searching) { homeScrollY = window.scrollY; return; } // already home: stay
     // Search results are showing on the home view: হোম must clear the
-    // search and land on the plain home list at the top (v3.37.0 fix).
+    // search and land on the plain home list at the top (v3.36.0 fix).
     searchSeq++; clearTimeout(searchTimer); searchReturn = null;
     if (inp) inp.value = "";
     if (box) { box.innerHTML = ""; box.classList.add("hidden"); }
@@ -1146,7 +1146,7 @@ async function liveSearch(q) {
   box.classList.remove("hidden");
   const { terms, note } = expandQuery(q.trim());
   if (!fullIndex) {
-    // Fast path (v3.37.0): show literal-index results instantly instead
+    // Fast path (v3.36.0): show literal-index results instantly instead
     // of waiting for the whole offline-data save + full index build,
     // then re-render with complete results when the index is ready.
     const quick = localSearch(q, terms);
@@ -2916,6 +2916,15 @@ function refreshInstallButtons() {
   ["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
     const b = $(id); if (!b) return;
     b.classList.remove("hidden"); // installed state shows, never missing
+    b.style.display = ""; // sidebar install row is ALWAYS visible
+    if (!(standalone || relatedAppInstalled)) {
+      const strong0 = b.querySelector("strong, .opt-main");
+      if (strong0) strong0.textContent = id === "sidebarInstallBtn" ? "📲 অ্যাপ ইনস্টল করো" : "অ্যাপ ইনস্টল করো";
+      const sub0 = b.querySelector("small, .opt-sub");
+      if (sub0) sub0.textContent = id === "sidebarInstallBtn"
+        ? "ফোনের হোম স্ক্রিনে AL QurAn অ্যাপ হিসেবে রাখো"
+        : "ফোনের হোম স্ক্রিনে AL QurAn রাখো — ব্রাউজার ছাড়াই সরাসরি খুলবে";
+    }
     if (standalone || relatedAppInstalled) {
       const strong = b.querySelector("strong, .opt-main");
       if (strong) strong.textContent = "✓ অ্যাপ ইনস্টল করা আছে";

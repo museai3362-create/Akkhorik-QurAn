@@ -1433,3 +1433,12 @@ body.player-active .back-top{bottom:calc(var(--player-space,150px) + 18px + env(
 .search-hit .hit-snippet{unicode-bidi:plaintext;text-align:start}
 /* Bug 7: disabled copy button looks disabled */
 #copyDoBtn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+
+/* v3.37.1: sidebar install row always visible + prominent */
+.sidebar .opt-install{
+  border:2px solid var(--gold);
+  background:linear-gradient(135deg,#fff7df,#f7e8bd);
+  box-shadow:0 0 0 3px rgba(185,138,47,.18),var(--shadow-sm);
+}
+.sidebar .opt-install .opt-main{font-weight:800;color:var(--emerald-800)}
+.sidebar .opt-install .opt-icon{background:linear-gradient(145deg,var(--emerald-700),var(--emerald-900));color:#ffe9a8}
