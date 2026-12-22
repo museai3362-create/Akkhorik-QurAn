@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.34.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.35.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -26,6 +26,10 @@ let lastRead = JSON.parse(localStorage.getItem("aq-last") || "null");
    (e.g. Ar-Rahman) returns home exactly there — never jumps to Fatiha. */
 let homeScrollY = 0;
 let homeAnchorSurah = null;
+/* Search-result return (v3.35.0): last opened search hit + query + scroll,
+   so back from the ayah lands on that same result card, still animating. */
+let searchReturn = null;
+let activeHitKey = null;
 
 function applyFonts() {
   document.documentElement.style.setProperty("--ar-size", fonts.ar + "px");
@@ -215,6 +219,7 @@ function renderDiffHome() {
     }).join("");
   box.querySelectorAll("[data-diff-hit]").forEach((b) =>
     b.addEventListener("click", () => {
+      setActiveHit(b);
       const [sn, an] = b.dataset.diffHit.split(":").map(Number);
       closeSidebarForNav();
       openSurah(sn, an);
@@ -428,9 +433,11 @@ function goHome(scrollY = 0, glow = false) {
   closeModalUi();
   const q = $("searchInput") ? $("searchInput").value : "";
   renderList(q); // refresh per-surah reading % after reading
-  const target = scrollY || homeScrollY || 0;
+  const fromSearch = !!(glow && searchReturn && q.trim() === searchReturn.q);
+  const target = fromSearch ? searchReturn.scrollY : (scrollY || homeScrollY || 0);
   show("homeView", target);
-  if (glow && homeAnchorSurah) glowLastSurah();
+  if (fromSearch) restoreSearchReturn();
+  else if (glow && homeAnchorSurah) glowLastSurah();
   renderContinue();
   renderBookmarksHome();
   if (target > 0) {
@@ -439,7 +446,7 @@ function goHome(scrollY = 0, glow = false) {
     const restore = () => {
       if (currentView !== "homeView") return;
       window.scrollTo(0, target);
-      if (homeAnchorSurah && !q.trim()) {
+      if (homeAnchorSurah && !q.trim() && !fromSearch) {
         const card = document.querySelector(`[data-surah="${homeAnchorSurah}"]`);
         if (card) {
           const r = card.getBoundingClientRect();
@@ -606,6 +613,96 @@ function glowLastSurah() {
   const run = () => { if (currentView === "homeView") applyActiveSurahRow(); };
   requestAnimationFrame(run);
   setTimeout(run, 350); // again after scroll-restore settles
+}
+
+/* ---------- Search-hit cute glow animation (v3.35.0) ----------
+   Same gold animation as the surah list, for আয়াত খোঁজো results,
+   in-surah search results, difference list and bookmarks: the last
+   touched / hovered / opened card keeps animating until another card
+   is touched. Back from an opened search ayah returns to the same
+   results position with that card animating. */
+function hitKeyOf(card) {
+  if (!card) return null;
+  if (card.dataset.hit) return "hit:" + card.dataset.hit;
+  if (card.dataset.surahHit) return "surah-hit:" + currentSurah + ":" + card.dataset.surahHit;
+  if (card.dataset.diffHit) return "diff:" + card.dataset.diffHit;
+  if (card.dataset.bmGo) return "bm:" + card.dataset.bmGo;
+  return null;
+}
+function setActiveHit(card, x, y) {
+  if (!card) return;
+  if (x != null && y != null) {
+    const r = card.getBoundingClientRect();
+    if (r.width && r.height) {
+      card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
+      card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
+    }
+  }
+  document.querySelectorAll(".search-hit.hit-active").forEach((c) => {
+    if (c !== card) c.classList.remove("hit-active");
+  });
+  activeHitKey = hitKeyOf(card);
+  card.classList.add("hit-active");
+}
+function applyActiveHit(box) {
+  if (!activeHitKey || !box) return;
+  box.querySelectorAll(".search-hit").forEach((c) => {
+    if (hitKeyOf(c) === activeHitKey) c.classList.add("hit-active");
+  });
+}
+function initHitTouch() {
+  const boxes = ["searchResults", "surahSearchResults", "diffList", "bookmarkList"]
+    .map((id) => $(id)).filter(Boolean);
+  let raf = 0;
+  const at = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    const card = el && el.closest ? el.closest(".search-hit") : null;
+    return card && boxes.some((b) => b.contains(card)) ? card : null;
+  };
+  const queue = (x, y) => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; setActiveHit(at(x, y), x, y); });
+  };
+  boxes.forEach((box) => {
+    box.addEventListener("touchstart", (e) => {
+      const t = e.touches[0]; if (t) setActiveHit(at(t.clientX, t.clientY), t.clientX, t.clientY);
+    }, { passive: true });
+    box.addEventListener("touchmove", (e) => {
+      const t = e.touches[0]; if (t) queue(t.clientX, t.clientY);
+    }, { passive: true });
+    /* Finger lifted / mouse left: glow STAYS on the last touched card. */
+    box.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return; // mouse/pen hover
+      queue(e.clientX, e.clientY);
+    }, { passive: true });
+    box.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") return;
+      setActiveHit(at(e.clientX, e.clientY), e.clientX, e.clientY);
+    });
+  });
+}
+function restoreSearchReturn() {
+  if (!searchReturn) return;
+  const box = $("searchResults");
+  const run = () => {
+    if (currentView !== "homeView" || !searchReturn) return;
+    const card = box ? box.querySelector(`[data-hit="${searchReturn.key}"]`) : null;
+    if (!card) return;
+    setActiveHit(card);
+    window.scrollTo(0, searchReturn.scrollY);
+    const r = card.getBoundingClientRect();
+    if (r.bottom < stickyOffset() || r.top > window.innerHeight)
+      window.scrollTo(0, Math.max(0, r.top + window.scrollY - stickyOffset()));
+  };
+  if (box && !box.querySelector(`[data-hit="${searchReturn.key}"]`)) {
+    // Results were cleared meanwhile: re-run the same search, then land
+    // back on the same card. Query + results are preserved for the user.
+    liveSearch(searchReturn.q).then(() => { run(); setTimeout(run, 120); });
+    return;
+  }
+  requestAnimationFrame(run);
+  setTimeout(run, 80);
+  setTimeout(run, 300);
 }
 
 function renderList(filter = "") {
@@ -1025,9 +1122,13 @@ async function liveSearch(q) {
     ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
   box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
     `<p class="search-count">${totalNote}</p>` + localHtml;
+  applyActiveHit(box);
   box.querySelectorAll("[data-hit]").forEach((b) =>
     b.addEventListener("click", () => {
       const [sn, an] = b.dataset.hit.split(":").map(Number);
+      setActiveHit(b);
+      searchReturn = { q: q.trim(), key: b.dataset.hit, scrollY: window.scrollY };
+      homeScrollY = window.scrollY;
       openSurah(sn, an, { searchQ: q, flash: true });
     }));
 }
@@ -1862,8 +1963,12 @@ function inSurahSearch(q) {
         <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, terms)}</span>
         <span class="hit-snippet">${highlightText(snippetAround(d.searchText, terms, 240), terms)}</span>
       </button>`).join("");
+  applyActiveHit(box);
   box.querySelectorAll("[data-surah-hit]").forEach((b) =>
-    b.addEventListener("click", () => jumpToAyah(Number(b.dataset.surahHit))));
+    b.addEventListener("click", () => {
+      setActiveHit(b);
+      jumpToAyah(Number(b.dataset.surahHit));
+    }));
 }
 function jumpToAyah(ayahN) {
   if (!scrollToAyah(ayahN, "smooth", true)) return;
@@ -2555,6 +2660,7 @@ async function init() {
   else $("surahList").innerHTML = "<li class='center'>সূরার তালিকা লোড হয়নি। ইন্টারনেট চালু করে অ্যাপটা একবার খুলে ডাটা সেভ ১০০% হতে দাও।</li>";
   const boot = $("bootSplash"); if (boot) boot.remove();
   initSurahTouch();
+  initHitTouch();
   if (typeof ensureOfflineData === "function")
     setTimeout(() => ensureOfflineData(), 600);
   renderContinue();
@@ -2563,6 +2669,7 @@ async function init() {
   initBookmarks();
   initPicker();
   $("searchInput").addEventListener("input", (e) => {
+    if (!searchReturn || e.target.value.trim() !== searchReturn.q) searchReturn = null;
     renderList(e.target.value);
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => liveSearch(e.target.value), 350);

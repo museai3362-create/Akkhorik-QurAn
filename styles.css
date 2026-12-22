@@ -1217,13 +1217,13 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
    Last touched / hovered / opened row keeps animating: gold shimmer
    sweep, soft pulsing glow border, gentle breathing scale, twinkling
    sparkles, bouncing chevron, pulsing diamond. One row only. */
-.surah-card{
+.surah-card,.search-hit{
   position:relative;overflow:hidden;isolation:isolate;
   -webkit-tap-highlight-color:transparent;
   transition:border-color .25s ease,box-shadow .25s ease,background .25s ease;
 }
 /* shimmer sweep + finger/hover light spot */
-.surah-card::after{
+.surah-card::after,.search-hit::after{
   content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;
   background:
     radial-gradient(240px 130px at var(--tx,50%) var(--ty,50%),rgba(255,224,150,.65),rgba(255,224,150,0) 70%),
@@ -1233,27 +1233,28 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
   transition:opacity .3s ease;
 }
 /* twinkling sparkles */
-.surah-card::before{
+.surah-card::before,.search-hit::before{
   content:"✦ ✧ ✦";position:absolute;top:5px;right:34px;z-index:2;pointer-events:none;
   font-size:12px;letter-spacing:7px;color:var(--gold-dark,#a87c1f);opacity:0;
   text-shadow:0 0 8px rgba(240,212,138,.95),0 0 2px rgba(255,255,255,.9);
   transition:opacity .3s ease;
 }
-.surah-card>*{position:relative;z-index:1}
-.surah-card.surah-active{
+.surah-card>*,.search-hit>*{position:relative;z-index:1}
+.surah-card.surah-active,.search-hit.hit-active{
   border-color:var(--gold);
   background:linear-gradient(120deg,#fff9e6,#f8ecc6 45%,#fff3cf 70%,#f3dfae);
   background-size:220% 100%;
   will-change:transform;
   animation:surahBreathe 2.6s ease-in-out infinite,surahBgDrift 5.2s ease-in-out infinite;
 }
-.surah-card.surah-active::after{opacity:1;animation:surahShimmer 2.6s ease-in-out infinite}
-.surah-card.surah-active::before{opacity:1;animation:surahSparkle 1.8s ease-in-out infinite}
+.surah-card.surah-active::after,.search-hit.hit-active::after{opacity:1;animation:surahShimmer 2.6s ease-in-out infinite}
+.surah-card.surah-active::before,.search-hit.hit-active::before{opacity:1;animation:surahSparkle 1.8s ease-in-out infinite}
 .surah-card.surah-active .surah-chevron{color:var(--gold-dark);animation:surahChevron 1.3s ease-in-out infinite}
 .surah-card.surah-active .surah-num{
   animation:surahDiamond 2.6s ease-in-out infinite;
 }
-.surah-card.surah-active .surah-name{color:var(--emerald-900,#07301f)}
+.surah-card.surah-active .surah-name,.search-hit.hit-active .ayah-ref{color:var(--emerald-900,#07301f)}
+.search-hit{-webkit-tap-highlight-color:transparent;transition:border-color .25s ease,box-shadow .25s ease,background .25s ease}
 .surah-chevron{transition:color .25s ease}
 @keyframes surahBreathe{
   0%,100%{transform:scale(1);box-shadow:0 0 0 2px rgba(217,174,85,.45),0 8px 22px rgba(185,138,47,.28)}
@@ -1275,9 +1276,10 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
 }
 
 @media (prefers-reduced-motion:reduce){
-  .surah-card,.surah-chevron{transition:none}
-  .surah-card.surah-active{transform:none;animation:none;box-shadow:0 0 0 3px rgba(217,174,85,.8)}
+  .surah-card,.search-hit,.surah-chevron{transition:none}
+  .surah-card.surah-active,.search-hit.hit-active{transform:none;animation:none;box-shadow:0 0 0 3px rgba(217,174,85,.8)}
   .surah-card.surah-active::after,.surah-card.surah-active::before,
+  .search-hit.hit-active::after,.search-hit.hit-active::before,
   .surah-card.surah-active .surah-chevron,.surah-card.surah-active .surah-num{animation:none}
 }
 

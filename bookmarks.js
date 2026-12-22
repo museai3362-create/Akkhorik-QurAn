@@ -327,8 +327,10 @@ function renderBookmarksHome() {
         aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)}-এর বুকমার্ক সরাও" title="বুকমার্ক সরাও">✕</button>
     </div>`;
   }).join("");
+  if (typeof applyActiveHit === "function") applyActiveHit(box);
   box.querySelectorAll("[data-bm-go]").forEach((el) =>
     el.addEventListener("click", () => {
+      if (typeof setActiveHit === "function") setActiveHit(el);
       const [sn, an] = el.dataset.bmGo.split(":").map(Number);
       if (typeof closeSidebarForNav === "function") closeSidebarForNav();
       openSurah(sn, an, { flash: true });
