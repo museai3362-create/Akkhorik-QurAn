@@ -369,7 +369,7 @@ body.player-active .ayah{scroll-margin-bottom:calc(var(--player-space) + 18px)}
 .bismillah{
   text-align:center;font-family:"AlQuran IndoPak","Amiri Quran",serif;
   font-size:calc(var(--ar-size) + 2px);color:var(--emerald-700);
-  margin:22px 0 8px;line-height:2.25;
+  margin:22px 0 8px;line-height:2;
 }
 .bismillah::before,.bismillah::after{
   content:"✦";display:block;font-size:13px;color:var(--gold);line-height:1.4;
@@ -455,7 +455,7 @@ body.player-active .ayah{scroll-margin-bottom:calc(var(--player-space) + 18px)}
 .arabic{
   direction:rtl;text-align:right;
   font-family:"AlQuran IndoPak","Amiri Quran","Scheherazade New",serif;
-  font-size:var(--ar-size);line-height:2.4;color:#14231b;
+  font-size:var(--ar-size);line-height:2.05;color:#14231b;
   margin:6px 0 14px;padding:14px 16px 10px;border-radius:18px;
   background:
     linear-gradient(45deg,transparent 46%,rgba(185,138,47,.05) 46%,rgba(185,138,47,.05) 54%,transparent 54%),
@@ -1769,3 +1769,12 @@ body.is-scrolling .surah-card.surah-active::before,body.is-scrolling .search-hit
   .ayah.reading-active::before,.ayah.ayah-touched::before,
   .surah-card.surah-active::before,.search-hit.hit-active::before{animation:none}
 }
+
+/* ---------- অজু ছাড়া পড়া (v3.41.0): hide ALL Arabic text ---------- */
+html.no-arabic .arabic,html.no-arabic .bismillah,html.no-arabic .hero-bismillah,
+html.no-arabic .surah-ar,html.no-arabic .reader-ar,html.no-arabic .word .w-ar,
+html.no-arabic .hit-ar,html.no-arabic .picker-opt-ar,
+html.no-arabic .boot-bismillah,html.no-arabic .boot-ayah-ar,
+html.no-arabic [lang="ar"]{display:none !important}
+.no-arabic-btn.on{background:linear-gradient(135deg,#d9ae55,var(--gold)) !important;color:#2c1f04 !important;border-color:var(--gold) !important;font-weight:800}
+.opt-noarabic .opt-main{color:var(--emerald-800)}

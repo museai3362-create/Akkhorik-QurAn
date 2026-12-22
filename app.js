@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.40.3"; // SINGLE source of truth for running version
+const APP_VERSION = "3.41.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -42,6 +42,31 @@ function applyFonts() {
   try { localStorage.setItem("aq-fonts", JSON.stringify(fonts)); } catch (e) {}
 }
 applyFonts(); // restore saved font sizes immediately on load
+/* অজু ছাড়া পড়া (v3.41.0): hide every Arabic text, read pronunciation +
+   translation only. Persisted; html.no-arabic set early in index.html so
+   even the loading screen shows no Arabic when the mode is on. */
+let noArabic = (() => { try { return localStorage.getItem("aq-no-arabic") === "1"; } catch (e) { return false; } })();
+function applyNoArabic() {
+  document.documentElement.classList.toggle("no-arabic", noArabic);
+  document.querySelectorAll(".no-arabic-btn").forEach((b) => {
+    b.classList.toggle("on", noArabic);
+    b.setAttribute("aria-pressed", noArabic ? "true" : "false");
+    const s = b.querySelector(".no-arabic-state");
+    if (s) s.textContent = noArabic ? "চালু ✓" : "বন্ধ";
+  });
+  if (typeof invalidateReadingTops === "function") invalidateReadingTops();
+}
+function toggleNoArabic() {
+  noArabic = !noArabic;
+  try { localStorage.setItem("aq-no-arabic", noArabic ? "1" : "0"); } catch (e) {}
+  applyNoArabic();
+}
+document.addEventListener("DOMContentLoaded", () => {
+  applyNoArabic();
+  ["noArabicBtn", "noArabicBtnReader"].forEach((id) => {
+    const b = $(id); if (b) b.addEventListener("click", toggleNoArabic);
+  });
+});
 
 function literalBadge(n) {
   if (window.LITERAL_COMPLETE.includes(n)) return '<span class="badge full">আক্ষরিক অনুবাদ আছে</span>';
