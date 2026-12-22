@@ -1,9 +1,9 @@
-// আক্ষরিক কোরআন service worker — v3.42.3
-// Cache-first app shell (v3.42.3): offline open is instant from cache —
+// আক্ষরিক কোরআন service worker — v3.42.4
+// Cache-first app shell (v3.42.4): offline open is instant from cache —
 // network-first made every script wait for the network to fail, leaving a
 // blank green screen on desktop. Updates arrive via the version banner +
 // a new worker precaching the new shell. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.42.3";
+const CACHE = "akkhorik-quran-v3.42.4";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
 const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
@@ -189,19 +189,31 @@ self.addEventListener("fetch", (e) => {
     })());
     return;
   }
-  // App shell: cache-first for instant offline open (v3.42.3). A new
+  // App shell: cache-first for instant offline open (v3.42.4). A new
   // deploy installs a new worker that precaches the new shell; the
   // version banner tells the user and reloads into it.
   e.respondWith((async () => {
-    if (e.request.mode === "navigate") {
-      const shell = await caches.match("index.html", { ignoreSearch: true }) ||
-                    await caches.match("./", { ignoreSearch: true });
+    // Only THIS version's cache may serve the shell. caches.match()
+    // searches every cache, so a leftover old-version cache could
+    // serve the old app after an update reload (the reported bug).
+    const own = await caches.open(CACHE);
+    // ?aqv=<version> marks the update reload: always fetch the shell
+    // fresh from the network so this one reload lands on the new
+    // version; fall back to cache only if the network fails.
+    const fresh = url.searchParams.has("aqv");
+    if (!fresh && e.request.mode === "navigate") {
+      const shell = await own.match("index.html", { ignoreSearch: true }) ||
+                    await own.match("./", { ignoreSearch: true });
       if (shell) return shell;
     }
-    const hit = await caches.match(e.request, { ignoreSearch: true });
-    if (hit) return hit;
+    if (!fresh) {
+      const hit = await own.match(e.request, { ignoreSearch: true });
+      if (hit) return hit;
+    }
     try {
-      const res = await fetchTimeout(e.request, 5000);
+      const res = fresh
+        ? await fetch(e.request, { cache: "no-store" })
+        : await fetchTimeout(e.request, 5000);
       if (res.ok) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});

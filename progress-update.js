@@ -335,24 +335,89 @@ async function applyUpdate() {
   const v = pendingUpdate.version;
   savePlace("update"); // remember exactly where he is
   try { localStorage.setItem("aq-just-updated", JSON.stringify({ version: v, ts: Date.now() })); } catch (e) {}
-  markApplied(v); // after reload the banner for this version never returns
+  // Do NOT markApplied here: if this reload somehow still lands on the
+  // old version, the banner must come back instead of being suppressed.
+  // initLiveUpdate() marks the version that is actually running.
   const btn = $("updateNowBtn");
-  btn.textContent = "আপডেট হচ্ছে…"; btn.disabled = true;
+  btn.textContent = "আপডেট হচ্ছে… একটু অপেক্ষা করো"; btn.disabled = true;
   let reloaded = false;
-  const reload = () => { if (!reloaded) { reloaded = true; location.reload(); } };
+  const reloadFresh = () => {
+    if (reloaded) return; reloaded = true;
+    const u = new URL(location.href);
+    u.searchParams.set("aqv", v);
+    location.replace(u.toString());
+  };
   try {
     if ("serviceWorker" in navigator) {
       const reg = await navigator.serviceWorker.getRegistration();
       if (reg) {
-        navigator.serviceWorker.addEventListener("controllerchange", reload, { once: true });
-        await reg.update();
-        if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        // Wait until the NEW worker has fully precached the new shell
+        // and taken control. The old code reloaded after a fixed
+        // 1.6s, long before precaching ~70 shell files finished, so
+        // the old cache-first worker served the old version again and
+        // only a later manual refresh showed the update.
+        const controlled = new Promise((resolve) => {
+          navigator.serviceWorker.addEventListener(
+            "controllerchange", () => resolve(true), { once: true });
+          setTimeout(() => resolve(false), 45000);
+        });
+        await reg.update().catch(() => {});
+        let worker = reg.waiting || reg.installing;
+        if (!worker) {
+          worker = await new Promise((resolve) => {
+            const to = setTimeout(() => resolve(null), 3000);
+            reg.addEventListener("updatefound", () => {
+              clearTimeout(to); resolve(reg.installing);
+            }, { once: true });
+          });
+        }
+        if (worker) {
+          if (worker.state !== "installed" && worker.state !== "activated") {
+            await new Promise((resolve) => {
+              const to = setTimeout(resolve, 45000);
+              worker.addEventListener("statechange", () => {
+                if (worker.state === "installed" ||
+                    worker.state === "activated" ||
+                    worker.state === "redundant") {
+                  clearTimeout(to); resolve();
+                }
+              });
+            });
+          }
+          if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+          else if (worker.state === "installed")
+            worker.postMessage({ type: "SKIP_WAITING" });
+          if (worker.state !== "redundant" && await controlled) {
+            reloadFresh(); return;
+          }
+        }
       }
     }
-  } catch (e) { /* reload below still fetches the new shell network-first */ }
-  setTimeout(reload, 1600);
+  } catch (e) { /* fall through to cache-clear reload below */ }
+  // Fallback: no new worker took control (already active, or install
+  // failed). Clear only the app-shell caches — audio, offline
+  // downloads and saved data stay — then reload cache-busted so the
+  // network serves the new shell in this same reload.
+  try {
+    if ("caches" in window) {
+      const keep = ["akkhorik-quran-audio-v2", "akkhorik-quran-offline-v1",
+                    "akkhorik-quran-data-v1"];
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => !keep.includes(k))
+        .map((k) => caches.delete(k)));
+    }
+  } catch (e) { /* reload anyway */ }
+  reloadFresh();
 }
 function initLiveUpdate() {
+  // Strip the ?aqv= update-reload marker so later reloads use cache.
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has("aqv")) {
+      u.searchParams.delete("aqv");
+      history.replaceState(history.state, "", u.toString());
+    }
+  } catch (e) {}
   markApplied(APP_VERSION); // running version counts as applied
   $("updateNowBtn").addEventListener("click", applyUpdate);
   $("updateLaterBtn").addEventListener("click", () => {
