@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.32.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.32.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -452,6 +452,22 @@ function goHome(scrollY = 0, glow = false) {
     setTimeout(restore, 80);
     setTimeout(restore, 300);
   }
+}
+/* Header title/logo + ⌂ হোম button (v3.32.1): go straight home from
+   anywhere — open surah, option panel, about, or with the sidebar
+   open (sidebar title does the same). Home scroll position and the
+   last-selected surah glow are preserved exactly like phone back. */
+function goHomeFromTitle() {
+  if (currentView === "homeView" && !sidebarOpen && !modalOpen) {
+    homeScrollY = window.scrollY; // already home: stay where he is
+    return;
+  }
+  const fromReader = currentView === "readerView";
+  openSeq++; // cancel any pending async surah load
+  setSidebarUi(false);
+  closeModalUi();
+  replaceNav({ view: "home", scrollY: homeScrollY || 0 });
+  goHome(homeScrollY || 0, fromReader);
 }
 function openAbout() {
   if (currentView === "aboutView") return;
@@ -2519,6 +2535,10 @@ async function init() {
     else { goHome(0); replaceNav({ view: "home", scrollY: 0 }); }
   });
   $("aboutBtn").addEventListener("click", openAbout);
+  $("homeTitleBtn").addEventListener("click", goHomeFromTitle);
+  $("homeBtn").addEventListener("click", goHomeFromTitle);
+  const sbHome = $("sidebarHomeBtn");
+  if (sbHome) sbHome.addEventListener("click", goHomeFromTitle);
   $("menuBtn").addEventListener("click", openSidebar);
   $("sidebarCloseBtn").addEventListener("click", closeSidebar);
   $("sidebarBackdrop").addEventListener("click", closeSidebar);

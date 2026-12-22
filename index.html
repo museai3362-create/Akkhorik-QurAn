@@ -21,10 +21,13 @@
   <button id="menuBtn" class="iconbtn" type="button" aria-label="মেনু খোলো" aria-expanded="false" aria-controls="sidebar">☰</button>
   <button id="backBtn" class="iconbtn hidden" aria-label="পেছনে">←</button>
   <div class="titlebox">
-    <img class="app-logo" src="icon.svg" alt="" aria-hidden="true">
-    <h1 id="appTitle">আক্ষরিক কোরআন</h1>
-    <span id="versionBadge" class="version">v3.32.0</span>
+    <button id="homeTitleBtn" class="title-home-btn" type="button" aria-label="হোম পেজে যাও" title="হোম পেজে যাও">
+      <img class="app-logo" src="icon.svg" alt="" aria-hidden="true">
+      <h1 id="appTitle">আক্ষরিক কোরআন</h1>
+    </button>
+    <span id="versionBadge" class="version">v3.32.1</span>
   </div>
+  <button id="homeBtn" class="home-btn" type="button" aria-label="হোম পেজে যাও" title="হোম পেজে যাও"><span aria-hidden="true">⌂</span> হোম</button>
   <button id="installBtn" class="iconbtn hidden" aria-label="ইনস্টল করো">⬇</button>
   <button id="aboutBtn" class="iconbtn" aria-label="সম্পর্কে">i</button>
 </header>
@@ -32,10 +35,12 @@
 <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 <aside id="sidebar" class="sidebar" aria-label="সব অপশন" aria-hidden="true">
   <div class="sidebar-head">
-    <img class="sidebar-logo" src="icon.svg" alt="" aria-hidden="true">
+    <button id="sidebarHomeBtn" class="sidebar-home-btn" type="button" aria-label="হোম পেজে যাও" title="হোম পেজে যাও">
+      <img class="sidebar-logo" src="icon.svg" alt="" aria-hidden="true">
+      <span class="sidebar-name">আক্ষরিক কোরআন</span>
+    </button>
     <div class="sidebar-titlebox">
-      <p class="sidebar-name">আক্ষরিক কোরআন</p>
-      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.32.0</span></p>
+      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.32.1</span></p>
     </div>
     <button id="sidebarCloseBtn" class="iconbtn sidebar-close" type="button" aria-label="মেনু বন্ধ করো">✕</button>
   </div>
@@ -224,11 +229,11 @@
     <p>অ্যাপ খোলা থাকলেও নতুন আপডেট এলে উপরে জানানো হবে — কী ঠিক করা হয়েছে তাও লেখা থাকবে। “এখন আপডেট করো” চাপলে অ্যাপ আবার খুলবে, কিন্তু তুমি যেই সূরার যেই আয়াতে ছিলে ঠিক সেখানেই ফিরে আসবে। কোন সূরা কতটুকু পড়া হয়েছে তা সূরার নামের পাশে শতকরা হিসাবে দেখা যাবে, আর ☰ মেনুর সাইডবারে “সর্বশেষ পড়া” অপশনে চাপ দিলে শেষ পড়া জায়গায় সরাসরি যাওয়া যাবে।</p>
     <p class="credit">আরবি তিলাওয়াত: মিশারি রশিদ আল-আফাসি (Quran Foundation / Islamic Network CDN)। আরবি পাঠ, শব্দে শব্দে অর্থ ও সার্চের ডাটা: Quran.com / Quran Foundation (api.quran.com)। আরবি ফন্ট: AlQuran IndoPak by QuranWBW, Quran Foundation-এর মাধ্যমে। সাধারণ বাংলা অনুবাদ: তাইসিরুল কুরআন (Tawheed Publication)। সাধারণ ইংরেজি অনুবাদ: Saheeh International। তাফসীর: ইবনে কাসীর (বাংলা), Tawheed Publication। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ এই অ্যাপের নিজস্ব, যাচাই করে যোগ করা।</p>
     <p id="aboutProgress"></p>
-    <p>ভার্সন: <strong id="aboutVersion">v3.32.0</strong></p>
+    <p>ভার্সন: <strong id="aboutVersion">v3.32.1</strong></p>
   </section>
 </main>
 
-<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.32.0</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
+<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.32.1</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
 <div id="updateBanner" class="update-banner hidden" role="alertdialog" aria-labelledby="updateTitle">
   <div class="update-head"><span class="update-ornament" aria-hidden="true">✦</span><h2 id="updateTitle">নতুন আপডেট এসেছে</h2></div>
   <p id="updateVersion" class="update-version"></p>
