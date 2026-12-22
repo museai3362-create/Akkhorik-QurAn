@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.40.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.40.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -285,8 +285,24 @@ function renderProgress() {
   if (about) about.innerHTML = `<strong>আক্ষরিক অনুবাদের অগ্রগতি: ${bnNum(done)} / ${bnNum(total)} আয়াত (${bnNum(pct)}%)।</strong> সম্পূর্ণ আক্ষরিক সূরা: ${completeNames}। সাধারণ অনুবাদে পার্থক্য চিহ্নিত আয়াত: ${bnNum(diffCount())}টি (শুধু আক্ষরিক করা আয়াতগুলোর মধ্যে যাচাই করা)।`;
 }
 
+/* Header title (v3.40.1): inside a surah the top bar shows the surah
+   name (e.g. সূরা আলাক) instead of আক্ষরিক কোরআন, so while scrolling
+   deep into ayahs he always knows which surah he is reading. Home (and
+   panels/about) show আক্ষরিক কোরআন again. Title/logo click still goes
+   home from anywhere (goHomeFromTitle). */
+function updateHeaderTitle(view) {
+  const t = $("appTitle");
+  if (!t) return;
+  if (view === "readerView" && currentSurah) {
+    const s = surahs.find((x) => x.n === currentSurah);
+    t.textContent = s ? `সূরা ${s.bn}` : "আক্ষরিক কোরআন";
+  } else {
+    t.textContent = "আক্ষরিক কোরআন";
+  }
+}
 function show(view, scrollY = 0) {
   ["homeView", "readerView", "aboutView", "panelView"].forEach((v) => $(v).classList.toggle("hidden", v !== view));
+  updateHeaderTitle(view);
   $("backBtn").classList.toggle("hidden", view === "homeView");
   document.body.classList.toggle("not-home", view !== "homeView");
   currentView = view;
