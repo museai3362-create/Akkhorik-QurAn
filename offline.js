@@ -193,16 +193,26 @@ function cancelOffline(n) {
 let tafsirOfflineState = {};
 try { tafsirOfflineState = JSON.parse(localStorage.getItem("aq-tafsir-offline") || "{}") || {}; } catch (e) { tafsirOfflineState = {}; }
 const tafsirJobs = new Set(); // "id:surah"
-let tafsirAllJob = null; // {cancelled, id, done, total}
-let tafsirDlId = null; // tafsir chosen in the download panel
+let tafsirAllJob = null; // {cancelled, ids, done, total, failed, current}
+let tafsirSurahJob = null; // {n, ids, done, total, current} per-surah multi download
 let offlineTab = "audio"; // "audio" | "tafsir" — top tabs in the panel (v3.42.3)
+/* v3.42.5: multi-select — tick any of the four tafsirs, or "সব তাফসির"
+   for all of them; a surah download then fetches every ticked tafsir. */
+let tafsirDlIds = null;
+try {
+  const saved = JSON.parse(localStorage.getItem("aq-tafsir-dl-selected") || "null");
+  if (Array.isArray(saved)) tafsirDlIds = saved.map(Number);
+} catch (e) {}
+function tafsirDlMetas() {
+  if (!tafsirDlIds) tafsirDlIds = [selectedTafsirId()];
+  tafsirDlIds = tafsirDlIds.filter((id) => TAFSIR_LIST.some((t) => t.id === id));
+  return TAFSIR_LIST.filter((t) => tafsirDlIds.includes(t.id));
+}
+function saveTafsirDlSelection() {
+  try { localStorage.setItem("aq-tafsir-dl-selected", JSON.stringify(tafsirDlIds || [])); } catch (e) {}
+}
 function saveTafsirOfflineState() {
   try { localStorage.setItem("aq-tafsir-offline", JSON.stringify(tafsirOfflineState)); } catch (e) {}
-}
-function tafsirDlMeta() {
-  if (!tafsirDlId || !TAFSIR_LIST.some((t) => t.id === tafsirDlId))
-    tafsirDlId = selectedTafsirId();
-  return TAFSIR_LIST.find((t) => t.id === tafsirDlId);
 }
 async function downloadTafsirSurah(id, n, quiet) {
   const key = `${id}:${n}`;
@@ -234,34 +244,64 @@ async function downloadTafsirSurah(id, n, quiet) {
     tafsirJobs.delete(key); renderOfflinePanel();
   }
 }
-async function deleteTafsirSurah(id, n) {
+/* Download every ticked tafsir for one surah (skipping ones already saved),
+   showing progress per tafsir. */
+async function downloadTafsirSurahMulti(n) {
+  if (tafsirSurahJob || tafsirAllJob) return;
+  const metas = tafsirDlMetas();
+  if (!metas.length) { alert("আগে অন্তত একটা তাফসির সিলেক্ট করো।"); return; }
+  const todo = metas.filter((m) => !(tafsirOfflineState[m.id] || {})[n]);
+  if (!todo.length) return;
+  tafsirSurahJob = { n, done: 0, total: todo.length, current: "" };
+  renderOfflinePanel();
+  let failed = 0;
+  for (const m of todo) {
+    tafsirSurahJob.current = m.bn;
+    renderOfflinePanel();
+    const okOne = await downloadTafsirSurah(m.id, n, true);
+    if (!okOne) failed++;
+    tafsirSurahJob.done++;
+    renderOfflinePanel();
+  }
+  tafsirSurahJob = null;
+  renderOfflinePanel();
+  if (failed)
+    alert(`${bnNum(failed)}টি তাফসির আসেনি। ইন্টারনেট দেখে আবার ডাউনলোড চাপলে বাকিগুলো থেকে শুরু হবে।`);
+}
+async function deleteTafsirSurahMulti(n) {
+  const metas = tafsirDlMetas().filter((m) => (tafsirOfflineState[m.id] || {})[n]);
+  if (!metas.length) return;
   const s = surahs.find((x) => x.n === n);
-  const meta = TAFSIR_LIST.find((t) => t.id === id);
-  if (!confirm(`সূরা ${s ? s.bn : n}-এর ${meta ? meta.bn : ""} তাফসির ডাউনলোড মুছে ফেলবে? পরে আবার ডাউনলোড করা যাবে।`)) return;
+  if (!confirm(`সূরা ${s ? s.bn : n}-এর সিলেক্ট করা তাফসির ডাউনলোড মুছে ফেলবে?\n${metas.map((m) => "• " + m.bn).join("\n")}\nপরে আবার ডাউনলোড করা যাবে।`)) return;
   try {
     const cache = await caches.open("akkhorik-quran-data-v1");
-    await cache.delete(tafsirChapterUrl(id, n));
+    for (const m of metas) await cache.delete(tafsirChapterUrl(m.id, n));
   } catch (e) {}
-  if (tafsirOfflineState[id]) delete tafsirOfflineState[id][n];
+  metas.forEach((m) => { if (tafsirOfflineState[m.id]) delete tafsirOfflineState[m.id][n]; });
   saveTafsirOfflineState();
   renderOfflinePanel();
 }
-async function downloadAllTafsir(id) {
-  if (tafsirAllJob) return;
-  const meta = TAFSIR_LIST.find((t) => t.id === id);
-  const doneMap = tafsirOfflineState[id] || {};
-  const todo = surahs.filter((s) => !doneMap[s.n]);
-  if (!todo.length) { alert(`${meta.bn}-এর সব সূরার তাফসিরই ডাউনলোড করা আছে।`); return; }
-  const est = todo.reduce((sum, s) => sum + s.ayahs * meta.estPerAyah, 0);
+async function downloadAllTafsir() {
+  if (tafsirAllJob || tafsirSurahJob) return;
+  const metas = tafsirDlMetas();
+  if (!metas.length) { alert("আগে অন্তত একটা তাফসির সিলেক্ট করো।"); return; }
+  const todo = [];
+  metas.forEach((m) => surahs.forEach((s) => {
+    if (!(tafsirOfflineState[m.id] || {})[s.n]) todo.push({ meta: m, s });
+  }));
+  if (!todo.length) { alert("সিলেক্ট করা সব তাফসিরের সব সূরাই ডাউনলোড করা আছে।"); return; }
+  const est = todo.reduce((sum, x) => sum + x.s.ayahs * x.meta.estPerAyah, 0);
   const ok = confirm(
-    `${meta.bn}: বাকি ${bnNum(todo.length)} সূরার তাফসির ডাউনলোড করলে আনুমানিক ${formatBytesBn(est)} জায়গা লাগবে। ` +
-    `Wi-Fi দিয়ে করা ভালো। মাঝখানে বাতিল করা যাবে, ডাউনলোড হওয়া সূরাগুলো থেকে যাবে। শুরু করবে?`);
+    `সিলেক্ট করা তাফসির (${metas.map((m) => m.bn).join(", ")}): বাকি ${bnNum(todo.length)}টি ডাউনলোডে আনুমানিক ${formatBytesBn(est)} জায়গা লাগবে। ` +
+    `Wi-Fi দিয়ে করা ভালো। মাঝখানে বাতিল করা যাবে, ডাউনলোড হওয়াগুলো থেকে যাবে। শুরু করবে?`);
   if (!ok) return;
-  tafsirAllJob = { cancelled: false, id, done: 0, total: todo.length, failed: 0 };
+  tafsirAllJob = { cancelled: false, done: 0, total: todo.length, failed: 0, current: "" };
   renderOfflinePanel();
-  for (const s of todo) {
+  for (const x of todo) {
     if (tafsirAllJob.cancelled) break;
-    const okOne = await downloadTafsirSurah(id, s.n, true);
+    tafsirAllJob.current = `${x.meta.bn} · সূরা ${x.s.bn}`;
+    renderOfflinePanel();
+    const okOne = await downloadTafsirSurah(x.meta.id, x.s.n, true);
     if (!okOne) tafsirAllJob.failed++;
     tafsirAllJob.done++;
     renderOfflinePanel();
@@ -270,30 +310,56 @@ async function downloadAllTafsir(id) {
   tafsirAllJob = null;
   renderOfflinePanel();
   if (failed && !cancelled)
-    alert(`${bnNum(failed)}টি সূরার তাফসির আসেনি। ইন্টারনেট দেখে আবার ডাউনলোড চাপলে বাকিগুলো থেকে শুরু হবে।`);
+    alert(`${bnNum(failed)}টি তাফসির আসেনি। ইন্টারনেট দেখে আবার ডাউনলোড চাপলে বাকিগুলো থেকে শুরু হবে।`);
 }
 function tafsirDownloadSectionHtml() {
-  const meta = tafsirDlMeta();
-  const doneMap = tafsirOfflineState[meta.id] || {};
-  const doneCount = Object.keys(doneMap).length;
-  const usedBytes = Object.values(doneMap).reduce((sum, v) => sum + (v.bytes || 0), 0);
-  const options = TAFSIR_LIST.map((t) =>
-    `<option value="${t.id}"${t.id === meta.id ? " selected" : ""}>${esc(t.bn)} (বাংলা)</option>`).join("");
+  const metas = tafsirDlMetas();
+  const allChecked = metas.length === TAFSIR_LIST.length;
+  const checkRows = `
+    <label class="tafsir-check all">
+      <input type="checkbox" id="tafsirCheckAll" ${allChecked ? "checked" : ""}>
+      <span>সব তাফসির</span><small>${bnNum(TAFSIR_LIST.length)}টি তাফসিরই নামবে</small>
+    </label>` + TAFSIR_LIST.map((t) => {
+    const doneCount = Object.keys(tafsirOfflineState[t.id] || {}).length;
+    return `<label class="tafsir-check">
+      <input type="checkbox" data-tafsir-check="${t.id}" ${tafsirDlIds.includes(t.id) ? "checked" : ""}>
+      <span>${esc(t.bn)} (বাংলা)</span><small>ডাউনলোড করা ${bnNum(doneCount)} / ${bnNum(114)} সূরা</small>
+    </label>`;
+  }).join("");
   const allPct = tafsirAllJob && tafsirAllJob.total
     ? Math.round((tafsirAllJob.done / tafsirAllJob.total) * 100) : 0;
+  const summaries = metas.map((m) => {
+    const doneMap = tafsirOfflineState[m.id] || {};
+    const used = Object.values(doneMap).reduce((sum, v) => sum + (v.bytes || 0), 0);
+    return `<p class="offline-summary">${esc(m.bn)}: ডাউনলোড করা <strong>${bnNum(Object.keys(doneMap).length)} / ${bnNum(114)} সূরা</strong>${used ? ` · <strong>${formatBytesBn(used)}</strong>` : ""}</p>`;
+  }).join("");
   const rows = surahs.map((s) => {
-    const st = doneMap[s.n];
-    const busy = tafsirJobs.has(`${meta.id}:${s.n}`);
+    const doneMetas = metas.filter((m) => (tafsirOfflineState[m.id] || {})[s.n]);
+    const missing = metas.filter((m) => !(tafsirOfflineState[m.id] || {})[s.n]);
+    const usedBytes = doneMetas.reduce((sum, m) => sum + (tafsirOfflineState[m.id][s.n].bytes || 0), 0);
+    const busyHere = (tafsirSurahJob && tafsirSurahJob.n === s.n) ||
+      metas.some((m) => tafsirJobs.has(`${m.id}:${s.n}`));
     let action, stateHtml;
-    if (busy) {
-      stateHtml = `<span class="offline-state downloading">তাফসির ডাউনলোড হচ্ছে…</span>`;
+    if (!metas.length) {
+      stateHtml = `<span class="offline-state">আগে উপরে তাফসির সিলেক্ট করো</span>`;
+      action = `<button class="act-btn offline-btn" type="button" disabled>⬇ তাফসির</button>`;
+    } else if (busyHere) {
+      const cur = tafsirSurahJob && tafsirSurahJob.n === s.n
+        ? `${esc(tafsirSurahJob.current)} (${bnNum(tafsirSurahJob.done + 1)}/${bnNum(tafsirSurahJob.total)})`
+        : metas.filter((m) => tafsirJobs.has(`${m.id}:${s.n}`)).map((m) => esc(m.bn)).join(", ");
+      stateHtml = `<span class="offline-state downloading">তাফসির ডাউনলোড হচ্ছে… ${cur}</span>`;
       action = `<button class="act-btn offline-btn" type="button" disabled>অপেক্ষা করো</button>`;
-    } else if (st) {
-      stateHtml = `<span class="offline-state done">✓ তাফসির ডাউনলোড করা · ${formatBytesBn(st.bytes)}</span>`;
-      action = `<button class="act-btn offline-btn" data-tafsir-delete="${s.n}" type="button">মুছে ফেলো</button>`;
+    } else if (!missing.length) {
+      stateHtml = `<span class="offline-state done">✓ সিলেক্ট করা ${bnNum(metas.length)}টি তাফসিরই ডাউনলোড করা · ${formatBytesBn(usedBytes)}</span>`;
+      action = `<button class="act-btn offline-btn" data-tafsir-delete="${s.n}" type="button" ${tafsirAllJob ? "disabled" : ""}>মুছে ফেলো</button>`;
+    } else if (doneMetas.length) {
+      const est = missing.reduce((sum, m) => sum + s.ayahs * m.estPerAyah, 0);
+      stateHtml = `<span class="offline-state">✓ ${bnNum(doneMetas.length)}/${bnNum(metas.length)} তাফসির ডাউনলোড করা · বাকি: ${missing.map((m) => esc(m.bn)).join(", ")} · আনুমানিক ${formatBytesBn(est)}</span>`;
+      action = `<button class="act-btn offline-btn primary" data-tafsir-dl="${s.n}" type="button" ${tafsirAllJob || tafsirSurahJob ? "disabled" : ""}>⬇ বাকি তাফসির</button>`;
     } else {
-      stateHtml = `<span class="offline-state">আনুমানিক ${formatBytesBn(s.ayahs * meta.estPerAyah)}</span>`;
-      action = `<button class="act-btn offline-btn primary" data-tafsir-dl="${s.n}" type="button" ${tafsirAllJob ? "disabled" : ""}>⬇ তাফসির</button>`;
+      const est = metas.reduce((sum, m) => sum + s.ayahs * m.estPerAyah, 0);
+      stateHtml = `<span class="offline-state">আনুমানিক ${formatBytesBn(est)}${metas.length > 1 ? ` · ${bnNum(metas.length)}টি তাফসির` : ""}</span>`;
+      action = `<button class="act-btn offline-btn primary" data-tafsir-dl="${s.n}" type="button" ${tafsirAllJob || tafsirSurahJob ? "disabled" : ""}>⬇ তাফসির</button>`;
     }
     return `<li class="offline-row">
       <span class="surah-num" data-n="${bnNum(s.n)}">${bnNum(s.n)}</span>
@@ -304,34 +370,44 @@ function tafsirDownloadSectionHtml() {
   }).join("");
   return `
     <h3 class="offline-head">তাফসির ডাউনলোড</h3>
-    <p class="offline-intro">যেই সূরার তাফসির ডাউনলোড করে রাখবে, নেট না থাকলেও ওই সূরার তাফসির পড়া যাবে। কোন তাফসির নামাবে বেছে নাও:</p>
-    <select id="tafsirDlSelect" class="tafsir-select">${options}</select>
+    <p class="offline-intro">যেই সূরার তাফসির ডাউনলোড করে রাখবে, নেট না থাকলেও ওই সূরার তাফসির পড়া যাবে। কোন কোন তাফসির নামাবে টিক দিয়ে বেছে নাও — “সব তাফসির” টিক দিলে সূরায় ক্লিক করলেই সব তাফসির নামবে:</p>
+    <div class="tafsir-checks">${checkRows}</div>
     <div class="offline-top">
       ${tafsirAllJob
         ? `<button class="act-btn offline-all" id="tafsirCancelAllBtn" type="button">✕ তাফসির ডাউনলোড বাতিল করো</button>
-           <p class="offline-summary">ডাউনলোড হচ্ছে… ${bnNum(tafsirAllJob.done)} / ${bnNum(tafsirAllJob.total)} সূরা (${bnNum(allPct)}%)</p>
+           <p class="offline-summary">ডাউনলোড হচ্ছে… ${bnNum(tafsirAllJob.done)} / ${bnNum(tafsirAllJob.total)} (${bnNum(allPct)}%)${tafsirAllJob.current ? ` · ${esc(tafsirAllJob.current)}` : ""}</p>
            <span class="offline-bar"><span style="width:${allPct}%"></span></span>`
-        : `<button class="act-btn offline-all primary" id="tafsirAllBtn" type="button">⬇ সব সূরার তাফসির ডাউনলোড করো</button>`}
-      <p class="offline-summary">${esc(meta.bn)}: ডাউনলোড করা <strong>${bnNum(doneCount)} / ${bnNum(114)} সূরা</strong>${usedBytes ? ` · জায়গা নিয়েছে <strong>${formatBytesBn(usedBytes)}</strong>` : ""}</p>
+        : `<button class="act-btn offline-all primary" id="tafsirAllBtn" type="button" ${metas.length ? "" : "disabled"}>⬇ সব সূরার সিলেক্ট করা তাফসির ডাউনলোড করো</button>`}
+      ${summaries}
     </div>
     <ul class="offline-list">${rows}</ul>`;
 }
 function bindTafsirDownloadSection(box) {
-  const sel = box.querySelector("#tafsirDlSelect");
-  if (sel) sel.addEventListener("change", (e) => {
-    tafsirDlId = Number(e.target.value);
+  const allBox = box.querySelector("#tafsirCheckAll");
+  if (allBox) allBox.addEventListener("change", (e) => {
+    tafsirDlIds = e.target.checked ? TAFSIR_LIST.map((t) => t.id) : [];
+    saveTafsirDlSelection();
     renderOfflinePanel();
   });
+  box.querySelectorAll("[data-tafsir-check]").forEach((c) =>
+    c.addEventListener("change", () => {
+      const id = Number(c.dataset.tafsirCheck);
+      tafsirDlIds = c.checked
+        ? [...new Set([...(tafsirDlIds || []), id])]
+        : (tafsirDlIds || []).filter((x) => x !== id);
+      saveTafsirDlSelection();
+      renderOfflinePanel();
+    }));
   const allBtn = box.querySelector("#tafsirAllBtn");
-  if (allBtn) allBtn.addEventListener("click", () => downloadAllTafsir(tafsirDlMeta().id));
+  if (allBtn) allBtn.addEventListener("click", () => downloadAllTafsir());
   const cancelAll = box.querySelector("#tafsirCancelAllBtn");
   if (cancelAll) cancelAll.addEventListener("click", () => {
     if (tafsirAllJob) tafsirAllJob.cancelled = true;
   });
   box.querySelectorAll("[data-tafsir-dl]").forEach((b) =>
-    b.addEventListener("click", () => downloadTafsirSurah(tafsirDlMeta().id, Number(b.dataset.tafsirDl))));
+    b.addEventListener("click", () => downloadTafsirSurahMulti(Number(b.dataset.tafsirDl))));
   box.querySelectorAll("[data-tafsir-delete]").forEach((b) =>
-    b.addEventListener("click", () => deleteTafsirSurah(tafsirDlMeta().id, Number(b.dataset.tafsirDelete))));
+    b.addEventListener("click", () => deleteTafsirSurahMulti(Number(b.dataset.tafsirDelete))));
 }
 
 function renderOfflinePanel() {

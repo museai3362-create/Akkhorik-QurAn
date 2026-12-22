@@ -1797,3 +1797,11 @@ html.no-arabic [lang="ar"]{display:none !important}
 .tafsir-select{display:block;width:100%;min-height:44px;padding:8px 12px;margin:10px 0 2px;border:2px solid var(--gold-soft);border-radius:12px;background:#ffffff !important;background-color:#ffffff !important;color:#052018 !important;-webkit-text-fill-color:#052018;opacity:1;font-family:inherit;font-size:15.5px;font-weight:800;color-scheme:light}
 .tafsir-select option{background:#ffffff;color:#052018;font-weight:700}
 .offline-head{margin:26px 2px 10px;font-size:19px;color:var(--emerald-800)}
+
+/* v3.42.5: tafsir download multi-select checkboxes */
+.tafsir-checks{display:flex;flex-direction:column;gap:7px;margin:0 0 12px}
+.tafsir-check{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:linear-gradient(180deg,var(--card),var(--card2));cursor:pointer}
+.tafsir-check.all{border-color:var(--gold);background:linear-gradient(180deg,#fff8dc,#fdf0c4)}
+.tafsir-check input{width:22px;height:22px;flex:none;accent-color:var(--emerald-700)}
+.tafsir-check span{flex:1;font-weight:800;color:var(--emerald-800);font-size:15px;line-height:1.4}
+.tafsir-check small{color:var(--muted);font-size:12px;text-align:right}
