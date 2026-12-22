@@ -1,19 +1,27 @@
-// আক্ষরিক কোরআন service worker — v3.32.1
+// আক্ষরিক কোরআন service worker — v3.33.0
 // Network-first for the app shell so a new deploy reaches the phone on reopen;
 // cache is only an offline fallback. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.32.1";
+const CACHE = "akkhorik-quran-v3.33.0";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
+const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
 const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "literal-53-54.js", "literal-49-52.js", "literal-45-48.js", "literal-43-44.js", "literal-41-42.js", "literal-39-40.js", "literal-38.js", "literal-37.js", "literal-36.js", "literal-34-35.js", "literal-31-33.js", "literal-29-30.js", "literal-27-28.js", "literal-26.js", "literal-24-25.js", "literal-22-23.js", "literal-20-21.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "difference-12.js", "difference-13.js", "difference-14.js", "difference-15.js", "difference-16.js", "difference-17.js", "difference-18.js", "difference-19.js", "difference-20.js", "difference-21.js", "difference-22.js", "difference-23.js", "difference-24.js", "difference-25.js", "difference-26.js", "difference-27.js", "difference-28.js", "audio-parts.js", "progress-update.js", "bookmarks.js", "offline.js", "surahs.json", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Per-file precache: one failed file must never block the whole worker
+  // (that left the app with no offline shell at all). The page-driven
+  // first-open save (offline.js) fills any gaps with progress shown.
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.allSettled(SHELL.map((p) => c.add(p))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO_CACHE && k !== OFFLINE_CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO_CACHE && k !== OFFLINE_CACHE && k !== DATA_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -92,7 +100,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        caches.open(DATA_CACHE).then((c) => c.put(e.request, copy));
         return res;
       }))
     );
@@ -120,6 +128,21 @@ self.addEventListener("fetch", (e) => {
     })());
     return;
   }
+  // Bundled surah/tafsir data: cache-first (saved on first open), so
+  // every surah + tafsir reads offline; network only fills a gap.
+  if (url.pathname.includes("/data/")) {
+    e.respondWith(
+      caches.match(e.request, { ignoreSearch: true }).then((hit) => hit ||
+        fetch(e.request).then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(DATA_CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+          }
+          return res;
+        }))
+    );
+    return;
+  }
   // App shell: network first so updates are never trapped in cache.
   e.respondWith(
     fetch(e.request)
@@ -128,6 +151,15 @@ self.addEventListener("fetch", (e) => {
         caches.open(CACHE).then((c) => c.put(e.request, copy));
         return res;
       })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+      .catch(async () => {
+        const hit = await caches.match(e.request, { ignoreSearch: true });
+        if (hit) return hit;
+        // Offline navigation to any path: serve the cached app shell.
+        if (e.request.mode === "navigate")
+          return (await caches.match("index.html")) ||
+                 (await caches.match("./")) ||
+                 Response.error();
+        return Response.error();
+      })
   );
 });

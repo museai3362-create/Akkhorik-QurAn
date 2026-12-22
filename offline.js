@@ -243,3 +243,204 @@ function renderOfflinePanel() {
 // Sidebar entry (button exists in index.html; app.js defines openPanel).
 document.getElementById("offlineToggleBtn")
   .addEventListener("click", () => openPanel("offline"));
+
+/* ---------- First-open full offline save (v3.33.0) ----------
+   On first open (and every open until complete) the whole app data —
+   shell, fonts, all 114 surahs (Arabic, translations, word-by-word)
+   and tafsir — is saved into Cache Storage with a progress banner.
+   Audio is excluded; it stays in the per-surah download above.
+   Already-saved files are skipped, so an interrupted save resumes. */
+const DATA_CACHE = "akkhorik-quran-data-v1";
+const OFFLINE_SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "literal-53-54.js", "literal-49-52.js", "literal-45-48.js", "literal-43-44.js", "literal-41-42.js", "literal-39-40.js", "literal-38.js", "literal-37.js", "literal-36.js", "literal-34-35.js", "literal-31-33.js", "literal-29-30.js", "literal-27-28.js", "literal-26.js", "literal-24-25.js", "literal-22-23.js", "literal-20-21.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "difference-12.js", "difference-13.js", "difference-14.js", "difference-15.js", "difference-16.js", "difference-17.js", "difference-18.js", "difference-19.js", "difference-20.js", "difference-21.js", "difference-22.js", "difference-23.js", "difference-24.js", "difference-25.js", "difference-26.js", "difference-27.js", "difference-28.js", "audio-parts.js", "progress-update.js", "bookmarks.js", "offline.js", "surahs.json", "manifest.json", "icon.svg"];
+const OFFLINE_FONTS = [
+  "https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2",
+  "https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff",
+  "https://fonts.gstatic.com/s/notosansbengali/v33/Cn-fJsCGWQxOjaGwMQ6fIiMywrNJIky6nvd8BjzVMvJx2mc4I3mYrtU3_I-n.woff2",
+];
+const GOOGLE_FONTS_CSS =
+  "https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700" +
+  "&family=Noto+Sans+Bengali:wght@500;600;700" +
+  "&family=Noto+Serif+Bengali:wght@600;700;800" +
+  "&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap";
+let offlineDataJob = null;
+
+function offlineDataBanner() {
+  let el = document.getElementById("offlineDataBanner");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "offlineDataBanner";
+    el.className = "offline-data-banner hidden";
+    el.setAttribute("role", "status");
+    el.innerHTML = `<p class="odb-text"></p>
+      <span class="offline-bar odb-bar"><span></span></span>
+      <button class="act-btn odb-retry hidden" type="button">আবার চেষ্টা করো</button>`;
+    document.body.appendChild(el);
+    el.querySelector(".odb-retry").addEventListener("click", () => ensureOfflineData(true));
+  }
+  return el;
+}
+function showOfflineDataProgress(done, total, failed) {
+  const el = offlineDataBanner();
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  el.classList.remove("hidden");
+  el.querySelector(".odb-text").textContent = failed
+    ? `অফলাইন ডাটা পুরো সেভ হয়নি (${bnNum(done)}/${bnNum(total)}) — ইন্টারনেট এলে আবার চেষ্টা হবে।`
+    : `অফলাইনের জন্য ডাটা সেভ হচ্ছে… ${bnNum(pct)}% (${bnNum(done)}/${bnNum(total)}) — অ্যাপটা একটু খোলা রাখো।`;
+  el.querySelector(".odb-bar span").style.width = pct + "%";
+  el.querySelector(".odb-retry").classList.toggle("hidden", !failed);
+  if (failed) setTimeout(() => el.classList.add("hidden"), 12000);
+}
+/* Compact one surah's API verses into the bundled-row format that
+   expandBundledSurah (app.js) reads back. */
+function compactSurahVerses(bnVerses, enVerses) {
+  const enWords = {};
+  (enVerses || []).forEach((v) => {
+    enWords[v.verse_number] = (v.words || [])
+      .filter((w) => w.char_type_name === "word")
+      .map((w) => (w.translation && w.translation.text) || "");
+  });
+  const clean = (t) => String(t || "")
+    .replace(/<sup[^>]*>.*?<\/sup>/g, "").replace(/<[^>]+>/g, "").trim();
+  return {
+    v: bnVerses.map((v) => {
+      const trans = {};
+      (v.translations || []).forEach((t) => { trans[t.resource_id] = clean(t.text); });
+      const ew = enWords[v.verse_number] || [];
+      let wi = 0;
+      const words = (v.words || [])
+        .filter((w) => w.char_type_name === "word")
+        .map((w) => [w.text_indopak || w.text_uthmani || "", w.text_uthmani || "",
+          (w.translation && w.translation.text) || "", ew[wi++] || ""]);
+      return [v.verse_number, v.text_indopak_nastaleeq || "",
+        (v.text_uthmani || "").trim(), trans[161] || "", trans[20] || "", words];
+    }),
+  };
+}
+async function saveSurahDataOffline(n, cache) {
+  const base = `https://api.quran.com/api/v4/verses/by_chapter/${n}` +
+    `?words=true&per_page=300&translations=161,20` +
+    `&fields=text_indopak_nastaleeq,text_uthmani&word_fields=text_indopak,text_uthmani`;
+  const [bnRes, enRes] = await Promise.all([
+    fetch(base + "&language=bn"), fetch(base + "&language=en"),
+  ]);
+  if (!bnRes.ok || !enRes.ok) throw new Error("API HTTP");
+  const compact = { n, ...compactSurahVerses(
+    (await bnRes.json()).verses, (await enRes.json()).verses) };
+  const blob = new Blob([JSON.stringify(compact)], { type: "application/json" });
+  await cache.put(new URL(`data/surah-${n}.json`, location.href).href,
+    new Response(blob, { headers: { "Content-Type": "application/json" } }));
+  return blob.size;
+}
+async function saveTafsirDataOffline(n, cache) {
+  const res = await fetch(
+    `https://api.quran.com/api/v4/tafsirs/164/by_chapter/${n}?per_page=300`);
+  if (!res.ok) throw new Error("API HTTP");
+  const t = {};
+  ((await res.json()).tafsirs || []).forEach((x) => {
+    t[String(Number(x.verse_key.split(":")[1]))] = x.text || "";
+  });
+  const blob = new Blob([JSON.stringify({ n, t })], { type: "application/json" });
+  await cache.put(new URL(`data/tafsir-${n}.json`, location.href).href,
+    new Response(blob, { headers: { "Content-Type": "application/json" } }));
+  return blob.size;
+}
+async function ensureOfflineData(force) {
+  if (offlineDataJob) return offlineDataJob;
+  if (!("caches" in window)) return false;
+  offlineDataJob = (async () => {
+    try {
+      if (navigator.storage && navigator.storage.persist)
+        navigator.storage.persist().catch(() => {});
+      const dataCache = await caches.open(DATA_CACHE);
+      const shellCache = await caches.open("akkhorik-quran-v3.33.0").catch(() => null);
+      // Work list of async tasks; already-saved items count as done, so
+      // an interrupted first-open save resumes where it stopped.
+      const tasks = [];
+      for (let n = 1; n <= 114; n++) {
+        tasks.push({
+          url: new URL(`data/surah-${n}.json`, location.href).href, cache: dataCache,
+          run: () => saveSurahDataOffline(n, dataCache),
+        });
+        tasks.push({
+          url: new URL(`data/tafsir-${n}.json`, location.href).href, cache: dataCache,
+          run: () => saveTafsirDataOffline(n, dataCache),
+        });
+      }
+      OFFLINE_FONTS.concat([GOOGLE_FONTS_CSS]).forEach((url) => tasks.push({
+        url, cache: dataCache,
+        run: async () => {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const blob = await res.blob();
+          if (!blob.size) throw new Error("empty");
+          await dataCache.put(url, new Response(blob, {
+            headers: { "Content-Type": blob.type || "application/octet-stream" },
+          }));
+          if (url === GOOGLE_FONTS_CSS) {
+            const css = await blob.text();
+            const fontUrls = [...new Set(
+              [...css.matchAll(/url\((https:[^)]+)\)/g)].map((m) => m[1]))];
+            for (const fu of fontUrls) {
+              if (await dataCache.match(fu)) continue;
+              const fres = await fetch(fu);
+              if (fres.ok) await dataCache.put(fu, fres);
+            }
+          }
+          return blob.size;
+        },
+      }));
+      if (shellCache)
+        OFFLINE_SHELL.forEach((p) => {
+          const url = new URL(p, location.href).href;
+          tasks.push({
+            url, cache: shellCache,
+            run: async () => {
+              const res = await fetch(url);
+              if (!res.ok) throw new Error("HTTP " + res.status);
+              await shellCache.put(url, res.clone());
+              return (await res.blob()).size;
+            },
+          });
+        });
+      let done = 0, failed = 0, bytes = 0;
+      const total = tasks.length;
+      const missing = [];
+      for (const t of tasks) {
+        if (await t.cache.match(t.url, { ignoreSearch: true })) done++;
+        else missing.push(t);
+      }
+      if (!missing.length) {
+        try { localStorage.setItem("aq-offline-data",
+          JSON.stringify({ done: total, total, at: Date.now() })); } catch (e) {}
+        return true; // already fully saved: stay silent
+      }
+      showOfflineDataProgress(done, total, false);
+      let next = 0;
+      async function worker() {
+        while (next < missing.length) {
+          const t = missing[next++];
+          try { bytes += await t.run(); done++; }
+          catch (e) { failed++; }
+          if ((done + failed) % 3 === 0 || done + failed >= total)
+            showOfflineDataProgress(done, total, false);
+        }
+      }
+      await Promise.all(Array.from({ length: 6 }, worker));
+      if (failed) { showOfflineDataProgress(done, total, true); return false; }
+      try { localStorage.setItem("aq-offline-data",
+        JSON.stringify({ done, total, bytes, at: Date.now() })); } catch (e) {}
+      const el = offlineDataBanner();
+      el.querySelector(".odb-text").textContent =
+        "✓ অফলাইন ডাটা সেভ হয়ে গেছে — এখন নেট ছাড়াই পুরো অ্যাপ চলবে (অডিও ছাড়া)।";
+      el.querySelector(".odb-bar span").style.width = "100%";
+      setTimeout(() => el.classList.add("hidden"), 6000);
+      return true;
+    } catch (e) {
+      return false;
+    } finally {
+      offlineDataJob = null;
+    }
+  })();
+  return offlineDataJob;
+}
+window.addEventListener("online", () => ensureOfflineData());

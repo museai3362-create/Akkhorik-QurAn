@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.32.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.33.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -940,74 +940,91 @@ function detectLang(q) {
   if (/[\u0980-\u09FF]/.test(q)) return "bn";
   return "en";
 }
+/* Full-Quran search index (v3.33.0): built once from the saved surah
+   data (Cache Storage offline), covering literal + standard Bengali and
+   English, pronunciation, word-by-word and Arabic for all 6236 ayahs.
+   No search API needed, so search works with no network. */
+let fullIndex = null, fullIndexPromise = null;
+function ensureFullIndex() {
+  if (fullIndex) return Promise.resolve(fullIndex);
+  if (!fullIndexPromise) {
+    fullIndexPromise = (async () => {
+      const entries = [];
+      let next = 1;
+      async function worker() {
+        while (next <= 114) {
+          const n = next++;
+          try {
+            const res = await fetch(`data/surah-${n}.json`);
+            if (!res.ok) continue;
+            const data = await res.json();
+            for (const [num, indopak, uthmani, bnGen, enGen, words] of data.v || []) {
+              const key = `${n}:${num}`;
+              const lit = (window.LITERAL || {})[key];
+              const fields = [
+                lit ? lit.literal : "", (window.LITERAL_EN || {})[key] || "",
+                lit ? lit.pron : "",
+                lit ? lit.words.map((w) => w[1]).join(" ")
+                    : (words || []).map((w) => w[2]).join(" "),
+                uthmani || indopak || "", bnGen || "", enGen || "",
+                (words || []).map((w) => w[3]).join(" "),
+              ];
+              entries.push({ key, lit: lit || null, arabic: uthmani || indopak || "",
+                fields, norm: fields.map(normalizeSearch),
+                normExact: fields.map(normalizeExact) });
+            }
+          } catch (e) { /* missing surah file: search covers the rest */ }
+        }
+      }
+      await Promise.all(Array.from({ length: 8 }, worker));
+      entries.sort((a, b) => {
+        const [as, aa] = a.key.split(":").map(Number);
+        const [bs, ba] = b.key.split(":").map(Number);
+        return as - bs || aa - ba;
+      });
+      fullIndex = entries.length ? entries : null;
+      if (!fullIndex) fullIndexPromise = null;
+      return fullIndex;
+    })();
+  }
+  return fullIndexPromise;
+}
 async function liveSearch(q) {
   const box = $("searchResults");
   const seq = ++searchSeq;
   if (q.trim().length < 2) { box.innerHTML = ""; box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
   const { terms, note } = expandQuery(q.trim());
-  const local = localSearch(q, terms);
   box.innerHTML = '<p class="center">খোঁজা হচ্ছে…</p>';
-  let apiResults = [], apiTotal = 0;
-  try {
-    const datas = await Promise.all(terms.slice(0, 8).map(async (t) => {
-      try {
-        const res = await fetch(`${API}/search?q=${encodeURIComponent(t)}&size=50&page=1&language=${detectLang(t)}`);
-        return res.ok && res.status !== 204 ? await res.json() : null;
-      } catch (e) { return null; }
-    }));
-    const seenApi = new Set();
-    for (const data of datas) {
-      if (!data || !data.search) continue;
-      apiTotal += data.search.total_results || 0;
-      for (const r of data.search.results || [])
-        if (!seenApi.has(r.verse_key)) { seenApi.add(r.verse_key); apiResults.push(r); }
-    }
-    if (terms.length > 1) apiTotal = Math.max(apiResults.length, apiTotal - (terms.length - 1) * 0);
-  } catch (e) { /* local results still shown */ }
+  if (!fullIndex && typeof ensureOfflineData === "function")
+    await ensureOfflineData(); // first open: save all data, then search it
+  await ensureFullIndex();
   if (seq !== searchSeq) return;
-  const seen = new Set(local.map((e) => e.key));
-  const apiOnly = apiResults.filter((r) => !seen.has(r.verse_key));
-  if (!local.length && !apiOnly.length) {
+  const local = localSearch(q, terms);
+  if (!local.length) {
     box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") +
       '<p class="center">কোনো আয়াত পাওয়া যায়নি। অন্য শব্দ দিয়ে খোঁজো।</p>';
     return;
   }
   const shownLocal = local.slice(0, 60);
-  const shownApi = apiOnly.slice(0, Math.max(0, 60 - shownLocal.length));
-  const totalNote = local.length
-    ? `আক্ষরিক অনুবাদে ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে` +
-      (apiTotal ? `, সাধারণ অনুবাদ/আরবিতে আরও ${bnNum(apiTotal)}টি` : "") +
-      ` — প্রথম ${bnNum(shownLocal.length + shownApi.length)}টি:`
-    : `মোট ${bnNum(apiTotal)}টি আয়াত পাওয়া গেছে, প্রথম ${bnNum(shownApi.length)}টি:`;
+  const totalNote = `মোট ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে` +
+    (local.length > shownLocal.length ? ` — প্রথম ${bnNum(shownLocal.length)}টি:` : ":");
   const localHtml = shownLocal.map((e) => {
     const [sn, an] = e.key.split(":").map(Number);
     const sur = surahs.find((x) => x.n === sn);
     const fieldIdx = e.norm.findIndex((f) => terms.some((t) => f.includes(normalizeSearch(t))));
-    const snippet = fieldIdx === 4 ? e.lit.literal : e.fields[fieldIdx];
-    const arabic = e.lit.words.map((w) => w[0]).join(" ");
+    const snippet = fieldIdx === 4 ? (e.lit ? e.lit.literal : e.fields[5]) : e.fields[fieldIdx];
+    const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
     return `<button class="search-hit" data-hit="${sn}:${an}">
       <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
       <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, terms)}</span>
       <span class="hit-snippet">${highlightText(snippetAround(snippet, terms, 240), terms)}</span>
     </button>`;
   }).join("");
-  const apiHtml = shownApi.map((r) => {
-    const [sn, an] = r.verse_key.split(":").map(Number);
-    const sur = surahs.find((x) => x.n === sn);
-    const tr = (r.translations || [])[0];
-    const snippet = tr ? stripTags(tr.text) : "";
-    const lit = (window.LITERAL || {})[r.verse_key];
-    return `<button class="search-hit" data-hit="${sn}:${an}">
-      <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(r.text || "", terms)}</span>
-      ${snippet ? `<span class="hit-snippet">${highlightText(snippetAround(snippet, terms, 240), terms)}</span>` : ""}
-      ${lit ? `<span class="hit-snippet">${highlightText(snippetAround(lit.literal, terms, 240), terms)}</span>` : ""}
-    </button>`;
-  }).join("");
-  const spellNote = !note && local.length && !local.some((e) => e.exact)
+  const spellNote = !note && !local.some((e) => e.exact)
     ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
-  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote + `<p class="search-count">${totalNote}</p>` + localHtml + apiHtml;
+  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
+    `<p class="search-count">${totalNote}</p>` + localHtml;
   box.querySelectorAll("[data-hit]").forEach((b) =>
     b.addEventListener("click", () => {
       const [sn, an] = b.dataset.hit.split(":").map(Number);
@@ -1016,15 +1033,41 @@ async function liveSearch(q) {
 }
 
 /* ---------- Reader ---------- */
+/* Saved surah data (v3.33.0): on first open every surah is fetched once
+   and saved to Cache Storage as data/surah-N.json, so every surah reads
+   fully offline afterwards. Compact rows expand back to verse shape. */
+function expandBundledSurah(data) {
+  if (Array.isArray(data)) return data; // older offline-download format
+  return (data.v || []).map(([num, indopak, uthmani, bn, en, words]) => ({
+    verse_number: num,
+    text_indopak_nastaleeq: indopak,
+    text_uthmani: uthmani,
+    translations: [
+      { resource_id: 161, text: bn },
+      { resource_id: 20, text: en },
+    ],
+    words: (words || []).map(([wi, wu, wbn]) => ({
+      char_type_name: "word", text_indopak: wi, text_uthmani: wu,
+      translation: { text: wbn },
+    })),
+    enWords: (words || []).map((w) => w[3] || ""),
+  }));
+}
 async function fetchSurah(n) {
   const cacheKey = "aq-surah2-" + n;
-  // Downloaded for offline: serve from Cache Storage, no network needed.
+  // 1) Bundled data: service worker serves it cache-first (offline-safe).
+  try {
+    const res = await fetch(`data/surah-${n}.json`);
+    if (res.ok) return expandBundledSurah(await res.json());
+  } catch (e) { /* fall through */ }
+  // 2) Surah downloaded earlier via the offline-download panel.
   try {
     if ("caches" in window) {
       const hit = await caches.match(offlineDataUrl(n));
-      if (hit) return await hit.json();
+      if (hit) return expandBundledSurah(await hit.json());
     }
   } catch (e) {}
+  // 3) Quran.com API (online fallback), then localStorage copy.
   try {
     const base = `${API}/verses/by_chapter/${n}?words=true&per_page=300&translations=161,20` +
       `&fields=text_indopak_nastaleeq,text_uthmani&word_fields=text_indopak,text_uthmani`;
@@ -1347,10 +1390,24 @@ async function openShanPopup(ayahN) {
     <div class="modal-actions"><button id="shanCloseBtn" class="primary-btn">বন্ধ করো</button></div>`, { kind: "shan", ayah: ayahN });
   $("shanCloseBtn").onclick = closeModal;
   try {
-    const res = await fetch(`${API}/tafsirs/164/by_ayah/${key}`);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    const text = data.tafsir && data.tafsir.text;
+    // Saved tafsir (v3.33.0): data/tafsir-N.json, saved offline on first
+    // open. Keys are group-start ayahs; an ayah uses its group's text.
+    let text = null;
+    try {
+      const tres = await fetch(`data/tafsir-${d.surah.n}.json`);
+      if (tres.ok) {
+        const tdata = await tres.json();
+        const starts = Object.keys(tdata.t || {}).map(Number)
+          .filter((a) => a <= ayahN).sort((a, b) => b - a);
+        if (starts.length) text = tdata.t[String(starts[0])];
+      }
+    } catch (e) { /* API fallback below */ }
+    if (text == null) {
+      const res = await fetch(`${API}/tafsirs/164/by_ayah/${key}`);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      text = data.tafsir && data.tafsir.text;
+    }
     $("tafsirBox").innerHTML = text
       ? sanitizeTafsir(text) + '<p class="credit">উৎস: তাফসীর ইবনে কাসীর (বাংলা), Tawheed Publication — Quran.com</p>'
       : "এই আয়াতের তাফসীর পাওয়া যায়নি।";
@@ -1736,7 +1793,8 @@ function buildLocalIndex() {
     const lit = window.LITERAL[key];
     const fields = [lit.literal, (window.LITERAL_EN || {})[key] || "", lit.pron,
       lit.words.map((w) => w[1]).join(" "), lit.words.map((w) => w[0]).join(" ")];
-    return { key, lit, fields, norm: fields.map(normalizeSearch),
+    return { key, lit, arabic: lit.words.map((w) => w[0]).join(" "),
+      fields, norm: fields.map(normalizeSearch),
       normExact: fields.map(normalizeExact) };
   });
   return localIndex;
@@ -1753,7 +1811,7 @@ function localSearch(q, terms) {
   const nqs = (terms || [q]).map(normalizeSearch).filter((t) => t.length >= 2);
   if (!nqs.length) return [];
   const eqs = exactTerms(q, terms);
-  return buildLocalIndex()
+  return (fullIndex || buildLocalIndex())
     .filter((e) => e.norm.some((f) => nqs.some((nq) => f.includes(nq))))
     .map((e) => ({ ...e, exact: e.normExact.some((f) => eqs.some((t) => f.includes(t))) }))
     .sort((a, b) => (b.exact - a.exact) ||
@@ -2490,6 +2548,8 @@ async function init() {
   }
   renderList();
   initSurahTouch();
+  if (typeof ensureOfflineData === "function")
+    setTimeout(() => ensureOfflineData(), 600);
   renderContinue();
   renderProgress();
   renderDiffHome();

@@ -1336,3 +1336,19 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
   .surah-card.surah-active::after,.surah-card.surah-active::before,
   .surah-card.surah-active .surah-chevron,.surah-card.surah-active .surah-num{animation:none}
 }
+
+/* ---------- v3.33.0: first-open offline data save banner ---------- */
+.offline-data-banner{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(14px + env(safe-area-inset-bottom));z-index:64;
+  width:min(560px,calc(100% - 24px));padding:13px 16px 15px;border-radius:20px;
+  color:#fdf6e0;border:1.5px solid var(--gold);
+  background:linear-gradient(155deg,#06231a,#0a3a2a 60%,#0d4a35);
+  box-shadow:var(--shadow-lg);animation:sheetUp .3s ease;
+}
+body.player-active .offline-data-banner{bottom:calc(var(--player-space) + 20px + env(safe-area-inset-bottom))}
+.odb-text{margin:0 0 9px;font-size:15px;font-weight:700;line-height:1.7}
+.odb-bar{display:block;height:8px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.18)}
+.odb-bar>span{display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,var(--gold),#f0d48a);transition:width .3s ease}
+.odb-retry{margin-top:10px}
