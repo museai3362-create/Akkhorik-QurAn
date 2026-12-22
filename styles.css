@@ -2008,3 +2008,31 @@ body.is-scrolling .surah-card.surah-active::after,body.is-scrolling .search-hit.
   .ayah.reading-active::after,.ayah.ayah-touched::after,
   .surah-card.surah-active::after,.search-hit.hit-active::after{animation:none}
 }
+
+/* ---------- v3.42.10: dark-mode text audit + full-ayah search ----------
+   Bug: touched search card surah name invisible in dark — active-state
+   rule used --emerald-900 which is #050505 in dark. Every text state
+   (touched/current/hover/active) now high-contrast in dark. */
+html.dark .search-hit .ayah-ref,html.dark .diff-hit .ayah-ref,
+html.dark .bm-hit .ayah-ref{color:#9fd8b4}
+html.dark .search-hit.hit-active .ayah-ref,
+html.dark .surah-card.surah-active .surah-name{color:#ffe98a}
+html.dark .surah-card.surah-active .surah-chevron{color:#ffe98a}
+html.dark .search-hit,html.dark .surah-card,html.dark .ayah,
+html.dark .bookmark-card,html.dark .bm-item,html.dark .diff-hit{color:var(--ink)}
+html.dark .search-hit:hover,html.dark .surah-card:hover,
+html.dark .search-hit:focus-visible,html.dark .surah-card:focus-visible{background:#141414}
+html.dark .search-hit .hit-snippet,html.dark .bm-date,html.dark .bm-ref,
+html.dark .search-count,html.dark .center{color:var(--muted)}
+html.dark .bm-folder-tag{background:#241c05;color:#ffe98a;border-color:var(--amber-line)}
+html.dark .ayah.reading-active .ayah-ref,html.dark .ayah.ayah-touched .ayah-ref{
+  background:linear-gradient(135deg,#14684a,#0a2e1f);color:#ffe98a}
+html.dark .ayah .literal,html.dark .ayah .general,html.dark .pron,
+html.dark .en-text,html.dark .word .w-bn,html.dark .word .w-en{color:#f5f0dc}
+html.dark .pron{color:#9fd8b4}
+html.dark .en-text,html.dark .word .w-en{color:#d8d2bd}
+html.dark .sheet-body,html.dark .modal-box,html.dark .sidebar,
+html.dark .sidebar .opt-main,html.dark .sidebar .opt-sub{color:var(--ink)}
+html.dark .sidebar .opt-main{color:#ffe98a}
+html.dark .sidebar .opt-sub{color:var(--muted)}
+html.dark .hit-mark{background:#8a6414;color:#fff}
