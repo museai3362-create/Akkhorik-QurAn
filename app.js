@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.39.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.40.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -547,6 +547,7 @@ function reopenModalFromState(st) {
   try {
     if (st.modalKind === "copy") openCopyPopup(st.modalAyah);
     else if (st.modalKind === "shan") openShanPopup(st.modalAyah);
+    else if (st.modalKind === "tafsir") openTafsirPopup(st.modalAyah);
     else if (st.modalKind === "diff") openDiffPopup(st.modalAyah);
     else if (st.modalKind === "share") openSharePopup(st.modalAyah);
   } finally { reopeningModal = false; }
@@ -1472,6 +1473,7 @@ function ayahHtml(surah, verse) {
         <button class="act-btn" data-copy="${ayahN}">কপি</button>
         <button class="act-btn share-btn" data-share="${ayahN}">শেয়ার</button>
         <button class="act-btn" data-shan="${ayahN}">শানে নুযূল</button>
+        <button class="act-btn tafsir-btn" data-tafsir="${ayahN}">তাফসির</button>
         ${bookmarkBtnHtml(surahN, ayahN)}
         <button class="mark-btn${marked ? " on" : ""}" data-mark="${ayahN}">${marked ? "✓ এখানে থেমেছো" : "এখানে থামলাম"}</button>
       </span>
@@ -1542,6 +1544,8 @@ async function openSurah(n, jumpAyah, opts = {}) {
       b.addEventListener("click", () => openSharePopup(Number(b.dataset.share))));
     document.querySelectorAll("[data-shan]").forEach((b) =>
       b.addEventListener("click", () => openShanPopup(Number(b.dataset.shan))));
+    document.querySelectorAll("[data-tafsir]").forEach((b) =>
+      b.addEventListener("click", () => openTafsirPopup(Number(b.dataset.tafsir))));
     document.querySelectorAll("[data-diff]").forEach((b) =>
       b.addEventListener("click", () => openDiffPopup(Number(b.dataset.diff))));
     document.querySelectorAll("[data-bookmark]").forEach((b) =>
@@ -1717,6 +1721,72 @@ async function openShanPopup(ayahN) {
   }
 }
 
+
+
+/* ---------- তাফসির popup (v3.40.0) ----------
+   Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
+   that ayah's Tafsir Ibn Kathir (Bengali, Quran.com id 164). All
+   tafsir is never preloaded. A viewed ayah is saved in Cache Storage,
+   so it reads offline afterwards; an already-saved chapter file from
+   older versions is also honoured. No net + not saved = clear message. */
+async function openTafsirPopup(ayahN) {
+  const d = currentData[ayahN];
+  if (!d) return;
+  const key = `${d.surah.n}:${ayahN}`;
+  openModal(`
+    <h3>তাফসির — ইবনে কাসীর (বাংলা)</h3>
+    <p class="modal-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</p>
+    <div id="tafsirOnlyBox" class="tafsir-box" data-key="${key}">লোড হচ্ছে…</div>
+    <div class="modal-actions"><button id="tafsirCloseBtn" class="primary-btn">বন্ধ করো</button></div>`,
+    { kind: "tafsir", ayah: ayahN });
+  $("tafsirCloseBtn").onclick = closeModal;
+  const box = () => {
+    const el = $("tafsirOnlyBox");
+    return el && el.dataset.key === key ? el : null; // ignore stale replies
+  };
+  const cacheUrl = new URL(`data/tafsir-ayah-${d.surah.n}-${ayahN}.json`, location.href).href;
+  let text = null;
+  try {
+    if ("caches" in window) {
+      const cache = await caches.open("akkhorik-quran-data-v1");
+      const hit = await cache.match(cacheUrl);
+      if (hit) text = (await hit.json()).text || null;
+      if (text == null) {
+        // Chapter tafsir saved by older versions (pre-v3.40.0 preload).
+        const ch = await cache.match(
+          new URL(`data/tafsir-${d.surah.n}.json`, location.href).href);
+        if (ch) {
+          const tdata = await ch.json();
+          const starts = Object.keys(tdata.t || {}).map(Number)
+            .filter((a) => a <= ayahN).sort((a, b) => b - a);
+          if (starts.length) text = tdata.t[String(starts[0])];
+        }
+      }
+    }
+    if (text == null) {
+      const res = await fetch(`${API}/tafsirs/164/by_ayah/${key}`);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      text = data.tafsir && data.tafsir.text;
+      if (text && "caches" in window) {
+        try {
+          const cache = await caches.open("akkhorik-quran-data-v1");
+          await cache.put(cacheUrl, new Response(
+            JSON.stringify({ key, text }),
+            { headers: { "Content-Type": "application/json" } }));
+        } catch (e) { /* saving is best-effort */ }
+      }
+    }
+    const el = box();
+    if (el) el.innerHTML = text
+      ? sanitizeTafsir(text) + '<p class="credit">উৎস: তাফসীর ইবনে কাসীর (বাংলা), Tawheed Publication — Quran.com</p>'
+      : "এই আয়াতের তাফসির পাওয়া যায়নি।";
+  } catch (e) {
+    const el = box();
+    if (el) el.textContent =
+      "তাফসির লোড করা যায়নি — এই আয়াতের তাফসির এখনো ফোনে সেভ হয়নি, তাই ইন্টারনেট লাগবে। নেট এলে আবার চেষ্টা করো; একবার দেখলে পরে অফলাইনেও পড়া যাবে।";
+  }
+}
 
 /* ---------- In-surah live search (only the open surah) ---------- */
 /* Synonym search: common Bengali Islamic terms have several spellings /

@@ -635,6 +635,7 @@ footer{text-align:center;color:var(--muted);padding:20px 14px 26px;font-size:13.
 .shan-text{font-size:16.5px;line-height:1.95}
 .tafsir-box{font-size:15.5px;line-height:1.95}
 .tafsir-box p{margin:0 0 10px}
+.tafsir-btn{border-color:var(--gold-soft);background:linear-gradient(180deg,#fff8e1,#fdf0c8);color:var(--emerald-800);font-weight:700}
 
 /* compare popup */
 .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}

@@ -247,7 +247,9 @@ document.getElementById("offlineToggleBtn")
 /* ---------- First-open full offline save (v3.33.0) ----------
    On first open (and every open until complete) the whole app data —
    shell, fonts, all 114 surahs (Arabic, translations, word-by-word)
-   and tafsir — is saved into Cache Storage with a progress banner.
+   — is saved into Cache Storage with a progress banner. Tafsir is
+   net-dependent by the user's choice (v3.40.0): fetched per ayah on
+   tap, never preloaded.
    Audio is excluded; it stays in the per-surah download above.
    Already-saved files are skipped, so an interrupted save resumes. */
 const DATA_CACHE = "akkhorik-quran-data-v1";
@@ -361,10 +363,6 @@ async function ensureOfflineData(force) {
         tasks.push({
           url: new URL(`data/surah-${n}.json`, location.href).href, cache: dataCache,
           run: () => saveSurahDataOffline(n, dataCache),
-        });
-        tasks.push({
-          url: new URL(`data/tafsir-${n}.json`, location.href).href, cache: dataCache,
-          run: () => saveTafsirDataOffline(n, dataCache),
         });
       }
       OFFLINE_FONTS.concat([GOOGLE_FONTS_CSS]).forEach((url) => tasks.push({
