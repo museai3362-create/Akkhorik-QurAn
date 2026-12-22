@@ -1485,3 +1485,80 @@ body.player-active .back-top{bottom:calc(var(--player-space,150px) + 18px + env(
 
 /* v3.37.3: install option is sidebar-only — never on home, any state */
 #homeView .install-card,#homeView .home-install,#homeView #homeInstallBtn,#homeView #installCard{display:none!important}
+
+/* ---------- v3.38.2: smooth scrolling (lightweight glow) ----------
+   Lag cause: huge ayah cards animated box-shadow blur +
+   background-position (full-card repaint every frame), sticky
+   backdrop blur, fixed body background. Now: static gold wash +
+   static ring (painted once); animation is ONLY opacity/transform
+   on small layers (inner ring, sparkles, pill, chevron/diamond).
+   While actively scrolling, even those pause; static glow stays. */
+body{background-attachment:scroll}
+.fontbar{background:rgba(255,253,246,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
+.iconbtn{backdrop-filter:none;-webkit-backdrop-filter:none}
+.ayah{transition:border-color .2s ease}
+.surah-card,.search-hit{transition:border-color .2s ease}
+.ayah.playing{animation:none}
+.surah-card.surah-active,.search-hit.hit-active{
+  background:linear-gradient(120deg,#fff9e6,#f6e7bc 55%,#fff3cf);
+  background-size:auto;will-change:auto;animation:none;
+  box-shadow:0 0 0 2.5px rgba(201,151,47,.85),0 6px 18px rgba(185,138,47,.30);
+}
+.surah-card.surah-active::after,.search-hit.hit-active::after{
+  opacity:1;animation:none;
+  background:radial-gradient(240px 130px at var(--tx,50%) var(--ty,50%),rgba(255,224,150,.55),rgba(255,224,150,0) 70%);
+}
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  animation:glowTwinkle 1.8s ease-in-out infinite;will-change:opacity,transform;
+}
+.surah-card.surah-active .surah-num{animation:glowDiamond 2.6s ease-in-out infinite;will-change:transform}
+@keyframes glowTwinkle{
+  0%,100%{opacity:.3;transform:translateY(2px) scale(.85) rotate(-4deg)}
+  50%{opacity:1;transform:translateY(-2px) scale(1.15) rotate(4deg)}
+}
+@keyframes glowDiamond{
+  0%,100%{transform:rotate(45deg) scale(1)}
+  50%{transform:rotate(45deg) scale(1.09)}
+}
+.ayah.reading-active,.ayah.ayah-touched{
+  background:linear-gradient(120deg,#fff3c4,#f7dc8f 55%,#ffeeb8);
+  background-size:auto;will-change:auto;animation:none;
+  box-shadow:0 0 0 3px rgba(201,151,47,.9),0 8px 24px rgba(185,138,47,.35);
+}
+.ayah.reading-active::before,.ayah.ayah-touched::before{
+  animation:ayahInnerGlow 2.2s ease-in-out infinite;will-change:opacity;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after{
+  inset:auto;top:2px;right:10px;width:auto;height:auto;padding:0;
+  background:none;border-radius:0;
+  animation:glowTwinkle 1.6s ease-in-out infinite;will-change:opacity,transform;
+}
+.ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref{
+  animation:glowPill 2.2s ease-in-out infinite;will-change:transform;
+}
+@keyframes glowPill{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.ayah.playing.reading-active,.ayah.playing.ayah-touched{animation:none}
+/* Pause every decorative animation while the finger is scrolling */
+body.is-scrolling .surah-card.surah-active::before,
+body.is-scrolling .search-hit.hit-active::before,
+body.is-scrolling .surah-card.surah-active .surah-chevron,
+body.is-scrolling .surah-card.surah-active .surah-num,
+body.is-scrolling .ayah.reading-active::before,
+body.is-scrolling .ayah.ayah-touched::before,
+body.is-scrolling .ayah.reading-active::after,
+body.is-scrolling .ayah.ayah-touched::after,
+body.is-scrolling .ayah.reading-active .ayah-ref,
+body.is-scrolling .ayah.ayah-touched .ayah-ref,
+body.is-scrolling .developer-card,body.is-scrolling .developer-inner,
+body.is-scrolling .developer-inner::before,body.is-scrolling .developer-inner::after,
+body.is-scrolling .dev-logo,body.is-scrolling .dev-name,
+body.is-scrolling .dev-btn,body.is-scrolling .dev-btn::after{
+  animation-play-state:paused;
+}
+@media (prefers-reduced-motion:reduce){
+  .surah-card.surah-active::before,.search-hit.hit-active::before,
+  .surah-card.surah-active .surah-num,
+  .ayah.reading-active::before,.ayah.ayah-touched::before,
+  .ayah.reading-active::after,.ayah.ayah-touched::after,
+  .ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref{animation:none}
+}

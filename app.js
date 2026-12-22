@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.38.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.38.2"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -32,10 +32,11 @@ let searchReturn = null;
 let activeHitKey = null;
 let currentPanel = null; // option panel currently open (for place restore)
 let readingAyah = null; // ayah being read now (cute highlight, v3.38.0)
-let touchedAyah = null; // last finger-touched / hovered ayah, keeps glowing (v3.38.1)
+let touchedAyah = null; // last finger-touched / hovered ayah, keeps glowing (v3.38.2)
 let readingCards = []; // rendered ayah cards, cached for scroll tracking
 
 function applyFonts() {
+  if (typeof invalidateReadingTops === "function") invalidateReadingTops();
   document.documentElement.style.setProperty("--ar-size", fonts.ar + "px");
   document.documentElement.style.setProperty("--bn-size", fonts.bn + "px");
   try { localStorage.setItem("aq-fonts", JSON.stringify(fonts)); } catch (e) {}
@@ -373,17 +374,20 @@ function openPanel(kind) {
    very top of the viewport hides its Arabic under them. Measure both bars
    at runtime (heights vary with screen width / font settings) and land the
    ayah card fully below them with a small gap. */
-function stickyOffset() {
+let cachedSticky = 140;
+function stickyOffset() { return cachedSticky; }
+function measureSticky() {
   const topbar = document.querySelector(".topbar");
   const fontbar = document.querySelector(".fontbar");
   let h = topbar ? topbar.offsetHeight : 0;
   if (currentView === "readerView" && fontbar) h += fontbar.offsetHeight;
-  return h + 14;
+  cachedSticky = h + 14;
+  return cachedSticky;
 }
 function updateStickyOffset() {
   const topbar = document.querySelector(".topbar");
   if (topbar) document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
-  document.documentElement.style.setProperty("--sticky-offset", stickyOffset() + "px");
+  document.documentElement.style.setProperty("--sticky-offset", measureSticky() + "px");
 }
 let landingUntil = 0; // programmatic jump in progress: read-tracking waits
 window.__aqLandingUntil = () => landingUntil;
@@ -616,12 +620,12 @@ let touchRaf = 0;
 function setActiveSurah(card, x, y) {
   if (!card) return;
   const n = Number(card.dataset.surah);
+  if (activeSurahRow === n && card.classList.contains("surah-active")) return;
   if (x != null && y != null) {
     const r = card.getBoundingClientRect();
     card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
     card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
   }
-  if (activeSurahRow === n && card.classList.contains("surah-active")) return;
   document.querySelectorAll(".surah-card.surah-active").forEach((c) => {
     if (c !== card) c.classList.remove("surah-active");
   });
@@ -687,6 +691,7 @@ function hitKeyOf(card) {
 }
 function setActiveHit(card, x, y) {
   if (!card) return;
+  if (card.classList.contains("hit-active")) return;
   if (x != null && y != null) {
     const r = card.getBoundingClientRect();
     if (r.width && r.height) {
@@ -782,19 +787,23 @@ function setReadingAyah(ayahN) {
   if (sel && document.activeElement !== sel) sel.value = String(ayahN);
 }
 let readingRaf = 0;
+let readingTops = null; // cached document tops of ayah cards
+function invalidateReadingTops() { try { readingTops = null; } catch (e) {} }
 function updateReadingFromScroll() {
   if (currentView !== "readerView" || !readingCards.length) return;
   if (Date.now() < landingUntil) return; // programmatic jump settling
-  // Reading line: a little below the sticky bars, where his eyes are.
-  const line = stickyOffset() + Math.min(170, window.innerHeight * 0.26);
-  let candidate = null;
-  for (const el of readingCards) {
-    const r = el.getBoundingClientRect();
-    if (r.top > line) break;
-    candidate = el;
-    if (r.bottom > line) break;
+  if (!readingTops || readingTops.length !== readingCards.length) {
+    const y = window.scrollY;
+    readingTops = readingCards.map((el) => el.getBoundingClientRect().top + y);
   }
-  if (!candidate) candidate = readingCards.find((el) => el.getBoundingClientRect().bottom > stickyOffset());
+  // Reading line: a little below the sticky bars, where his eyes are.
+  const line = window.scrollY + stickyOffset() + Math.min(170, window.innerHeight * 0.26);
+  let lo = 0, hi = readingTops.length - 1, idx = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (readingTops[mid] <= line) { idx = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  const candidate = readingCards[idx];
   if (candidate) setReadingAyah(Number(candidate.id.replace("ayah-", "")));
 }
 function queueReadingUpdate() {
@@ -808,12 +817,14 @@ function initAyahTouch() {
     const el = document.elementFromPoint(x, y);
     const card = el && el.closest ? el.closest("#ayahList .ayah") : null;
     if (card) {
-      const r = card.getBoundingClientRect();
-      if (r.width && r.height) {
-        card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
-        card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
-      }
       const n = Number(card.id.replace("ayah-", ""));
+      if (touchedAyah !== n) {
+        const r = card.getBoundingClientRect();
+        if (r.width && r.height) {
+          card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
+          card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
+        }
+      }
       // Touched/hovered card glows on its own class so scroll tracking
       // never steals the glow from the card under his finger/cursor.
       if (touchedAyah !== n) {
@@ -1498,6 +1509,8 @@ async function openSurah(n, jumpAyah, opts = {}) {
     $("ayahList").innerHTML = html;
     renderedSurah = n;
     readingCards = [...document.querySelectorAll("#ayahList .ayah")];
+    invalidateReadingTops();
+    setTimeout(invalidateReadingTops, 900); // fonts settle -> remeasure once
     readingAyah = null; touchedAyah = null;
     setReadingAyah(jumpAyah || 1);
     if (opts.searchQ && jumpAyah) applySearchHighlight(opts.searchQ, jumpAyah);
@@ -2923,12 +2936,22 @@ async function init() {
       }
     } else if (location.hash === "#about") openAbout();
   });
-  window.addEventListener("resize", updateStickyOffset);
+  window.addEventListener("resize", () => { updateStickyOffset(); invalidateReadingTops(); });
   window.addEventListener("orientationchange", () => setTimeout(updateStickyOffset, 120));
   let scrollSaveTimer = null;
+  let scrollingTimer = null, backTopShown = false;
   window.addEventListener("scroll", () => {
-    const tb = $("backTopBtn");
-    if (tb) tb.classList.toggle("show", window.scrollY > 1400);
+    if (!document.body.classList.contains("is-scrolling"))
+      document.body.classList.add("is-scrolling");
+    clearTimeout(scrollingTimer);
+    scrollingTimer = setTimeout(() =>
+      document.body.classList.remove("is-scrolling"), 160);
+    const showTop = window.scrollY > 1400;
+    if (showTop !== backTopShown) {
+      backTopShown = showTop;
+      const tb = $("backTopBtn");
+      if (tb) tb.classList.toggle("show", showTop);
+    }
     if (currentView === "homeView") homeScrollY = window.scrollY;
     queueReadingUpdate();
     clearTimeout(scrollSaveTimer);
