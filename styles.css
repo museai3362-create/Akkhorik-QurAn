@@ -1611,3 +1611,62 @@ body.is-scrolling .surah-card.surah-active,body.is-scrolling .search-hit.hit-act
     animation:none;box-shadow:0 0 0 3px rgba(212,175,55,.55);
   }
 }
+
+/* ---------- v3.38.4: Demo D — rotating conic border ----------
+   User chose Demo D: current/touched/hover ayah, surah row and
+   search hit get a rotating emerald/gold/light-gold conic-gradient
+   border. Inner background stays the normal card colour, text fully
+   clear, no yellow wash. The gradient lives on ::before (transform
+   rotate only, GPU-composited), ::after covers the inside leaving a
+   3px rotating ring. While actively scrolling the rotation pauses
+   (static ring stays) so scrolling stays smooth. */
+.ayah.reading-active,.ayah.ayah-touched,
+.surah-card.surah-active,.search-hit.hit-active{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:2px solid #d4af37;
+  background:linear-gradient(180deg,var(--card),#fffaf0);
+  animation:none;box-shadow:var(--shadow-sm);
+}
+.surah-card.surah-active,.search-hit.hit-active{
+  background:linear-gradient(180deg,var(--card),var(--card2,#fffaf0));
+}
+.ayah.reading-active::before,.ayah.ayah-touched::before,
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  content:"";position:absolute;inset:-80%;z-index:0;pointer-events:none;
+  border:none;border-radius:0;opacity:1;
+  background:conic-gradient(from 0deg,#0b3d2e,#d4af37,#ffe98a,#0b3d2e,#d4af37,#ffe98a,#0b3d2e);
+  animation:demoDSpin 3.2s linear infinite;
+  will-change:transform;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after,
+.surah-card.surah-active::after,.search-hit.hit-active::after{
+  content:"";position:absolute;inset:3px;z-index:0;pointer-events:none;
+  opacity:1;animation:none;
+  background:linear-gradient(180deg,var(--card),#fffaf0);
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after{border-radius:21px}
+.surah-card.surah-active::after{border-radius:calc(var(--radius) - 3px);
+  background:linear-gradient(180deg,var(--card),var(--card2,#fffaf0))}
+.search-hit.hit-active::after{border-radius:15px;
+  background:linear-gradient(180deg,var(--card),var(--card2,#fffaf0))}
+.ayah.reading-active>*,.ayah.ayah-touched>*,
+.surah-card.surah-active>*,.search-hit.hit-active>*{
+  position:relative;z-index:1;
+}
+.ayah.playing.reading-active,.ayah.playing.ayah-touched{
+  border-color:#d4af37;animation:none;
+}
+@keyframes demoDSpin{to{transform:rotate(360deg)}}
+/* Fast scroll: rotation pauses, ring stays — scrolling stays smooth */
+body.is-scrolling .ayah.reading-active::before,
+body.is-scrolling .ayah.ayah-touched::before,
+body.is-scrolling .surah-card.surah-active::before,
+body.is-scrolling .search-hit.hit-active::before{
+  animation-play-state:paused;
+}
+@media (prefers-reduced-motion:reduce){
+  .ayah.reading-active::before,.ayah.ayah-touched::before,
+  .surah-card.surah-active::before,.search-hit.hit-active::before{
+    animation:none;
+  }
+}
