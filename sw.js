@@ -1,7 +1,7 @@
-// আক্ষরিক কোরআন service worker — v3.33.0
+// আক্ষরিক কোরআন service worker — v3.33.1
 // Network-first for the app shell so a new deploy reaches the phone on reopen;
 // cache is only an offline fallback. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.33.0";
+const CACHE = "akkhorik-quran-v3.33.1";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
 const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
