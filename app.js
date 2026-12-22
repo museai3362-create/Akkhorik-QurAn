@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.38.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.38.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -32,6 +32,7 @@ let searchReturn = null;
 let activeHitKey = null;
 let currentPanel = null; // option panel currently open (for place restore)
 let readingAyah = null; // ayah being read now (cute highlight, v3.38.0)
+let touchedAyah = null; // last finger-touched / hovered ayah, keeps glowing (v3.38.1)
 let readingCards = []; // rendered ayah cards, cached for scroll tracking
 
 function applyFonts() {
@@ -812,7 +813,16 @@ function initAyahTouch() {
         card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
         card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
       }
-      setReadingAyah(Number(card.id.replace("ayah-", "")));
+      const n = Number(card.id.replace("ayah-", ""));
+      // Touched/hovered card glows on its own class so scroll tracking
+      // never steals the glow from the card under his finger/cursor.
+      if (touchedAyah !== n) {
+        document.querySelectorAll("#ayahList .ayah.ayah-touched")
+          .forEach((el) => el.classList.remove("ayah-touched"));
+        touchedAyah = n;
+      }
+      card.classList.add("ayah-touched");
+      setReadingAyah(n);
     }
   };
   let raf = 0;
@@ -1488,7 +1498,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
     $("ayahList").innerHTML = html;
     renderedSurah = n;
     readingCards = [...document.querySelectorAll("#ayahList .ayah")];
-    readingAyah = null;
+    readingAyah = null; touchedAyah = null;
     setReadingAyah(jumpAyah || 1);
     if (opts.searchQ && jumpAyah) applySearchHighlight(opts.searchQ, jumpAyah);
     setupReadTracking(n);

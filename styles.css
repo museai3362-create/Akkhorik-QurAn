@@ -1275,45 +1275,54 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
   50%{transform:rotate(45deg) scale(1.09);box-shadow:0 0 0 4px rgba(240,212,138,.95),0 10px 26px rgba(185,138,47,.60),0 0 20px rgba(240,212,138,.8)}
 }
 
-/* ---------- v3.38.0: current-ayah cute reading glow ----------
-   Same gold family as the surah list, tuned light for a tall card:
-   shimmer sweep + sparkles, pulsing glow, gentle breathing, pulsing
-   ayah-number pill. Playback (.playing emerald) wins on the same card;
-   search <mark> highlights sit above the shimmer, untouched. */
+/* ---------- v3.38.1: current/touched ayah CLEAR cute glow ----------
+   Whole card clearly glows: thick gold border, pulsing double ring,
+   saturated gold wash, shimmer sweep OVER the card, big twinkling
+   sparkles, pulsing ayah-number pill. .reading-active = ayah being
+   read on scroll; .ayah-touched = last finger-touched / mouse-hovered
+   card (keeps glowing after finger lifts, scroll does not steal it). */
 .ayah>*{position:relative;z-index:1}
-.ayah.reading-active{
-  border-color:var(--gold);
-  background:linear-gradient(120deg,#fff9e6,#f8ecc6 45%,#fff3cf 70%,#f3dfae);
+.ayah.reading-active,.ayah.ayah-touched{
+  border:2.5px solid #c9972f;
+  background:linear-gradient(120deg,#fff3c4,#f7dc8f 45%,#ffeeb8 70%,#f3cf74);
   background-size:220% 100%;
-  will-change:transform;
-  animation:ayahBreathe 2.6s ease-in-out infinite,surahBgDrift 5.2s ease-in-out infinite;
+  will-change:transform,box-shadow;
+  animation:ayahBreathe 2.2s ease-in-out infinite,surahBgDrift 5.2s ease-in-out infinite;
 }
-.ayah.reading-active::after{
-  content:"✦ ✧ ✦";position:absolute;inset:0;z-index:0;pointer-events:none;
+.ayah.reading-active::before,.ayah.ayah-touched::before{
+  border:2px solid rgba(201,151,47,.75);z-index:2;
+  animation:ayahInnerGlow 2.2s ease-in-out infinite;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after{
+  content:"✦ ✧ ✦";position:absolute;inset:0;z-index:3;pointer-events:none;
   display:flex;justify-content:flex-end;align-items:flex-start;
-  padding:7px 16px 0;font-size:12px;letter-spacing:7px;
-  color:var(--gold-dark,#a87c1f);
-  text-shadow:0 0 8px rgba(240,212,138,.95),0 0 2px rgba(255,255,255,.9);
+  padding:4px 14px 0;font-size:17px;font-weight:700;letter-spacing:8px;
+  color:#a87c1f;
+  text-shadow:0 0 10px rgba(255,214,90,1),0 0 3px rgba(255,255,255,1);
   border-radius:inherit;
   background:
-    radial-gradient(320px 200px at var(--tx,50%) var(--ty,30%),rgba(255,224,150,.55),rgba(255,224,150,0) 70%),
-    linear-gradient(105deg,transparent 25%,rgba(255,246,205,.85) 48%,rgba(255,224,150,.5) 55%,transparent 78%);
+    radial-gradient(340px 220px at var(--tx,50%) var(--ty,30%),rgba(255,205,80,.65),rgba(255,205,80,0) 70%),
+    linear-gradient(105deg,transparent 22%,rgba(255,248,210,.95) 48%,rgba(255,214,90,.75) 56%,transparent 80%);
   background-size:100% 100%,240% 100%;
   background-position:0 0,190% 0;
-  animation:surahShimmer 2.6s ease-in-out infinite,surahSparkle 1.8s ease-in-out infinite;
+  animation:surahShimmer 2.2s ease-in-out infinite,surahSparkle 1.6s ease-in-out infinite;
 }
-.ayah.reading-active .ayah-ref{animation:ayahRefPulse 2.6s ease-in-out infinite}
-.ayah.playing.reading-active{
+.ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref{animation:ayahRefPulse 2.2s ease-in-out infinite}
+.ayah.playing.reading-active,.ayah.playing.ayah-touched{
   border-color:var(--emerald-600);
   animation:playingGlow 2.2s ease-in-out infinite;
 }
 @keyframes ayahBreathe{
-  0%,100%{transform:scale(1);box-shadow:0 0 0 2px rgba(217,174,85,.45),0 8px 22px rgba(185,138,47,.28)}
-  50%{transform:scale(1.005);box-shadow:0 0 0 3.5px rgba(217,174,85,.85),0 16px 38px rgba(185,138,47,.45),0 0 26px rgba(240,212,138,.65)}
+  0%,100%{transform:scale(1);box-shadow:0 0 0 3px rgba(217,174,85,.75),0 0 22px rgba(240,205,110,.75),0 10px 26px rgba(185,138,47,.38)}
+  50%{transform:scale(1.008);box-shadow:0 0 0 5px rgba(217,174,85,1),0 0 42px rgba(255,214,90,.95),0 18px 42px rgba(185,138,47,.55)}
+}
+@keyframes ayahInnerGlow{
+  0%,100%{opacity:.55}
+  50%{opacity:1}
 }
 @keyframes ayahRefPulse{
-  0%,100%{transform:scale(1);box-shadow:0 4px 12px rgba(11,61,46,.25),0 0 0 2px rgba(240,212,138,.45)}
-  50%{transform:scale(1.08);box-shadow:0 6px 16px rgba(11,61,46,.35),0 0 0 4px rgba(240,212,138,.9),0 0 18px rgba(240,212,138,.8)}
+  0%,100%{transform:scale(1);box-shadow:0 4px 12px rgba(11,61,46,.25),0 0 0 2px rgba(240,212,138,.6)}
+  50%{transform:scale(1.1);box-shadow:0 6px 16px rgba(11,61,46,.35),0 0 0 4px rgba(255,214,90,1),0 0 22px rgba(255,214,90,.95)}
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -1322,8 +1331,8 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
   .surah-card.surah-active::after,.surah-card.surah-active::before,
   .search-hit.hit-active::after,.search-hit.hit-active::before,
   .surah-card.surah-active .surah-chevron,.surah-card.surah-active .surah-num{animation:none}
-  .ayah.reading-active{transform:none;animation:none;box-shadow:0 0 0 3px rgba(217,174,85,.8)}
-  .ayah.reading-active::after,.ayah.reading-active .ayah-ref{animation:none}
+  .ayah.reading-active,.ayah.ayah-touched{transform:none;animation:none;box-shadow:0 0 0 4px rgba(217,174,85,.95),0 0 26px rgba(240,205,110,.8)}
+  .ayah.reading-active::after,.ayah.ayah-touched::after,.ayah.reading-active::before,.ayah.ayah-touched::before,.ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref{animation:none}
 }
 
 /* ---------- v3.33.0: first-open offline data save banner ---------- */
