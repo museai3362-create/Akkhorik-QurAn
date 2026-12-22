@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.41.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1762,69 +1762,121 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup (v3.40.0) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.0) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
-   that ayah's Tafsir Ibn Kathir (Bengali, Quran.com id 164). All
-   tafsir is never preloaded. A viewed ayah is saved in Cache Storage,
-   so it reads offline afterwards; an already-saved chapter file from
-   older versions is also honoured. No net + not saved = clear message. */
+   that ayah from the selected Bengali tafsir on Quran.com. The select
+   box at the top lists all four; the last choice is remembered.
+   A viewed ayah is cached, and a surah downloaded from the sidebar
+   offline panel (offline.js) reads fully offline. */
+const TAFSIR_LIST = [
+  { id: 164, bn: "তাফসীর ইবনে কাসীর", credit: "তাফসীর ইবনে কাসীর (বাংলা), Tawheed Publication — Quran.com", estPerAyah: 9000 },
+  { id: 165, bn: "আহসানুল বায়ান", credit: "তাফসীর আহসানুল বায়ান (বাংলা), Bayaan Foundation — Quran.com", estPerAyah: 2500 },
+  { id: 166, bn: "তাফসীর আবু বকর যাকারিয়া", credit: "তাফসীর আবু বকর যাকারিয়া (বাংলা), King Fahd Quran Printing Complex — Quran.com", estPerAyah: 4500 },
+  { id: 381, bn: "তাফসীর ফাতহুল মাজীদ", credit: "তাফসীর ফাতহুল মাজীদ (বাংলা) — Quran.com", estPerAyah: 4500 },
+];
+function selectedTafsirId() {
+  const id = Number(localStorage.getItem("aq-tafsir-id"));
+  return TAFSIR_LIST.some((t) => t.id === id) ? id : 164;
+}
+function tafsirChapterUrl(id, surahN) {
+  return new URL(`data/tafsir-${id}-${surahN}.json`, location.href).href;
+}
+/* Grouped tafsir text may sit on the group's first OR last ayah
+   (Fathul Majid stores it on the last), so resolve exact, else the
+   nearest previous non-empty, else the next non-empty. */
+function tafsirTextFromChapter(tdata, ayahN) {
+  const t = (tdata && tdata.t) || {};
+  if (t[String(ayahN)]) return t[String(ayahN)];
+  const keys = Object.keys(t).filter((k) => t[k]).map(Number).sort((a, b) => a - b);
+  const prev = keys.filter((a) => a < ayahN).pop();
+  if (prev != null) return t[String(prev)];
+  const next = keys.find((a) => a > ayahN);
+  return next != null ? t[String(next)] : null;
+}
+async function fetchTafsirText(id, surahN, ayahN) {
+  const key = `${surahN}:${ayahN}`;
+  const ayahUrl = new URL(`data/tafsir-${id}-ayah-${surahN}-${ayahN}.json`, location.href).href;
+  let cache = null;
+  if ("caches" in window) {
+    cache = await caches.open("akkhorik-quran-data-v1");
+    const hit = await cache.match(ayahUrl);
+    if (hit) { const txt = (await hit.json()).text; if (txt) return txt; }
+    // Downloaded chapter (sidebar tafsir download) reads offline.
+    const ch = await cache.match(tafsirChapterUrl(id, surahN));
+    if (ch) { const txt = tafsirTextFromChapter(await ch.json(), ayahN); if (txt) return txt; }
+    if (id === 164) { // legacy caches from older versions
+      const old = await cache.match(new URL(`data/tafsir-ayah-${surahN}-${ayahN}.json`, location.href).href);
+      if (old) { const txt = (await old.json()).text; if (txt) return txt; }
+      const oldCh = await cache.match(new URL(`data/tafsir-${surahN}.json`, location.href).href);
+      if (oldCh) { const txt = tafsirTextFromChapter(await oldCh.json(), ayahN); if (txt) return txt; }
+    }
+  }
+  let text = null;
+  const res = await fetch(`${API}/tafsirs/${id}/by_ayah/${key}`);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const data = await res.json();
+  text = data.tafsir && data.tafsir.text;
+  if (!text) {
+    // Some tafsirs return empty per-ayah for grouped text; the chapter
+    // file holds it on a neighbouring ayah.
+    const cres = await fetch(`${API}/tafsirs/${id}/by_chapter/${surahN}?per_page=300`);
+    if (cres.ok) {
+      const t = {};
+      ((await cres.json()).tafsirs || []).forEach((x) => {
+        t[String(Number(x.verse_key.split(":")[1]))] = x.text || "";
+      });
+      text = tafsirTextFromChapter({ t }, ayahN);
+    }
+  }
+  if (text && cache) {
+    try {
+      await cache.put(ayahUrl, new Response(JSON.stringify({ key, text }),
+        { headers: { "Content-Type": "application/json" } }));
+    } catch (e) { /* saving is best-effort */ }
+  }
+  return text || null;
+}
 async function openTafsirPopup(ayahN) {
   const d = currentData[ayahN];
   if (!d) return;
-  const key = `${d.surah.n}:${ayahN}`;
+  const options = TAFSIR_LIST.map((t) =>
+    `<option value="${t.id}"${t.id === selectedTafsirId() ? " selected" : ""}>${esc(t.bn)} (বাংলা)</option>`).join("");
   openModal(`
-    <h3>তাফসির — ইবনে কাসীর (বাংলা)</h3>
+    <h3>তাফসির</h3>
     <p class="modal-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</p>
-    <div id="tafsirOnlyBox" class="tafsir-box" data-key="${key}">লোড হচ্ছে…</div>
+    <label class="tafsir-select-label" for="tafsirSelect">কোন তাফসির পড়বে বেছে নাও</label>
+    <select id="tafsirSelect" class="tafsir-select">${options}</select>
+    <div id="tafsirOnlyBox" class="tafsir-box">লোড হচ্ছে…</div>
     <div class="modal-actions"><button id="tafsirCloseBtn" class="primary-btn">বন্ধ করো</button></div>`,
     { kind: "tafsir", ayah: ayahN });
   $("tafsirCloseBtn").onclick = closeModal;
-  const box = () => {
-    const el = $("tafsirOnlyBox");
-    return el && el.dataset.key === key ? el : null; // ignore stale replies
-  };
-  const cacheUrl = new URL(`data/tafsir-ayah-${d.surah.n}-${ayahN}.json`, location.href).href;
-  let text = null;
-  try {
-    if ("caches" in window) {
-      const cache = await caches.open("akkhorik-quran-data-v1");
-      const hit = await cache.match(cacheUrl);
-      if (hit) text = (await hit.json()).text || null;
-      if (text == null) {
-        // Chapter tafsir saved by older versions (pre-v3.40.0 preload).
-        const ch = await cache.match(
-          new URL(`data/tafsir-${d.surah.n}.json`, location.href).href);
-        if (ch) {
-          const tdata = await ch.json();
-          const starts = Object.keys(tdata.t || {}).map(Number)
-            .filter((a) => a <= ayahN).sort((a, b) => b - a);
-          if (starts.length) text = tdata.t[String(starts[0])];
-        }
-      }
+  let reqSeq = 0;
+  async function load(id) {
+    const seq = ++reqSeq;
+    const box = $("tafsirOnlyBox");
+    if (!box) return;
+    box.textContent = "লোড হচ্ছে…";
+    const meta = TAFSIR_LIST.find((t) => t.id === id) || TAFSIR_LIST[0];
+    try {
+      const text = await fetchTafsirText(id, d.surah.n, ayahN);
+      if (seq !== reqSeq) return; // a newer selection superseded this
+      const el = $("tafsirOnlyBox");
+      if (el) el.innerHTML = text
+        ? sanitizeTafsir(text) + `<p class="credit">উৎস: ${esc(meta.credit)}</p>`
+        : "এই আয়াতের তাফসির এই বইয়ে পাওয়া যায়নি। উপরের তালিকা থেকে অন্য তাফসির বেছে দেখো।";
+    } catch (e) {
+      if (seq !== reqSeq) return;
+      const el = $("tafsirOnlyBox");
+      if (el) el.textContent =
+        "তাফসির লোড করা যায়নি — এই আয়াতের তাফসির এখনো ফোনে সেভ হয়নি, তাই ইন্টারনেট লাগবে। নেট এলে আবার চেষ্টা করো; একবার দেখলে বা সূরার তাফসির ডাউনলোড করে রাখলে পরে অফলাইনেও পড়া যাবে।";
     }
-    if (text == null) {
-      const res = await fetch(`${API}/tafsirs/164/by_ayah/${key}`);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      text = data.tafsir && data.tafsir.text;
-      if (text && "caches" in window) {
-        try {
-          const cache = await caches.open("akkhorik-quran-data-v1");
-          await cache.put(cacheUrl, new Response(
-            JSON.stringify({ key, text }),
-            { headers: { "Content-Type": "application/json" } }));
-        } catch (e) { /* saving is best-effort */ }
-      }
-    }
-    const el = box();
-    if (el) el.innerHTML = text
-      ? sanitizeTafsir(text) + '<p class="credit">উৎস: তাফসীর ইবনে কাসীর (বাংলা), Tawheed Publication — Quran.com</p>'
-      : "এই আয়াতের তাফসির পাওয়া যায়নি।";
-  } catch (e) {
-    const el = box();
-    if (el) el.textContent =
-      "তাফসির লোড করা যায়নি — এই আয়াতের তাফসির এখনো ফোনে সেভ হয়নি, তাই ইন্টারনেট লাগবে। নেট এলে আবার চেষ্টা করো; একবার দেখলে পরে অফলাইনেও পড়া যাবে।";
   }
+  $("tafsirSelect").addEventListener("change", (e) => {
+    const id = Number(e.target.value);
+    try { localStorage.setItem("aq-tafsir-id", String(id)); } catch (err) {}
+    load(id);
+  });
+  load(selectedTafsirId());
 }
 
 /* ---------- In-surah live search (only the open surah) ---------- */
