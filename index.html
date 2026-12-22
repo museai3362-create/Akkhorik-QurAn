@@ -6,6 +6,8 @@
 <title>AL QurAn — আক্ষরিক কোরআন</title>
 <meta name="description" content="আরবি, বাংলা উচ্চারণ, ঠিক আরবির মতো আক্ষরিক অনুবাদ ও শব্দে শব্দে অর্থসহ কোরআন">
 <meta name="theme-color" content="#07271d">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <meta name="apple-mobile-web-app-title" content="AL QurAn">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -29,10 +31,9 @@
       <img class="app-logo" src="icon.svg" alt="" aria-hidden="true">
       <h1 id="appTitle">আক্ষরিক কোরআন</h1>
     </button>
-    <span id="versionBadge" class="version">v3.33.3</span>
+    <span id="versionBadge" class="version">v3.34.0</span>
   </div>
   <button id="homeBtn" class="home-btn" type="button" aria-label="হোম পেজে যাও" title="হোম পেজে যাও"><span aria-hidden="true">⌂</span> হোম</button>
-  <button id="installBtn" class="iconbtn hidden" aria-label="ইনস্টল করো">⬇</button>
   <button id="aboutBtn" class="iconbtn" aria-label="সম্পর্কে">i</button>
 </header>
 
@@ -44,13 +45,18 @@
       <span class="sidebar-name">আক্ষরিক কোরআন</span>
     </button>
     <div class="sidebar-titlebox">
-      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.33.3</span></p>
+      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.34.0</span></p>
     </div>
     <button id="sidebarCloseBtn" class="iconbtn sidebar-close" type="button" aria-label="মেনু বন্ধ করো">✕</button>
   </div>
   <div class="sidebar-body">
     <h2 class="home-section-title">সব অপশন</h2>
     <div class="options-grid">
+      <button id="sidebarInstallBtn" class="option-card opt-install" type="button">
+        <span class="opt-icon" aria-hidden="true">📲</span>
+        <span class="opt-main">অ্যাপ ইনস্টল করো</span>
+        <span class="opt-sub">ফোনের হোম স্ক্রিনে AL QurAn অ্যাপ হিসেবে রাখো</span>
+      </button>
       <button id="continueBtn" class="option-card opt-continue hidden" type="button"></button>
       <button id="pickerToggleBtn" class="option-card" type="button" aria-expanded="false" aria-controls="pickerPanel">
         <span class="opt-icon" aria-hidden="true">◎</span>
@@ -112,6 +118,11 @@
       <p class="tagline">আরবি যেভাবে বলা হয়েছে, অনুবাদ ঠিক সেভাবেই।</p>
       <p class="hero-sub">কাল, বাচ্য ও শব্দ অপরিবর্তিত আক্ষরিক অনুবাদ — বাংলা ও ইংরেজিতে, শব্দে শব্দে অর্থসহ।</p>
     </div>
+    <button id="homeInstallBtn" class="install-banner" type="button">
+      <span class="install-banner-icon" aria-hidden="true">📲</span>
+      <span class="install-banner-text"><strong>অ্যাপ ইনস্টল করো</strong><small>ফোনের হোম স্ক্রিনে AL QurAn রাখো — ব্রাউজার ছাড়াই সরাসরি খুলবে</small></span>
+      <span class="install-banner-go" aria-hidden="true">ইনস্টল →</span>
+    </button>
     <section class="search-card" aria-label="আয়াত খোঁজো">
       <h2 class="search-title"><span class="search-title-icon" aria-hidden="true">⌕</span> আয়াত খোঁজো</h2>
       <p class="search-sub">বাংলা, English বা আরবি — যেকোনো ভাষায় লিখলেই পুরো কোরআন থেকে আয়াত খুঁজে পাবে।</p>
@@ -233,11 +244,11 @@
     <p>অ্যাপ খোলা থাকলেও নতুন আপডেট এলে উপরে জানানো হবে — কী ঠিক করা হয়েছে তাও লেখা থাকবে। “এখন আপডেট করো” চাপলে অ্যাপ আবার খুলবে, কিন্তু তুমি যেই সূরার যেই আয়াতে ছিলে ঠিক সেখানেই ফিরে আসবে। কোন সূরা কতটুকু পড়া হয়েছে তা সূরার নামের পাশে শতকরা হিসাবে দেখা যাবে, আর ☰ মেনুর সাইডবারে “সর্বশেষ পড়া” অপশনে চাপ দিলে শেষ পড়া জায়গায় সরাসরি যাওয়া যাবে।</p>
     <p class="credit">আরবি তিলাওয়াত: মিশারি রশিদ আল-আফাসি (Quran Foundation / Islamic Network CDN)। আরবি পাঠ, শব্দে শব্দে অর্থ ও সার্চের ডাটা: Quran.com / Quran Foundation (api.quran.com)। আরবি ফন্ট: AlQuran IndoPak by QuranWBW, Quran Foundation-এর মাধ্যমে। সাধারণ বাংলা অনুবাদ: তাইসিরুল কুরআন (Tawheed Publication)। সাধারণ ইংরেজি অনুবাদ: Saheeh International। তাফসীর: ইবনে কাসীর (বাংলা), Tawheed Publication। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ এই অ্যাপের নিজস্ব, যাচাই করে যোগ করা।</p>
     <p id="aboutProgress"></p>
-    <p>ভার্সন: <strong id="aboutVersion">v3.33.3</strong></p>
+    <p>ভার্সন: <strong id="aboutVersion">v3.34.0</strong></p>
   </section>
 </main>
 
-<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.33.3</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
+<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.34.0</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
 <div id="updateBanner" class="update-banner hidden" role="alertdialog" aria-labelledby="updateTitle">
   <div class="update-head"><span class="update-ornament" aria-hidden="true">✦</span><h2 id="updateTitle">নতুন আপডেট এসেছে</h2></div>
   <p id="updateVersion" class="update-version"></p>

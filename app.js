@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.33.3"; // SINGLE source of truth for running version
+const APP_VERSION = "3.34.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2540,7 +2540,7 @@ async function init() {
   const fv=$("footerVersion"); if(fv) fv.textContent="v"+APP_VERSION;
   const sv=$("sidebarVersion"); if(sv) sv.textContent="v"+APP_VERSION;
   applyFonts();
-  // Bundled list first (v3.33.3): home + pickers render instantly
+  // Bundled list first (v3.34.0): home + pickers render instantly
   // offline; surahs.json fetch is only a fallback, never a blocker.
   if (Array.isArray(window.SURAHS_DATA) && window.SURAHS_DATA.length === 114) {
     surahs = window.SURAHS_DATA;
@@ -2648,19 +2648,75 @@ async function init() {
   }
 }
 
+/* ---------- In-app install (v3.34.0) ----------
+   Prominent install buttons on home + sidebar. Native dialog when the
+   browser offers beforeinstallprompt; otherwise Bengali step-by-step
+   manual instructions. Hidden when already running installed. */
 let deferredInstall = null;
+function isInstalledApp() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    window.navigator.standalone === true;
+}
+function refreshInstallButtons() {
+  const hide = isInstalledApp();
+  ["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
+    const b = $(id); if (b) b.classList.toggle("hidden", hide);
+  });
+}
+function showInstallHelp() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iphone|ipad|ipod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const steps = isIOS
+    ? `<ol>
+        <li>নিচের <strong>Share (শেয়ার)</strong> বাটনে চাপ দাও — বর্গের ভেতর উপরের দিকে তীর চিহ্ন।</li>
+        <li>তালিকা থেকে <strong>“Add to Home Screen”</strong> বেছে নাও।</li>
+        <li>উপরে ডানে <strong>“Add”</strong> চাপ দাও।</li>
+        <li>হোম স্ক্রিনে <strong>AL QurAn</strong> আইকন এসে যাবে।</li>
+      </ol>`
+    : `<ol>
+        <li>Chrome-এর উপরে ডানে <strong>⋮ (তিন ডট)</strong> মেনুতে চাপ দাও।</li>
+        <li><strong>“Install app”</strong> অথবা <strong>“Add to Home screen”</strong> বেছে নাও।</li>
+        <li><strong>“Install” / “Add”</strong> চাপ দিয়ে নিশ্চিত করো।</li>
+        <li>হোম স্ক্রিনে <strong>AL QurAn</strong> আইকন এসে যাবে।</li>
+      </ol>`;
+  openModal(`<div class="install-help">
+    <h2>📲 অ্যাপ ইনস্টল করো</h2>
+    <p>তোমার এই ব্রাউজার সরাসরি ইনস্টলের বাটন দিচ্ছে না, তাই হাতে ইনস্টল করতে হবে:</p>
+    ${steps}
+    <p class="install-note">ইনস্টল হয়ে গেলে হোম স্ক্রিনের <strong>AL QurAn</strong> আইকন থেকে অ্যাপ খুলবে, ব্রাউজারের ঠিকানার বার থাকবে না। মেনুতে অপশনটা না পেলে পেজটা একবার রিলোড করে আবার এই বাটনে চাপ দাও।</p>
+    <button id="installHelpCloseBtn" class="primary-btn" type="button">বুঝেছি</button>
+  </div>`, { kind: "install-help" });
+  const c = $("installHelpCloseBtn"); if (c) c.onclick = closeModal;
+}
+async function handleInstallClick() {
+  if (isInstalledApp()) { refreshInstallButtons(); return; }
+  if (deferredInstall) {
+    const promptEvent = deferredInstall;
+    deferredInstall = null;
+    try {
+      promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice && choice.outcome === "accepted") refreshInstallButtons();
+    } catch (e) { showInstallHelp(); }
+    return;
+  }
+  showInstallHelp();
+}
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   deferredInstall = e;
-  $("installBtn").classList.remove("hidden");
+  refreshInstallButtons();
 });
-$("installBtn").addEventListener("click", async () => {
-  if (!deferredInstall) return;
-  deferredInstall.prompt();
-  await deferredInstall.userChoice;
+window.addEventListener("appinstalled", () => {
   deferredInstall = null;
-  $("installBtn").classList.add("hidden");
+  refreshInstallButtons();
 });
+["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
+  const b = $(id); if (b) b.addEventListener("click", handleInstallClick);
+});
+refreshInstallButtons();
 
 /* Live-update checking (poll + banner with changelog) lives in
    initLiveUpdate() above — no more silent reloads. */
