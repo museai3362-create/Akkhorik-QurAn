@@ -1705,3 +1705,66 @@ body.is-scrolling .search-hit.hit-active::before{
     animation:none;
   }
 }
+
+/* ---------- v3.40.2: no-jump butter-smooth scrolling ----------
+   Jump causes found (video: Surah Al-Baqarah scroll shaking):
+   1. Active card border grew 1.5px -> 2px every time the glow moved
+      to the next ayah during scroll: card height changed 1px and
+      scroll-anchoring corrected the position -> visible jump.
+   2. Demo D conic layer was inset:-80% of a tall card (a huge
+      rotating layer created/destroyed on every ayah crossed) plus
+      overflow:hidden + ::after cover repainting the whole card.
+   3. html scroll-behavior:smooth animated every programmatic
+      scrollTo (restore/landing), fighting the finger.
+   4. Every card/word/arabic box carried gradients + shadows:
+      full repaint of huge cards on a low-end phone = frame drops,
+      scroll advancing in visible steps.
+   Fix: constant 2px borders (glow never changes layout), ring is a
+   3px masked conic border only (no cover layer, no overflow toggle,
+   no child restacking), flat card colours, no card shadows,
+   scroll-anchoring off, instant programmatic scrolls. */
+html{scroll-behavior:auto;overflow-anchor:none}
+body{background:#f4efe2;overscroll-behavior-y:contain}
+#ayahList,.ayah,.surah-card,.search-hit{overflow-anchor:none}
+.topbar{background:linear-gradient(120deg,var(--emerald-950),var(--emerald-800) 55%,var(--emerald-700));box-shadow:0 2px 10px rgba(5,32,24,.30)}
+.fontbar{box-shadow:none}
+button{transition:none}
+.ayah{border-width:2px;background:var(--card);box-shadow:none;transition:none}
+.ayah .arabic{background:#fdf6e0}
+.word{background:#fffef9;box-shadow:none}
+.act-btn,.ayah-ref{box-shadow:none}
+.surah-card,.search-hit{border-width:2px;background:var(--card);box-shadow:none;transition:none}
+@property --aq-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+.ayah.reading-active,.ayah.ayah-touched,
+.surah-card.surah-active,.search-hit.hit-active{
+  overflow:visible;isolation:auto;
+  border:2px solid #d4af37;background:var(--card);box-shadow:none;animation:none;
+}
+.ayah.reading-active::before,.ayah.ayah-touched::before,
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  content:"";position:absolute;inset:-2px;z-index:2;pointer-events:none;
+  border:none;border-radius:inherit;padding:3px;opacity:1;
+  background:conic-gradient(from var(--aq-angle),#0b3d2e,#d4af37,#ffe98a,#0b3d2e,#d4af37,#ffe98a,#0b3d2e);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:aqRingSpin 3.2s linear infinite;will-change:auto;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after,
+.surah-card.surah-active::after,.search-hit.hit-active::after{
+  content:none;animation:none;background:none;
+}
+.ayah.reading-active>*,.ayah.ayah-touched>*,
+.surah-card.surah-active>*,.search-hit.hit-active>*{
+  position:static;z-index:auto;
+}
+@keyframes aqRingSpin{to{--aq-angle:360deg}}
+body.is-scrolling .ayah.reading-active::before,body.is-scrolling .ayah.ayah-touched::before,
+body.is-scrolling .surah-card.surah-active::before,body.is-scrolling .search-hit.hit-active::before{
+  animation-play-state:paused;
+}
+@media (prefers-reduced-motion:reduce){
+  .ayah.reading-active::before,.ayah.ayah-touched::before,
+  .surah-card.surah-active::before,.search-hit.hit-active::before{animation:none}
+}

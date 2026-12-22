@@ -44,6 +44,19 @@ function updateReaderReadProgress(n) {
   const c = readCount(n), pct = readPct(n);
   el.classList.remove("hidden");
   el.classList.toggle("done", pct >= 100);
+  const fill = el.querySelector(".rp-fill");
+  const line = el.querySelector(".rp-line");
+  if (fill && line && el.dataset.surah === String(n)) {
+    // v3.40.2: update in place — rebuilding this header's HTML on
+    // every ayah read shifted layout above the reader (jump).
+    fill.style.width = pct + "%";
+    line.children[0].textContent = pct >= 100
+      ? "✓ এই সূরা সম্পূর্ণ পড়া হয়েছে"
+      : `এই সূরার পড়া হয়েছে ${bnNum(c)} / ${bnNum(s.ayahs)} আয়াত`;
+    line.children[1].textContent = bnNum(pct) + "%";
+    return;
+  }
+  el.dataset.surah = String(n);
   el.innerHTML = `<span class="rp-line"><span>${pct >= 100
     ? "✓ এই সূরা সম্পূর্ণ পড়া হয়েছে"
     : `এই সূরার পড়া হয়েছে ${bnNum(c)} / ${bnNum(s.ayahs)} আয়াত`}</span><span>${bnNum(pct)}%</span></span>` +
@@ -51,6 +64,7 @@ function updateReaderReadProgress(n) {
 }
 function setLastRead(surah, ayah) {
   if (!surah || !ayah) return;
+  if (lastRead && lastRead.surah === surah && lastRead.ayah === ayah) return;
   lastRead = { surah, ayah };
   try { localStorage.setItem("aq-last", JSON.stringify(lastRead)); } catch (e) {}
   if (surahs.length) renderContinue();
@@ -119,7 +133,7 @@ function topmostVisibleAyah() {
 /* ----- Place save / restore ----- */
 function capturePlace(reason) {
   const ayah = currentView === "readerView"
-    ? (readingAyah || topmostVisibleAyah() ||
+    ? (readingAyah ||
        (player.surah === currentSurah ? player.ayah : null) ||
        (lastRead && lastRead.surah === currentSurah ? lastRead.ayah : 1))
     : null;

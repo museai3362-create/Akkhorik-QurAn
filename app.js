@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.40.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.40.2"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -669,9 +669,9 @@ function initSurahTouch() {
   list.addEventListener("touchstart", (e) => {
     const t = e.touches[0]; if (t) setActiveSurah(at(t.clientX, t.clientY), t.clientX, t.clientY);
   }, { passive: true });
-  list.addEventListener("touchmove", (e) => {
-    const t = e.touches[0]; if (t) queue(t.clientX, t.clientY);
-  }, { passive: true });
+  /* v3.40.2: no touchmove glow tracking — it churned classes and
+     elementFromPoint on every frame while scrolling (jump/lag).
+     Touchstart sets the glow; scroll tracking moves reading glow. */
   /* Finger lifted: glow STAYS on the last touched row (no clear). */
   list.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch") return; // mouse/pen hover
@@ -745,9 +745,9 @@ function initHitTouch() {
     box.addEventListener("touchstart", (e) => {
       const t = e.touches[0]; if (t) setActiveHit(at(t.clientX, t.clientY), t.clientX, t.clientY);
     }, { passive: true });
-    box.addEventListener("touchmove", (e) => {
-      const t = e.touches[0]; if (t) queue(t.clientX, t.clientY);
-    }, { passive: true });
+  /* v3.40.2: no touchmove glow tracking — it churned classes and
+     elementFromPoint on every frame while scrolling (jump/lag).
+     Touchstart sets the glow; scroll tracking moves reading glow. */
     /* Finger lifted / mouse left: glow STAYS on the last touched card. */
     box.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return; // mouse/pen hover
@@ -861,9 +861,7 @@ function initAyahTouch() {
   list.addEventListener("touchstart", (e) => {
     const t = e.touches[0]; if (t) at(t.clientX, t.clientY);
   }, { passive: true });
-  list.addEventListener("touchmove", (e) => {
-    const t = e.touches[0]; if (t) queue(t.clientX, t.clientY);
-  }, { passive: true });
+  /* v3.40.2: no touchmove tracking while scrolling (see above). */
   /* Finger lifted / mouse left: last touched ayah keeps glowing. */
   list.addEventListener("pointermove", (e) => {
     if (e.pointerType === "touch") return; // mouse/pen hover
@@ -3031,13 +3029,20 @@ async function init() {
   window.addEventListener("resize", () => { updateStickyOffset(); invalidateReadingTops(); });
   window.addEventListener("orientationchange", () => setTimeout(updateStickyOffset, 120));
   let scrollSaveTimer = null;
-  let scrollingTimer = null, backTopShown = false;
+  let scrollingTimer = null, backTopShown = false, lastScrollTs = 0;
   window.addEventListener("scroll", () => {
+    lastScrollTs = Date.now();
     if (!document.body.classList.contains("is-scrolling"))
       document.body.classList.add("is-scrolling");
-    clearTimeout(scrollingTimer);
-    scrollingTimer = setTimeout(() =>
-      document.body.classList.remove("is-scrolling"), 160);
+    if (!scrollingTimer) {
+      const settle = () => {
+        const wait = 160 - (Date.now() - lastScrollTs);
+        if (wait > 0) { scrollingTimer = setTimeout(settle, wait); return; }
+        scrollingTimer = null;
+        document.body.classList.remove("is-scrolling");
+      };
+      scrollingTimer = setTimeout(settle, 160);
+    }
     const showTop = window.scrollY > 1400;
     if (showTop !== backTopShown) {
       backTopShown = showTop;
@@ -3046,8 +3051,9 @@ async function init() {
     }
     if (currentView === "homeView") homeScrollY = window.scrollY;
     queueReadingUpdate();
-    clearTimeout(scrollSaveTimer);
+    if (scrollSaveTimer) return; // one pending settle-save is enough
     scrollSaveTimer = setTimeout(() => {
+      scrollSaveTimer = null;
       if (modalOpen) return;
       saveScroll();
       savePlace("hide");
@@ -3057,7 +3063,7 @@ async function init() {
         // dwell tracker / "এখানে থামলাম" / playback — overwriting it
         // from the topmost card on every scroll settle corrupted it
         // after deep-link landings (QA bugs 1 + 8).
-        const a = topmostVisibleAyah();
+        const a = readingAyah; // v3.40.2: no per-card rect scan mid-scroll
         const sel = $("readerAyahSelect");
         if (a && sel && document.activeElement !== sel) sel.value = String(a);
       }
