@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.13"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.14"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1313,12 +1313,116 @@ function ensureFullIndex() {
   }
   return fullIndexPromise;
 }
+/* Arabic all-forms (lemma) search (v3.42.14): searching any form of a
+   word — الصلاة, صلاتي, صلاتهم or সালাত — returns every form of that
+   word in the whole Quran, with the true total count (সালাত = ৮৩ বার,
+   ৭৮ আয়াতে). Data: Quranic Arabic Corpus morphology, bundled in
+   lemma-data.js (window.LEMMA_DATA). Only a single exact word form
+   resolves to a lemma; phrases and partial words keep the old search. */
+const BN_LEMMA_TERMS = {
+  "সালাত": ["الصلاة"], "সলাত": ["الصلاة"], "সালাহ": ["الصلاة"],
+  "নামাজ": ["الصلاة"], "নামায": ["الصلاة"],
+  "যাকাত": ["الزكاة"], "জাকাত": ["الزكاة"],
+  "রোজা": ["الصيام", "الصوم"], "সিয়াম": ["الصيام", "الصوم"], "সওম": ["الصيام", "الصوم"],
+  "হজ": ["الحج"], "হজ্জ": ["الحج"], "হাজ্জ": ["الحج"],
+  "জান্নাত": ["الجنة"], "জাহান্নাম": ["جهنم"],
+  "কোরআন": ["القرآن"], "কুরআন": ["القرآن"],
+  "ঈমান": ["الإيمان"], "ইমান": ["الإيمان"], "রহমত": ["الرحمة"],
+};
+function lemmaQueryVariants(q) {
+  const out = new Set();
+  const add = (s) => {
+    for (const t of [s, s.replace(/ٰ/g, "ا")]) {
+      const n = normalizeExact(t);
+      if (n.length >= 2) { out.add(n); out.add(n.replace(/ء/g, "")); }
+    }
+  };
+  add(q);
+  if (q.endsWith("ة")) add(q.slice(0, -1) + "ت"); // صلاة -> صلات (صلاتهم-এর মূল)
+  return [...out].filter((v) => v.length >= 2);
+}
+function resolveLemmaIds(q) {
+  const data = window.LEMMA_DATA;
+  if (!data) return null;
+  const query = String(q || "").trim();
+  const bn = BN_LEMMA_TERMS[query] ||
+    BN_LEMMA_TERMS[Object.keys(BN_LEMMA_TERMS)
+      .find((k) => normalizeSearch(k) === normalizeSearch(query)) || ""];
+  const arabicQueries = bn || (/^[\u0600-\u06FF]+$/.test(query) ? [query] : null);
+  if (!arabicQueries) return null;
+  const ids = new Set();
+  for (const aq of arabicQueries) {
+    const hits = lemmaQueryVariants(aq)
+      .map((v) => data.f[v]).filter(Boolean);
+    if (!hits.length) return null;
+    const best = Math.min(...hits.map((h) => h[1]));
+    hits.filter((h) => h[1] === best).forEach((h) => ids.add(h[0]));
+  }
+  return ids.size ? [...ids] : null;
+}
+const lemmaOccCache = new Map();
+function lemmaOccurrences(ids) {
+  const data = window.LEMMA_DATA;
+  const occ = [];
+  for (const id of ids) {
+    if (!lemmaOccCache.has(id)) {
+      const [, forms, rows] = data.l[id];
+      const parsed = rows.split(",").map((r) => {
+        const [g, fi] = r.split(":").map(Number);
+        let rest = g, sn = 1;
+        while (sn <= 114 && rest > (surahs[sn - 1] ? surahs[sn - 1].ayahs : 0)) {
+          rest -= surahs[sn - 1].ayahs; sn++;
+        }
+        return { sn, an: rest, form: forms[fi] };
+      });
+      lemmaOccCache.set(id, parsed);
+    }
+    occ.push(...lemmaOccCache.get(id));
+  }
+  return occ.sort((a, b) => a.sn - b.sn || a.an - b.an);
+}
+function resolveLemmaSearch(q) {
+  const ids = resolveLemmaIds(q);
+  if (!ids) return null;
+  const occ = lemmaOccurrences(ids);
+  const byAyah = new Map();
+  for (const o of occ) {
+    const key = `${o.sn}:${o.an}`;
+    if (!byAyah.has(key)) byAyah.set(key, []);
+    byAyah.get(key).push(o.form);
+  }
+  return { ids, occ, byAyah, totalOcc: occ.length,
+    lemmas: ids.map((id) => window.LEMMA_DATA.l[id][0]) };
+}
 async function liveSearch(q) {
   const box = $("searchResults");
   const seq = ++searchSeq;
   if (q.trim().length < 2) { box.innerHTML = ""; box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
   const { terms, note } = expandQuery(q.trim());
+  const lemma = resolveLemmaSearch(q.trim());
+  if (lemma) {
+    // All-forms results need the full index for Arabic + translation of
+    // every ayah, so the count is the true whole-Quran count.
+    if (!fullIndex) {
+      box.innerHTML = searchSkeletonHtml();
+      if (typeof ensureOfflineData === "function") ensureOfflineData();
+      await ensureFullIndex();
+      if (seq !== searchSeq) return;
+    }
+    if (fullIndex) {
+      const byKey = new Map(fullIndex.map((e) => [e.key, e]));
+      const hits = [...lemma.byAyah.entries()]
+        .map(([key, forms]) => {
+          const e = byKey.get(key);
+          if (e) e._lemmaForms = forms;
+          return e;
+        }).filter(Boolean);
+      const lemmaNote = `“${q.trim()}” (${lemma.lemmas.join("، ")}) শব্দের সব রূপ খোঁজা হয়েছে`;
+      renderSearchHits(box, q, terms, lemmaNote, hits, false, lemma);
+      return;
+    }
+  }
   if (!fullIndex) {
     // Fast path (v3.36.0): show literal-index results instantly instead
     // of waiting for the whole offline-data save + full index build,
@@ -1342,9 +1446,11 @@ function searchSkeletonHtml() {
   return '<div class="search-skeleton" aria-label="খোঁজা হচ্ছে">' +
     '<span></span><span></span><span></span></div>';
 }
-function renderSearchHits(box, q, terms, note, local, partial) {
+function renderSearchHits(box, q, terms, note, local, partial, lemma) {
   const shownLocal = local.slice(0, 60);
-  const totalNote = `মোট ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে` +
+  const totalNote = (lemma
+    ? `শব্দটি মোট ${bnNum(lemma.totalOcc)} বার, ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে`
+    : `মোট ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে`) +
     (local.length > shownLocal.length ? ` — প্রথম ${bnNum(shownLocal.length)}টি:` : ":") +
     (partial ? " আরও খোঁজা হচ্ছে…" : "");
   const localHtml = shownLocal.map((e) => {
@@ -1356,11 +1462,11 @@ function renderSearchHits(box, q, terms, note, local, partial) {
     const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
     return `<button class="search-hit" data-hit="${sn}:${an}">
       <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, terms)}</span>
+      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, lemma ? [...terms, ...(e._lemmaForms || [])] : terms)}</span>
       <span class="hit-snippet">${highlightText(snippet, terms)}</span>
     </button>`;
   }).join("");
-  const spellNote = !note && !local.some((e) => e.exact)
+  const spellNote = !note && !lemma && !local.some((e) => e.exact)
     ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
   box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
     `<p class="search-count">${totalNote}</p>` + localHtml;
@@ -2345,7 +2451,15 @@ function localSearch(q, terms) {
 function applySearchHighlight(q, ayahN) {
   const root = ayahN ? document.getElementById("ayah-" + ayahN) : $("ayahList");
   if (!root) return;
-  const query = normalizeSearch(q || "").length >= 2 ? expandQuery(q).terms : "";
+  let query = normalizeSearch(q || "").length >= 2 ? expandQuery(q).terms : "";
+  const lemma = query ? resolveLemmaSearch(String(q).trim()) : null;
+  if (lemma) {
+    // Highlight the actual matched form (e.g. صَلَاتِهِمْ) in this surah.
+    const forms = lemma.occ
+      .filter((o) => o.sn === currentSurah && (!ayahN || o.an === ayahN))
+      .map((o) => o.form);
+    if (forms.length) query = [...query, ...forms];
+  }
   root.querySelectorAll(".arabic,.bismillah,.pron,.literal,.general,.w-ar,.w-bn,.w-en")
     .forEach((el) => {
       el.innerHTML = query ? highlightText(el.textContent, query) : esc(el.textContent);
@@ -2361,22 +2475,34 @@ function inSurahSearch(q) {
   }
   applySearchHighlight(q);
   const { terms, note } = expandQuery(q.trim());
+  const lemma = resolveLemmaSearch(q.trim());
+  const lemmaInSurah = lemma ? lemma.occ.filter((o) => o.sn === currentSurah) : [];
   const nterms = terms.map(normalizeSearch);
   const eterms = exactTerms(q, terms);
-  const hits = Object.values(currentData)
-    .filter((d) => nterms.some((t) => normalizeSearch(d.searchText).includes(t)))
-    .map((d) => ({ ...d, exact: eterms.some((t) => normalizeExact(d.searchText).includes(t)) }))
-    .sort((a, b) => (b.exact - a.exact) || (a.ayahN - b.ayahN));
+  const hits = lemma
+    ? Object.values(currentData)
+        .filter((d) => lemma.byAyah.has(`${currentSurah}:${d.ayahN}`))
+        .map((d) => ({ ...d, exact: true,
+          _lemmaForms: lemma.byAyah.get(`${currentSurah}:${d.ayahN}`) }))
+        .sort((a, b) => a.ayahN - b.ayahN)
+    : Object.values(currentData)
+        .filter((d) => nterms.some((t) => normalizeSearch(d.searchText).includes(t)))
+        .map((d) => ({ ...d, exact: eterms.some((t) => normalizeExact(d.searchText).includes(t)) }))
+        .sort((a, b) => (b.exact - a.exact) || (a.ayahN - b.ayahN));
   box.classList.remove("hidden");
   if (!hits.length) {
     box.innerHTML = '<p class="center">এই সূরায় কোনো আয়াত পাওয়া যায়নি।</p>';
     return;
   }
   const s = surahs.find((x) => x.n === currentSurah);
-  const spellNote = !note && !hits.some((d) => d.exact)
+  const spellNote = !note && !lemma && !hits.some((d) => d.exact)
     ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
-  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
-    `<p class="search-count">এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:</p>` +
+  const lemmaNote = lemma
+    ? `“${q.trim()}” (${lemma.lemmas.join("، ")}) শব্দের সব রূপ খোঁজা হয়েছে` : note;
+  box.innerHTML = (lemmaNote ? `<p class="search-count">${esc(lemmaNote)}</p>` : "") + spellNote +
+    `<p class="search-count">${lemma
+      ? `এই সূরায় শব্দটি ${bnNum(lemmaInSurah.length)} বার, ${bnNum(hits.length)}টি আয়াতে পাওয়া গেছে:`
+      : `এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:`}</p>` +
     hits.map((d) => {
       // Snippet from ONE field (Bengali first), never the concatenated
       // searchText — mixing Arabic+Bengali+English in one line rendered
@@ -2385,7 +2511,7 @@ function inSurahSearch(q) {
       const snip = d.fields.bn || d.fields.en || "";
       return `<button class="search-hit" data-surah-hit="${d.ayahN}">
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>
-        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, terms)}</span>
+        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, lemma ? [...terms, ...(d._lemmaForms || [])] : terms)}</span>
         <span class="hit-snippet" dir="auto">${highlightText(snip, terms)}</span>
       </button>`;
     }).join("");
