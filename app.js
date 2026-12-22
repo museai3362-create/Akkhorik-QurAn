@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.40.2"; // SINGLE source of truth for running version
+const APP_VERSION = "3.40.3"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1386,7 +1386,7 @@ async function fetchSurah(n) {
 
 function wordsHtml(words) {
   return `<div class="label">শব্দে শব্দে অর্থ (বাংলা · English)</div><div class="words">` +
-    words.map(([ar, bn, en]) => `<span class="word"><span class="w-ar" lang="ar">${esc(ar)}</span><br><span class="w-bn">${esc(bn)}</span>${en ? `<br><span class="w-en">${esc(en)}</span>` : ""}</span>`).join("") +
+    words.map(([ar, bn, en]) => `<span class="word"><span class="w-ar" lang="ar">${esc(ar)}</span><span class="w-bn">${esc(bn)}</span>${en ? `<span class="w-en">${esc(en)}</span>` : ""}</span>`).join("") +
     `</div>`;
 }
 
