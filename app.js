@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.38.4"; // SINGLE source of truth for running version
+const APP_VERSION = "3.39.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2880,7 +2880,13 @@ async function init() {
   }
   if (surahs.length) renderList();
   else $("surahList").innerHTML = "<li class='center'>সূরার তালিকা লোড হয়নি। ইন্টারনেট চালু করে অ্যাপটা একবার খুলে ডাটা সেভ ১০০% হতে দাও।</li>";
-  const boot = $("bootSplash"); if (boot) boot.remove();
+  // Loading screen (v3.39.0): fade out when ready; brief minimum so the
+  // Islamic animation is actually seen, app is already rendered beneath.
+  const boot = $("bootSplash");
+  if (boot) {
+    const wait = Math.max(0, 1100 - performance.now());
+    setTimeout(() => { boot.classList.add("boot-hide"); setTimeout(() => boot.remove(), 500); }, wait);
+  }
   initSurahTouch();
   initHitTouch();
   initAyahTouch();
