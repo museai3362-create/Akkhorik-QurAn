@@ -2110,3 +2110,47 @@ html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
 }
 .surah-card.surah-active .surah-num,.surah-card.surah-active .surah-chevron,
 .ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref{animation:none !important}
+
+/* ---------- v3.42.13: dark scroll flicker ROOT fix ----------
+   Verified from user's video frames: a bright gold gradient flash
+   covered the whole touched card (bright-pixel share jumped
+   0.5% -> 5.2% for one frame). Cause: the Y1 border was a MASKED
+   ::before gradient overlay; on the phone the mask composite
+   intermittently failed while scrolling, painting the full
+   gradient over the card. Old shimmer/sparkle pseudo layers also
+   remained in the cascade underneath.
+   Fix: NO mask, NO pseudo overlay. Multicolour border via the
+   classic padding-box/border-box background (exactly Demo Y1),
+   ::before removed entirely, ::after is only the small crescent
+   (explicit size/position reset so it can never cover the card). */
+.surah-card::before,.search-hit::before,
+.ayah.reading-active::before,.ayah.ayah-touched::before,
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  content:none !important;display:none !important;background:none !important;
+}
+.surah-card::after,.search-hit::after{
+  content:none !important;display:none !important;background:none !important;
+}
+.ayah.reading-active,.ayah.ayah-touched,
+.surah-card.surah-active,.search-hit.hit-active,
+.ayah.playing.reading-active,.ayah.playing.ayah-touched,
+html.dark .ayah.reading-active,html.dark .ayah.ayah-touched,
+html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
+  border:4px solid transparent !important;border-radius:24px;
+  background:
+    linear-gradient(var(--card),var(--card)) padding-box,
+    linear-gradient(120deg,#0b3d2e,#34c77b,#d4af37,#fff3b0,#0b3d2e) border-box !important;
+  animation:none !important;box-shadow:none !important;overflow:visible;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after,
+.surah-card.surah-active::after,.search-hit.hit-active::after{
+  content:"☾" !important;display:block !important;
+  position:absolute;top:-15px;right:20px;left:auto !important;bottom:auto !important;
+  width:auto !important;height:auto !important;padding:0 !important;
+  background:none !important;opacity:1 !important;z-index:3;pointer-events:none;
+  color:#d4af37;font-size:24px;line-height:1;text-shadow:none !important;
+  animation:aqY1Bob 1.8s ease-in-out infinite !important;
+}
+/* constant 4px layout border on every card: active state never
+   changes card height, so no scroll jump when highlight moves */
+.ayah,.surah-card,.search-hit{border-width:4px !important}
