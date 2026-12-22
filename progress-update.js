@@ -85,6 +85,33 @@ function markRead(surah, ayah) {
   }
   setLastRead(surah, ayah);
 }
+/* v3.42.6: dwell tracking tied to the current reading ayah (the
+   glowing card). The IntersectionObserver alone stopped counting:
+   tall ayah cards crossing its thresholds fired "not enough visible"
+   entries that cancelled the dwell timer again and again, so the
+   per-surah % never moved. Now whichever ayah stays the reading
+   ayah for ~1.8s counts as read; fast scrolling keeps changing it,
+   so skipped ayahs still do not count. */
+let dwellKey = null, dwellTimer = null;
+function trackReadingAyah(surah, ayah) {
+  if (!surah || !ayah) return;
+  const key = surah + ":" + ayah;
+  if (key === dwellKey) return;
+  dwellKey = key;
+  if (dwellTimer) clearTimeout(dwellTimer);
+  const fire = () => {
+    dwellTimer = null;
+    if (dwellKey !== key) return;
+    if (currentView !== "readerView" || renderedSurah !== surah) return;
+    const until = window.__aqLandingUntil ? window.__aqLandingUntil() : 0;
+    if (Date.now() < until) { // programmatic jump still settling: wait it out
+      dwellTimer = setTimeout(fire, until - Date.now() + 300);
+      return;
+    }
+    markRead(surah, ayah);
+  };
+  dwellTimer = setTimeout(fire, 1800);
+}
 function setupReadTracking(n) {
   if (readObserver) readObserver.disconnect();
   readTimers.forEach((t) => clearTimeout(t));
@@ -96,8 +123,8 @@ function setupReadTracking(n) {
       // Enough of the card on screen (cards can be taller than the
       // viewport, so use visible height, not only ratio).
       const enough = en.isIntersecting &&
-        (en.intersectionRect.height >= Math.min(160, en.target.offsetHeight * 0.35) ||
-         en.intersectionRatio >= 0.3);
+        (en.intersectionRect.height >= Math.min(120, en.target.offsetHeight * 0.25) ||
+         en.intersectionRatio >= 0.2);
       if (enough && currentView === "readerView" && renderedSurah === n) {
         visibleAyahs.add(ayah);
         if (!readTimers.has(ayah)) {
@@ -109,7 +136,10 @@ function setupReadTracking(n) {
               markRead(n, ayah);
           }, 2500));
         }
-      } else {
+      } else if (!en.isIntersecting) {
+        // Only leaving the screen cancels dwell. A threshold crossing
+        // while still partly visible must not cancel it (v3.42.6 bug:
+        // tall cards kept cancelling their own timer, % never moved).
         visibleAyahs.delete(ayah);
         if (readTimers.has(ayah)) { clearTimeout(readTimers.get(ayah)); readTimers.delete(ayah); }
       }

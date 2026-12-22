@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.5"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.6"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -818,6 +818,8 @@ function restoreSearchReturn() {
 function setReadingAyah(ayahN) {
   if (!ayahN || readingAyah === ayahN) {
     if (ayahN) { const c = $("ayah-" + ayahN); if (c) c.classList.add("reading-active"); }
+    if (ayahN && renderedSurah && typeof trackReadingAyah === "function")
+      trackReadingAyah(renderedSurah, ayahN);
     return;
   }
   document.querySelectorAll("#ayahList .ayah.reading-active")
@@ -827,6 +829,8 @@ function setReadingAyah(ayahN) {
   if (card) card.classList.add("reading-active");
   const sel = $("readerAyahSelect");
   if (sel && document.activeElement !== sel) sel.value = String(ayahN);
+  if (renderedSurah && typeof trackReadingAyah === "function")
+    trackReadingAyah(renderedSurah, ayahN);
 }
 let readingRaf = 0;
 let readingTops = null; // cached document tops of ayah cards
@@ -1767,7 +1771,7 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.5) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.6) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
    that ayah from the selected Bengali tafsir on Quran.com. The select
    box at the top lists all four; the last choice is remembered.
