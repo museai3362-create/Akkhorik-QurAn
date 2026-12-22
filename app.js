@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.34.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.34.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2652,17 +2652,36 @@ async function init() {
    Prominent install buttons on home + sidebar. Native dialog when the
    browser offers beforeinstallprompt; otherwise Bengali step-by-step
    manual instructions. Hidden when already running installed. */
-let deferredInstall = null;
+let deferredInstall = window.__installPrompt || null;
+let relatedAppInstalled = false;
 function isInstalledApp() {
   return window.matchMedia("(display-mode: standalone)").matches ||
     window.matchMedia("(display-mode: fullscreen)").matches ||
     window.navigator.standalone === true;
 }
 function refreshInstallButtons() {
-  const hide = isInstalledApp();
+  const standalone = isInstalledApp();
   ["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
-    const b = $(id); if (b) b.classList.toggle("hidden", hide);
+    const b = $(id); if (!b) return;
+    b.classList.toggle("hidden", standalone);
+    if (!standalone && relatedAppInstalled) {
+      const strong = b.querySelector("strong, .opt-main");
+      if (strong) strong.textContent = "✓ অ্যাপ ইনস্টল করা আছে";
+      const go = b.querySelector(".install-banner-go");
+      if (go) go.textContent = "খোলো →";
+      const sub = b.querySelector("small, .opt-sub");
+      if (sub) sub.textContent = "হোম স্ক্রিনের AL QurAn আইকন থেকে সরাসরি খোলো";
+    }
   });
+}
+async function checkRelatedInstalled() {
+  try {
+    if (navigator.getInstalledRelatedApps) {
+      const apps = await navigator.getInstalledRelatedApps();
+      if (apps && apps.length) relatedAppInstalled = true;
+    }
+  } catch (e) { /* not supported */ }
+  refreshInstallButtons();
 }
 function showInstallHelp() {
   const ua = navigator.userAgent || "";
@@ -2685,23 +2704,48 @@ function showInstallHelp() {
     <h2>📲 অ্যাপ ইনস্টল করো</h2>
     <p>তোমার এই ব্রাউজার সরাসরি ইনস্টলের বাটন দিচ্ছে না, তাই হাতে ইনস্টল করতে হবে:</p>
     ${steps}
-    <p class="install-note">ইনস্টল হয়ে গেলে হোম স্ক্রিনের <strong>AL QurAn</strong> আইকন থেকে অ্যাপ খুলবে, ব্রাউজারের ঠিকানার বার থাকবে না। মেনুতে অপশনটা না পেলে পেজটা একবার রিলোড করে আবার এই বাটনে চাপ দাও।</p>
+    <p class="install-note">ইনস্টল হয়ে গেলে হোম স্ক্রিনের <strong>AL QurAn</strong> আইকন থেকে অ্যাপ খুলবে, ব্রাউজারের ঠিকানার বার থাকবে না।</p>
     <button id="installHelpCloseBtn" class="primary-btn" type="button">বুঝেছি</button>
   </div>`, { kind: "install-help" });
   const c = $("installHelpCloseBtn"); if (c) c.onclick = closeModal;
 }
+function showAlreadyInstalled() {
+  openModal(`<div class="install-help">
+    <h2>✓ অ্যাপ ইনস্টল করা আছে</h2>
+    <p>AL QurAn তোমার ফোনে আগে থেকেই ইনস্টল করা আছে। হোম স্ক্রিনের <strong>AL QurAn</strong> আইকনে চাপ দিলেই অ্যাপ খুলবে।</p>
+    <button id="installHelpCloseBtn" class="primary-btn" type="button">বুঝেছি</button>
+  </div>`, { kind: "install-help" });
+  const c = $("installHelpCloseBtn"); if (c) c.onclick = closeModal;
+}
+function waitForInstallPrompt(ms) {
+  if (deferredInstall || window.__installPrompt) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(false), ms);
+    window.addEventListener("installpromptready", () => { clearTimeout(t); resolve(true); }, { once: true });
+  });
+}
 async function handleInstallClick() {
   if (isInstalledApp()) { refreshInstallButtons(); return; }
+  if (relatedAppInstalled) { showAlreadyInstalled(); return; }
+  if (!deferredInstall && window.__installPrompt) deferredInstall = window.__installPrompt;
+  if (!deferredInstall) {
+    // Chrome may fire beforeinstallprompt a moment after load — wait briefly
+    // so the DIRECT install dialog appears instead of instructions.
+    await waitForInstallPrompt(3000);
+    if (!deferredInstall && window.__installPrompt) deferredInstall = window.__installPrompt;
+  }
   if (deferredInstall) {
     const promptEvent = deferredInstall;
-    deferredInstall = null;
+    deferredInstall = null; window.__installPrompt = null;
     try {
       promptEvent.prompt();
       const choice = await promptEvent.userChoice;
-      if (choice && choice.outcome === "accepted") refreshInstallButtons();
+      if (choice && choice.outcome === "accepted") { relatedAppInstalled = true; refreshInstallButtons(); }
     } catch (e) { showInstallHelp(); }
     return;
   }
+  await checkRelatedInstalled();
+  if (relatedAppInstalled) { showAlreadyInstalled(); return; }
   showInstallHelp();
 }
 window.addEventListener("beforeinstallprompt", (e) => {
@@ -2709,14 +2753,19 @@ window.addEventListener("beforeinstallprompt", (e) => {
   deferredInstall = e;
   refreshInstallButtons();
 });
+window.addEventListener("installpromptready", () => {
+  if (window.__installPrompt) deferredInstall = window.__installPrompt;
+  refreshInstallButtons();
+});
 window.addEventListener("appinstalled", () => {
-  deferredInstall = null;
+  deferredInstall = null; relatedAppInstalled = true;
   refreshInstallButtons();
 });
 ["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
   const b = $(id); if (b) b.addEventListener("click", handleInstallClick);
 });
 refreshInstallButtons();
+checkRelatedInstalled();
 
 /* Live-update checking (poll + banner with changelog) lives in
    initLiveUpdate() above — no more silent reloads. */
