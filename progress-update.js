@@ -119,16 +119,22 @@ function topmostVisibleAyah() {
 /* ----- Place save / restore ----- */
 function capturePlace(reason) {
   const ayah = currentView === "readerView"
-    ? (topmostVisibleAyah() ||
+    ? (readingAyah || topmostVisibleAyah() ||
        (player.surah === currentSurah ? player.ayah : null) ||
        (lastRead && lastRead.surah === currentSurah ? lastRead.ayah : 1))
     : null;
   return {
     reason: reason || "hide",
-    view: currentView === "readerView" ? "reader" : currentView === "aboutView" ? "about" : "home",
+    view: currentView === "readerView" ? "reader"
+      : currentView === "panelView" ? "panel"
+      : currentView === "aboutView" ? "about" : "home",
+    panel: currentView === "panelView" ? currentPanel : null,
     surah: currentSurah, ayah, scrollY: window.scrollY,
+    homeAnchorSurah: homeAnchorSurah || null,
     homeSearch: $("searchInput") ? $("searchInput").value : "",
     surahSearch: $("surahSearchInput") ? $("surahSearchInput").value : "",
+    searchReturn: searchReturn || null,
+    activeHitKey: activeHitKey || null,
     audio: player.surah ? {
       mode: player.mode, surah: player.surah, ayah: player.ayah,
       single: !!player.single, active: !!player.active,
@@ -137,8 +143,33 @@ function capturePlace(reason) {
     ts: Date.now(),
   };
 }
+let restoringPlace = false;
 function savePlace(reason) {
+  // Never overwrite the saved place with the half-restored screen
+  // while a restore is still running (scroll-settle fires meanwhile).
+  if (restoringPlace && reason !== "update") return;
   try { localStorage.setItem("aq-place", JSON.stringify(capturePlace(reason))); } catch (e) {}
+}
+/* Re-apply an exact scroll position as fonts/layout settle; a manual
+   touch/wheel/key cancels so the page never yanks away from him. */
+function restoreExactScroll(y) {
+  if (!y) return;
+  const view = currentView;
+  let cancelled = false;
+  const cancel = () => { cancelled = true; cleanup(); };
+  const cleanup = () => {
+    window.removeEventListener("touchstart", cancel);
+    window.removeEventListener("wheel", cancel);
+    window.removeEventListener("keydown", cancel);
+  };
+  window.addEventListener("touchstart", cancel, { passive: true });
+  window.addEventListener("wheel", cancel, { passive: true });
+  window.addEventListener("keydown", cancel);
+  const apply = () => { if (!cancelled && currentView === view) window.scrollTo(0, y); };
+  requestAnimationFrame(apply);
+  [120, 350, 700, 1200].forEach((ms) => setTimeout(apply, ms));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(apply);
+  setTimeout(cleanup, 1800);
 }
 let toastTimer = null;
 function showToast(msg) {
@@ -151,32 +182,68 @@ function showToast(msg) {
 }
 async function restorePlace(place, afterUpdate) {
   if (!place) { if (afterUpdate) showToast("✓ আপডেট হয়েছে"); return; }
-  if (place.audio && place.audio.mode) {
-    player.mode = place.audio.mode;
-    try { localStorage.setItem("aq-audio-mode", player.mode); } catch (e) {}
-    updatePlayerUi();
-  }
-  if (place.view === "reader" && place.surah) {
-    history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
-    await openSurah(place.surah, place.ayah || 1, { flash: true });
-    if (place.surahSearch) {
-      $("surahSearchInput").value = place.surahSearch;
-      inSurahSearch(place.surahSearch);
+  restoringPlace = true;
+  try {
+    if (place.audio && place.audio.mode) {
+      player.mode = place.audio.mode;
+      try { localStorage.setItem("aq-audio-mode", player.mode); } catch (e) {}
+      updatePlayerUi();
     }
-    if (place.audio && place.audio.surah && place.audio.ayah) {
-      restoredAudio = place.audio; // paused at that ayah; never autoplay
-      playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ চাপলে সেখান থেকে শুনতে পারবে।`);
+    if (place.homeAnchorSurah) homeAnchorSurah = place.homeAnchorSurah;
+    if (place.view === "reader" && place.surah) {
+      history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
+      // Exact scroll, not just the ayah top: he lands mid-ayah exactly
+      // where he left, with that ayah glowing.
+      if ((place.scrollY || 0) > 10)
+        await openSurah(place.surah, undefined, { scrollY: place.scrollY });
+      else
+        await openSurah(place.surah, place.ayah || 1, { flash: true });
+      if (place.ayah) {
+        setReadingAyah(place.ayah);
+        const sel = $("readerAyahSelect");
+        if (sel) sel.value = String(place.ayah);
+        const card = $("ayah-" + place.ayah);
+        if (card) { card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 2200); }
+      }
+      restoreExactScroll(place.scrollY || 0);
+      if (place.surahSearch) {
+        $("surahSearchInput").value = place.surahSearch;
+        inSurahSearch(place.surahSearch);
+      }
+      if (place.audio && place.audio.surah && place.audio.ayah) {
+        restoredAudio = place.audio; // paused at that ayah; never autoplay
+        playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ চাপলে সেখান থেকে শুনতে পারবে।`);
+      }
+    } else if (place.view === "panel" && place.panel) {
+      history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
+      pushNav({ view: "panel", panel: place.panel });
+      showPanelUi(place.panel, place.scrollY || 0);
+      restoreExactScroll(place.scrollY || 0);
+    } else if (place.view === "about") {
+      history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
+      openAbout();
+      restoreExactScroll(place.scrollY || 0);
+    } else {
+      const q = place.homeSearch || "";
+      if (q) {
+        $("searchInput").value = q;
+        renderList(q);
+        syncSearchClear();
+        await liveSearch(q); // search results come back too
+      }
+      searchReturn = place.searchReturn || null;
+      activeHitKey = place.activeHitKey || null;
+      show("homeView", place.scrollY || 0);
+      homeScrollY = place.scrollY || 0;
+      renderContinue();
+      const box = $("searchResults");
+      if (box) applyActiveHit(box);
+      applyActiveSurahRow();
+      restoreExactScroll(place.scrollY || 0);
     }
-  } else if (place.view === "about") {
-    history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
-    openAbout();
-  } else {
-    if (place.homeSearch) {
-      $("searchInput").value = place.homeSearch;
-      renderList(place.homeSearch);
-    }
-    show("homeView", place.scrollY || 0);
-    renderContinue();
+  } finally {
+    restoringPlace = false;
+    savePlace("restored");
   }
   if (afterUpdate) showToast("✓ আপডেট হয়েছে — আগের জায়গায় ফিরে এসেছো");
 }

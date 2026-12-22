@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.37.3"; // SINGLE source of truth for running version
+const APP_VERSION = "3.38.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -30,6 +30,9 @@ let homeAnchorSurah = null;
    so back from the ayah lands on that same result card, still animating. */
 let searchReturn = null;
 let activeHitKey = null;
+let currentPanel = null; // option panel currently open (for place restore)
+let readingAyah = null; // ayah being read now (cute highlight, v3.38.0)
+let readingCards = []; // rendered ayah cards, cached for scroll tracking
 
 function applyFonts() {
   document.documentElement.style.setProperty("--ar-size", fonts.ar + "px");
@@ -340,6 +343,7 @@ const PANEL_TITLES = {
   offline: "অফলাইন ডাউনলোড",
 };
 function showPanelUi(kind, scrollY = 0) {
+  currentPanel = kind;
   $("panelTitle").textContent = PANEL_TITLES[kind] || "";
   $("pickerPanel").classList.toggle("hidden", kind !== "picker");
   document.querySelector(".bookmark-panel").classList.toggle("hidden", kind !== "bookmarks");
@@ -360,6 +364,7 @@ function openPanel(kind) {
   if (currentView === "panelView" && history.state && history.state.panel === kind) return;
   pushNav({ view: "panel", panel: kind });
   showPanelUi(kind, 0);
+  savePlace("panel");
 }
 
 /* ---------- Sticky-bar-aware scrolling ----------
@@ -475,6 +480,7 @@ function goHome(scrollY = 0, glow = false) {
   else if (glow && homeAnchorSurah) glowLastSurah();
   renderContinue();
   renderBookmarksHome();
+  setTimeout(() => savePlace("home"), 400);
   if (target > 0) {
     // Re-apply after layout/fonts settle; if still far from the tapped
     // surah card, land on that card instead of the top of the list.
@@ -752,6 +758,83 @@ function restoreSearchReturn() {
   requestAnimationFrame(run);
   setTimeout(run, 80);
   setTimeout(run, 300);
+}
+
+/* ---------- Current-ayah cute highlight (v3.38.0) ----------
+   Inside a surah, the ayah being read glows like the surah list:
+   gold shimmer, pulsing glow, sparkles, gentle breathing, pulsing
+   ayah-number pill. It moves to the next ayah as he scrolls; touch /
+   mouse hover moves it too and the last touched ayah keeps glowing.
+   Playback (.playing, emerald) and search-word highlights (<mark>)
+   stay visually separate and keep working on the same card. */
+function setReadingAyah(ayahN) {
+  if (!ayahN || readingAyah === ayahN) {
+    if (ayahN) { const c = $("ayah-" + ayahN); if (c) c.classList.add("reading-active"); }
+    return;
+  }
+  document.querySelectorAll("#ayahList .ayah.reading-active")
+    .forEach((el) => el.classList.remove("reading-active"));
+  readingAyah = ayahN;
+  const card = $("ayah-" + ayahN);
+  if (card) card.classList.add("reading-active");
+  const sel = $("readerAyahSelect");
+  if (sel && document.activeElement !== sel) sel.value = String(ayahN);
+}
+let readingRaf = 0;
+function updateReadingFromScroll() {
+  if (currentView !== "readerView" || !readingCards.length) return;
+  if (Date.now() < landingUntil) return; // programmatic jump settling
+  // Reading line: a little below the sticky bars, where his eyes are.
+  const line = stickyOffset() + Math.min(170, window.innerHeight * 0.26);
+  let candidate = null;
+  for (const el of readingCards) {
+    const r = el.getBoundingClientRect();
+    if (r.top > line) break;
+    candidate = el;
+    if (r.bottom > line) break;
+  }
+  if (!candidate) candidate = readingCards.find((el) => el.getBoundingClientRect().bottom > stickyOffset());
+  if (candidate) setReadingAyah(Number(candidate.id.replace("ayah-", "")));
+}
+function queueReadingUpdate() {
+  if (readingRaf) return;
+  readingRaf = requestAnimationFrame(() => { readingRaf = 0; updateReadingFromScroll(); });
+}
+function initAyahTouch() {
+  const list = $("ayahList");
+  if (!list) return;
+  const at = (x, y) => {
+    const el = document.elementFromPoint(x, y);
+    const card = el && el.closest ? el.closest("#ayahList .ayah") : null;
+    if (card) {
+      const r = card.getBoundingClientRect();
+      if (r.width && r.height) {
+        card.style.setProperty("--tx", ((x - r.left) / r.width * 100).toFixed(1) + "%");
+        card.style.setProperty("--ty", ((y - r.top) / r.height * 100).toFixed(1) + "%");
+      }
+      setReadingAyah(Number(card.id.replace("ayah-", "")));
+    }
+  };
+  let raf = 0;
+  const queue = (x, y) => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; at(x, y); });
+  };
+  list.addEventListener("touchstart", (e) => {
+    const t = e.touches[0]; if (t) at(t.clientX, t.clientY);
+  }, { passive: true });
+  list.addEventListener("touchmove", (e) => {
+    const t = e.touches[0]; if (t) queue(t.clientX, t.clientY);
+  }, { passive: true });
+  /* Finger lifted / mouse left: last touched ayah keeps glowing. */
+  list.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return; // mouse/pen hover
+    queue(e.clientX, e.clientY);
+  }, { passive: true });
+  list.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") return;
+    at(e.clientX, e.clientY);
+  });
 }
 
 function renderList(filter = "") {
@@ -1404,6 +1487,9 @@ async function openSurah(n, jumpAyah, opts = {}) {
     html += verses.map((v) => ayahHtml(s, v)).join("");
     $("ayahList").innerHTML = html;
     renderedSurah = n;
+    readingCards = [...document.querySelectorAll("#ayahList .ayah")];
+    readingAyah = null;
+    setReadingAyah(jumpAyah || 1);
     if (opts.searchQ && jumpAyah) applySearchHighlight(opts.searchQ, jumpAyah);
     setupReadTracking(n);
     updateReaderReadProgress(n);
@@ -2774,6 +2860,7 @@ async function init() {
   const boot = $("bootSplash"); if (boot) boot.remove();
   initSurahTouch();
   initHitTouch();
+  initAyahTouch();
   if (typeof ensureOfflineData === "function")
     setTimeout(() => ensureOfflineData(), 600);
   renderContinue();
@@ -2787,6 +2874,7 @@ async function init() {
     clearTimeout(searchTimer);
     syncSearchClear();
     searchTimer = setTimeout(() => liveSearch(e.target.value), 160);
+    setTimeout(() => savePlace("search"), 900);
   });
   const clearBtn = $("searchClearBtn");
   if (clearBtn) clearBtn.addEventListener("click", () => {
@@ -2806,6 +2894,7 @@ async function init() {
   $("surahSearchInput").addEventListener("input", (e) => {
     clearTimeout(surahSearchTimer);
     surahSearchTimer = setTimeout(() => inSurahSearch(e.target.value), 200);
+    setTimeout(() => savePlace("search"), 900);
   });
   initPlayer();
   initLiveUpdate();
@@ -2831,6 +2920,7 @@ async function init() {
     const tb = $("backTopBtn");
     if (tb) tb.classList.toggle("show", window.scrollY > 1400);
     if (currentView === "homeView") homeScrollY = window.scrollY;
+    queueReadingUpdate();
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => {
       if (modalOpen) return;
@@ -2895,8 +2985,19 @@ async function init() {
   } else if (location.hash === "#about") {
     history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
     openAbout();
+  } else if (/^#panel-/.test(location.hash)) {
+    history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
+    openPanel(location.hash.replace("#panel-", "") || "picker");
   } else {
-    replaceNav({ view: "home", scrollY: 0 });
+    // Exact place restore (v3.38.0): minimize, swipe from recents or
+    // restart the phone — reopening lands exactly where he was
+    // (surah, ayah, scroll, search, panel), saved continuously.
+    let place = null;
+    try { place = JSON.parse(localStorage.getItem("aq-place") || "null"); } catch (e) {}
+    if (place && (place.view !== "home" || place.scrollY > 0 || place.homeSearch))
+      restorePlace(place, false);
+    else
+      replaceNav({ view: "home", scrollY: 0 });
   }
 }
 
