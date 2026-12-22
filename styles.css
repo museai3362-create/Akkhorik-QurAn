@@ -1430,3 +1430,6 @@ body.player-active .back-top{bottom:calc(var(--player-space,150px) + 18px + env(
 }
 .sidebar .opt-install .opt-main{font-weight:800;color:var(--emerald-800)}
 .sidebar .opt-install .opt-icon{background:linear-gradient(145deg,var(--emerald-700),var(--emerald-900));color:#ffe9a8}
+
+/* v3.37.3: install option is sidebar-only — never on home, any state */
+#homeView .install-card,#homeView .home-install,#homeView #homeInstallBtn,#homeView #installCard{display:none!important}

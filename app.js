@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.37.2"; // SINGLE source of truth for running version
+const APP_VERSION = "3.37.3"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2900,10 +2900,21 @@ async function init() {
   }
 }
 
-/* ---------- In-app install (sidebar only, v3.37.2) ----------
-   Install option lives ONLY in the sidebar (user request) — no home
-   install card. Native dialog when the browser offers
-   beforeinstallprompt; otherwise Bengali step-by-step instructions. */
+/* ---------- In-app install (sidebar only, v3.37.3) ----------
+   v3.37.3: a phone still showed the old home install card from its
+   cached shell after v3.37.2 removed it. Belt and braces: strip any
+   legacy install card found inside the home view, in every state
+   (not installed / installed / prompt available), whenever install
+   UI refreshes. Install lives ONLY in the sidebar. */
+function removeHomeInstallCards() {
+  document.querySelectorAll(
+    "#homeView #homeInstallBtn, #homeView #installCard, " +
+    "#homeView .install-card, #homeView .home-install, " +
+    "#homeView [data-install-card]"
+  ).forEach((el) => el.remove());
+}
+/* Native dialog when the browser offers beforeinstallprompt;
+   otherwise Bengali step-by-step instructions (sidebar only). */
 let deferredInstall = window.__installPrompt || null;
 let relatedAppInstalled = false;
 function isInstalledApp() {
@@ -2912,6 +2923,7 @@ function isInstalledApp() {
     window.navigator.standalone === true;
 }
 function refreshInstallButtons() {
+  removeHomeInstallCards();
   const standalone = isInstalledApp();
   ["sidebarInstallBtn"].forEach((id) => {
     const b = $(id); if (!b) return;
@@ -3028,7 +3040,7 @@ checkRelatedInstalled();
    initLiveUpdate() above — no more silent reloads. */
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").then((reg) => {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
     reg.update();
     reg.addEventListener("updatefound", () => setTimeout(checkForUpdate, 800));
   }).catch(() => {});

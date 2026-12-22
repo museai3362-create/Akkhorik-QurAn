@@ -229,6 +229,12 @@ function maybeShowUpdate() {
 }
 async function checkForUpdate() {
   try {
+    if ("serviceWorker" in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) reg.update().catch(() => {});
+    }
+  } catch (e) { /* ignore */ }
+  try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
     const v = await res.json();
