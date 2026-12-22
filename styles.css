@@ -1955,3 +1955,56 @@ html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
 html.dark #bootSplash{background:#000}
 html.dark ::selection{background:#8a6414;color:#fff}
 html.dark .theme-btn.on,html.dark .opt-theme.on{background:#241c05 !important;color:#ffe98a !important;border-color:var(--gold) !important}
+
+/* ---------- v3.42.9: Demo Y1 — শান্ত মাল্টিকালার বর্ডার + চাঁদ ----------
+   N3b-2 comet distracted reading; user picked Demo Y1 exactly:
+   4px multicolour gradient border (emerald->green->gold->pale),
+   gentle 2.4s pulse shadow, gold crescent top-right bobbing 1.8s.
+   Card keeps constant 2px layout border; 4px gradient band is a
+   masked ::before overlay (inset:-2px) so no jump. Background and
+   text unchanged. Pulse/crescent pause while scrolling. */
+.ayah.reading-active,.ayah.ayah-touched,
+.surah-card.surah-active,.search-hit.hit-active,
+.ayah.playing.reading-active,.ayah.playing.ayah-touched,
+html.dark .ayah.reading-active,html.dark .ayah.ayah-touched,
+html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
+  position:relative;border-radius:24px;
+  border:2px solid transparent;background:var(--card);
+  animation:aqY1Pulse 2.4s ease-in-out infinite;
+}
+@keyframes aqY1Pulse{
+  0%,100%{box-shadow:0 8px 22px rgba(11,61,46,.12)}
+  50%{box-shadow:0 10px 30px rgba(212,175,55,.35)}
+}
+.ayah.reading-active::before,.ayah.ayah-touched::before,
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  content:"";position:absolute;inset:-2px;z-index:2;pointer-events:none;
+  border:none;border-radius:24px;padding:4px;opacity:1;
+  background:linear-gradient(120deg,#0b3d2e,#34c77b,#d4af37,#fff3b0,#0b3d2e);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:none;will-change:auto;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after,
+.surah-card.surah-active::after,.search-hit.hit-active::after{
+  content:"☾";position:absolute;top:-15px;right:20px;z-index:3;
+  pointer-events:none;background:none;opacity:1;
+  color:#d4af37;font-size:24px;line-height:1;
+  text-shadow:0 0 10px rgba(212,175,55,.8);
+  animation:aqY1Bob 1.8s ease-in-out infinite;
+}
+@keyframes aqY1Bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+body.is-scrolling .ayah.reading-active,body.is-scrolling .ayah.ayah-touched,
+body.is-scrolling .surah-card.surah-active,body.is-scrolling .search-hit.hit-active,
+body.is-scrolling .ayah.reading-active::after,body.is-scrolling .ayah.ayah-touched::after,
+body.is-scrolling .surah-card.surah-active::after,body.is-scrolling .search-hit.hit-active::after{
+  animation-play-state:paused;
+}
+@media (prefers-reduced-motion:reduce){
+  .ayah.reading-active,.ayah.ayah-touched,
+  .surah-card.surah-active,.search-hit.hit-active,
+  .ayah.reading-active::after,.ayah.ayah-touched::after,
+  .surah-card.surah-active::after,.search-hit.hit-active::after{animation:none}
+}

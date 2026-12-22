@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.8"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.9"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const b = $(id); if (b) b.addEventListener("click", toggleNoArabic);
   });
 });
-/* থিম (v3.42.8): হালকা / ডার্ক (true AMOLED black). Persisted;
+/* থিম (v3.42.9): হালকা / ডার্ক (true AMOLED black). Persisted;
    html.dark set early in index.html so loading screen matches. */
 let darkTheme = (() => { try { return localStorage.getItem("aq-theme") === "dark"; } catch (e) { return false; } })();
 function applyTheme() {
@@ -1815,7 +1815,7 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.8) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.9) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
    that ayah from the selected Bengali tafsir on Quran.com. The select
    box at the top lists all four; the last choice is remembered.
