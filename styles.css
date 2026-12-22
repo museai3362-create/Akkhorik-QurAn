@@ -1849,3 +1849,109 @@ body.is-scrolling .surah-card.surah-active::before,body.is-scrolling .search-hit
   .ayah.reading-active::before,.ayah.ayah-touched::before,
   .surah-card.surah-active::before,.search-hit.hit-active::before{animation:none}
 }
+
+/* ---------- v3.42.8: ডার্ক থিম (true AMOLED black) ----------
+   Sidebar toggle হালকা/ডার্ক, persisted (aq-theme). Dark = #000 page,
+   #0a0a0a cards, white/gold/green high-contrast text everywhere.
+   Light theme untouched. Royal double-frame works in both. */
+.tafsir-ar{font-family:"AlQuran IndoPak","Amiri Quran","Scheherazade New",serif;font-size:1.28em;line-height:2;color:var(--emerald-800)}
+html.dark{color-scheme:dark;
+  --bg:#000;--bg2:#000;--card:#0a0a0a;--card2:#101010;
+  --ink:#f5f0dc;--muted:#c9c2ab;
+  --emerald-950:#000;--emerald-900:#050505;--emerald-800:#0a0a0a;
+  --emerald-700:#2fbf71;--emerald-600:#34c77b;--emerald-100:#123526;
+  --gold:#d4af37;--gold-dark:#ffe98a;--gold-soft:#8a6414;--gold-pale:#1c1808;
+  --line:#2e2a1c;--line-soft:#24211a;
+  --amber-bg:#241c05;--amber-line:#8a6414;--amber-ink:#ffe98a;
+  --shadow-sm:none;--shadow-md:0 10px 30px rgba(0,0,0,.6);--shadow-lg:0 22px 50px rgba(0,0,0,.8);
+}
+html.dark body{background:#000;color:var(--ink)}
+html.dark .topbar{background:#000;border-bottom:2px solid var(--gold);box-shadow:none}
+html.dark .hero,html.dark .reader-head,html.dark .player-panel,html.dark .continue,
+html.dark .picker-go,html.dark .quick-go,html.dark .reader-nav button,
+html.dark .offline-tab.active,html.dark .offline-btn.primary,html.dark .offline-all.primary{
+  background:#0a0a0a;color:#f5f0dc;border:1.5px solid var(--gold)}
+html.dark .hero-sub,html.dark .reader-meta,html.dark .reader-info,html.dark .player-status{color:#d8e6da}
+html.dark .progress-box,html.dark .picker-card,html.dark .search-card,html.dark .quick-jump,
+html.dark .offline-row,html.dark .tafsir-check,html.dark .data-tools,html.dark .bookmark-card,
+html.dark .modal-box,html.dark .sheet-body,html.dark .option-card,html.dark .diff-home-btn,
+html.dark .sidebar .opt-install{background:#0a0a0a;color:var(--ink);border-color:var(--line)}
+html.dark .sidebar{background:#000;color:var(--ink)}
+html.dark .sidebar-head{background:#000;border-bottom:2px solid var(--gold)}
+html.dark .sidebar-backdrop{background:rgba(0,0,0,.75)}
+html.dark .opt-main,html.dark .panel-head h2,html.dark .picker-label,html.dark .picker-head h2,
+html.dark .offline-name,html.dark .offline-head,html.dark .tafsir-check span,
+html.dark .data-tools-title,html.dark .modal-box h3,html.dark .search-title,
+html.dark .home-section-title{color:#ffe98a}
+html.dark .opt-sub,html.dark .picker-sub,html.dark .search-sub,html.dark .offline-intro,
+html.dark .offline-summary,html.dark .offline-state,html.dark .modal-sub,
+html.dark .data-tools-sub,html.dark .tafsir-check small{color:var(--muted)}
+html.dark .opt-icon{background:#141414;color:#ffe98a;border:1px solid var(--gold-soft)}
+html.dark .opt-continue{background:#0a0a0a;border:1.5px solid var(--gold);color:#f5f0dc}
+html.dark .opt-diff{background:#241c05;border-color:var(--amber-line)}
+html.dark .tafsir-check.all{background:#241c05;border-color:var(--gold)}
+html.dark input,html.dark select,html.dark textarea,html.dark .quick-field select,
+html.dark .reader-ayah-jump select,html.dark .picker-list{
+  background:#111 !important;color:#f5f0dc !important;border-color:var(--gold-soft);color-scheme:dark}
+html.dark input::placeholder,html.dark textarea::placeholder{color:#9a927a}
+html.dark .picker-option{color:var(--ink)}
+html.dark .picker-option:hover,html.dark .picker-option.active{background:#1c1808;border-color:var(--gold-soft)}
+html.dark .picker-opt-ar,html.dark .surah-ar,html.dark .search-hit .hit-ar{color:#9fd8b4}
+html.dark .search-clear{background:#1c1808;color:#ffe98a}
+html.dark .surah-card,html.dark .search-hit,html.dark .ayah{background:#0a0a0a;color:var(--ink);border-color:var(--line)}
+html.dark .surah-card:active,html.dark .search-hit:active{background:#141414}
+html.dark .surah-name,html.dark .ayah .literal,html.dark .ayah .general{color:#f5f0dc}
+html.dark .ayah .arabic,html.dark .bismillah{background:#050505;color:#fff}
+html.dark .arabic{color:#fff}
+html.dark .pron{color:#9fd8b4}
+html.dark .en-text{color:#d8d2bd}
+html.dark .label{color:#ffe98a}
+html.dark .word{background:#101010;border-color:var(--line)}
+html.dark .word .w-ar{color:#fff}
+html.dark .word .w-bn{color:#f5f0dc}
+html.dark .word .w-en{color:var(--muted)}
+html.dark .note{background:#181204;border-color:var(--amber-line);color:#f5f0dc}
+html.dark .note b{color:#ffe98a}
+html.dark .act-btn,html.dark .mark-btn,html.dark .fontbar button,html.dark .offline-btn,
+html.dark .offline-tab,html.dark .folder-chip,html.dark .folder-pick,html.dark .data-btn,
+html.dark .copy-row,html.dark .share-btn,html.dark .tafsir-btn{
+  background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
+html.dark .act-btn:active,html.dark .fontbar button:active{background:#241c05}
+html.dark .fontbar{background:#000;border-color:var(--line)}
+html.dark .fontbar span{color:var(--muted)}
+html.dark .diff-badge{background:#241c05;color:#ffe98a;border-color:var(--amber-line)}
+html.dark .diff-cat{background:#241c05;color:#ffe98a;border-color:var(--amber-line)}
+html.dark .badge.full{background:#123526;color:#9fd8b4;border-color:#2fbf71}
+html.dark .badge.partial{background:#241c05;color:#ffe98a;border-color:var(--amber-line)}
+html.dark .badge.words{background:#1a1a1a;color:#d8d2bd;border-color:#3a3a3a}
+html.dark .rev-pill{background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
+html.dark .ring-bg{stroke:#2a2a2a}
+html.dark .progress-bar,html.dark .rp-bar,html.dark .offline-bar{background:#262626}
+html.dark .read-progress .rp-line{color:#9fd8b4}
+html.dark .read-progress.done .rp-line{color:#ffe98a}
+html.dark .hit-mark,html.dark .cmp-box mark{background:#8a6414;color:#fff}
+html.dark .modal-overlay{background:rgba(0,0,0,.8)}
+html.dark .sheet-head{background:#000;border-bottom:2px solid var(--gold)}
+html.dark .sheet-foot{background:#0a0a0a;border-top-color:var(--line)}
+html.dark .tafsir-select{background:#111 !important;background-color:#111 !important;color:#ffe98a !important;-webkit-text-fill-color:#ffe98a;color-scheme:dark}
+html.dark .tafsir-select option{background:#111;color:#ffe98a}
+html.dark .tafsir-ar{color:#fff}
+html.dark .cmp-box{background:#0a0a0a;color:var(--ink)}
+html.dark .cmp-lit{background:#07130c;border-color:#2fbf71}
+html.dark .cmp-std{background:#181204;border-color:var(--amber-line)}
+html.dark .copy-preview{background:#101010;color:var(--ink);border-color:var(--line)}
+html.dark .search-skeleton span,html.dark .skeleton{background:linear-gradient(100deg,#141414 40%,#1e1e1e 50%,#141414 60%);background-size:220% 100%}
+html.dark .install-help .install-note{background:#241c05;border-color:var(--amber-line);color:#ffe98a}
+html.dark .offline-state.done{color:#9fd8b4}
+html.dark .offline-state.downloading{color:#ffe98a}
+html.dark .picker-msg{color:#ffb59d}
+html.dark .ayah.playing-ar .arabic,html.dark .bismillah.playing-ar{background:linear-gradient(180deg,rgba(212,175,55,.35),rgba(212,175,55,.22))}
+html.dark .ayah.playing-bn .literal:not(.en-text),html.dark .ayah.playing-bn .general:not(.en-text){background:rgba(212,175,55,.18)}
+html.dark .ayah.marked,html.dark .ayah.flash{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.5)}
+html.dark .ayah.reading-active,html.dark .ayah.ayah-touched,
+html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
+  background:#0a0a0a;border-color:transparent;
+  box-shadow:0 0 0 2px rgba(212,175,55,.65),0 0 0 6px rgba(52,199,123,.18),0 16px 40px rgba(0,0,0,.8)}
+html.dark #bootSplash{background:#000}
+html.dark ::selection{background:#8a6414;color:#fff}
+html.dark .theme-btn.on,html.dark .opt-theme.on{background:#241c05 !important;color:#ffe98a !important;border-color:var(--gold) !important}

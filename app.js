@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.7"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.8"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -66,6 +66,32 @@ document.addEventListener("DOMContentLoaded", () => {
   ["noArabicBtn", "noArabicBtnReader"].forEach((id) => {
     const b = $(id); if (b) b.addEventListener("click", toggleNoArabic);
   });
+});
+/* থিম (v3.42.8): হালকা / ডার্ক (true AMOLED black). Persisted;
+   html.dark set early in index.html so loading screen matches. */
+let darkTheme = (() => { try { return localStorage.getItem("aq-theme") === "dark"; } catch (e) { return false; } })();
+function applyTheme() {
+  document.documentElement.classList.toggle("dark", darkTheme);
+  const b = $("themeBtn");
+  if (b) {
+    b.classList.toggle("on", darkTheme);
+    b.setAttribute("aria-pressed", darkTheme ? "true" : "false");
+    const st = b.querySelector(".theme-state");
+    if (st) st.textContent = darkTheme ? "ডার্ক ☾" : "হালকা ☀";
+    const ic = b.querySelector(".opt-icon");
+    if (ic) ic.textContent = darkTheme ? "☀" : "☾";
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", darkTheme ? "#000000" : "#07271d");
+}
+function toggleTheme() {
+  darkTheme = !darkTheme;
+  try { localStorage.setItem("aq-theme", darkTheme ? "dark" : "light"); } catch (e) {}
+  applyTheme();
+}
+document.addEventListener("DOMContentLoaded", () => {
+  applyTheme();
+  const b = $("themeBtn"); if (b) b.addEventListener("click", toggleTheme);
 });
 
 function literalBadge(n) {
@@ -275,7 +301,7 @@ function openDiffPopup(ayahN) {
     <h3>⚠ পার্থক্য আছে</h3>
     <p class="modal-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)} — সাধারণ অনুবাদে আক্ষরিক থেকে পার্থক্য</p>
     <div class="diff-cats big">${diffCatLabels(diff).map((c) => `<span class="diff-cat">${esc(c)}</span>`).join("")}</div>
-    <p class="shan-text">${esc(diff.why || "")}</p>
+    <p class="shan-text">${wrapArabicText(esc(diff.why || ""))}</p>
     ${cmp("বাংলা — আক্ষরিক বনাম তাইসিরুল কুরআন", d.litBn || d.fields.bn, d.bnGeneral || "", "")}
     ${cmp("English — literal vs Saheeh International", d.litEn || d.fields.en, d.enGeneral || "", "en")}
     <p class="credit">হলুদ দাগে শুধু পার্থক্যের শব্দগুলো দেখানো হয়েছে — দুই অনুবাদে একই শব্দে দাগ নেই। আক্ষরিক অনুবাদে আরবির কাল, বাচ্য ও শব্দ ঠিক যেমন আছে তেমনই রাখা হয়েছে।</p>
@@ -1709,6 +1735,15 @@ function openCopyPopup(ayahN) {
 
 
 /* ---------- শানে নুযূল popup ---------- */
+/* Arabic inside tafsir/shan must use the same book-like IndoPak
+   Mushaf font as ayah Arabic: wrap every Arabic run in lang="ar". */
+const AR_RUN = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\s\u0640]*)/g;
+function wrapArabicText(text) {
+  return String(text).replace(AR_RUN, (m) => {
+    const t = m.replace(/\s+$/, "");
+    return '<span lang="ar" dir="rtl" class="tafsir-ar">' + t + "</span>" + m.slice(t.length);
+  });
+}
 function sanitizeTafsir(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   doc.querySelectorAll("script,style,iframe,img,a").forEach((el) => {
@@ -1716,6 +1751,15 @@ function sanitizeTafsir(html) {
   });
   doc.querySelectorAll("*").forEach((el) => {
     [...el.attributes].forEach((a) => el.removeAttribute(a.name));
+  });
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((n) => {
+    if (!/[\u0600-\u06FF]/.test(n.nodeValue)) return;
+    const span = doc.createElement("span");
+    span.innerHTML = wrapArabicText(n.nodeValue.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+    n.replaceWith(...span.childNodes);
   });
   return doc.body.innerHTML;
 }
@@ -1725,7 +1769,7 @@ async function openShanPopup(ayahN) {
   const key = `${d.surah.n}:${ayahN}`;
   let shanHtml;
   if (d.shanObj) {
-    shanHtml = `<p class="shan-text">${esc(d.shanObj.text)}</p>
+    shanHtml = `<p class="shan-text">${wrapArabicText(esc(d.shanObj.text))}</p>
       <p class="credit">উৎস: ${esc(d.shanObj.source)}</p>`;
   } else {
     shanHtml = `<p class="shan-text">নির্দিষ্ট শানে নুযূল পাওয়া যায়নি</p>` +
@@ -1771,7 +1815,7 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.7) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.8) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
    that ayah from the selected Bengali tafsir on Quran.com. The select
    box at the top lists all four; the last choice is remembered.
