@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.15"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.16"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -617,6 +617,7 @@ function reopenModalFromState(st) {
     else if (st.modalKind === "tafsir") openTafsirPopup(st.modalAyah);
     else if (st.modalKind === "diff") openDiffPopup(st.modalAyah);
     else if (st.modalKind === "share") openSharePopup(st.modalAyah);
+    else if (st.modalKind === "image") openImagePopup(st.modalAyah);
   } finally { reopeningModal = false; }
 }
 function onPopState(e) {
@@ -1663,6 +1664,7 @@ function ayahHtml(surah, verse) {
       bnGeneral, litEn || "", enGeneral,
       lit ? lit.words.map((w) => w.join(" ")).join(" ") :
         apiWordsText(verse)].join(" "),
+    arabicDisplay,
     shanObj: shan || null,
     shanKnown: key in window.SHAN,
     surah, ayahN,
@@ -1712,6 +1714,7 @@ function ayahHtml(surah, verse) {
         <button class="act-btn" data-play="${ayahN}">▶ শোনো</button>
         <button class="act-btn" data-copy="${ayahN}">কপি</button>
         <button class="act-btn share-btn" data-share="${ayahN}">শেয়ার</button>
+        <button class="act-btn" data-image="${ayahN}">ছবি</button>
         <button class="act-btn" data-shan="${ayahN}">শানে নুযূল</button>
         <button class="act-btn tafsir-btn" data-tafsir="${ayahN}">তাফসির</button>
         ${bookmarkBtnHtml(surahN, ayahN)}
@@ -1782,6 +1785,8 @@ async function openSurah(n, jumpAyah, opts = {}) {
       b.addEventListener("click", () => openCopyPopup(Number(b.dataset.copy))));
     document.querySelectorAll("[data-share]").forEach((b) =>
       b.addEventListener("click", () => openSharePopup(Number(b.dataset.share))));
+    document.querySelectorAll("[data-image]").forEach((b) =>
+      b.addEventListener("click", () => openImagePopup(Number(b.dataset.image))));
     document.querySelectorAll("[data-shan]").forEach((b) =>
       b.addEventListener("click", () => openShanPopup(Number(b.dataset.shan))));
     document.querySelectorAll("[data-tafsir]").forEach((b) =>
@@ -1831,6 +1836,140 @@ function closeModal() {
   // onPopState performs the actual UI close.
   if (history.state && history.state.modal) history.back();
   else closeModalUi();
+}
+
+
+/* ---------- Ayah image (v3.42.16) ----------
+   Per-ayah shareable picture, first demo design: green radial in light
+   mode, black in dark mode, gold double frame, Bismillah (Arabic IndoPak
+   + pronunciation) where the surah has one, divider, ayah Arabic in the
+   IndoPak Mushaf font, pronunciation, Bengali translation, reference.
+   Long ayahs get smaller text and a taller image — full ayah always. */
+const BISMILLAH_AR = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
+const BISMILLAH_PRON = "বিসমিল্লাহির রাহমানির রাহীম";
+function wrapCanvasText(ctx, text, maxW) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = []; let line = "";
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; }
+    else line = t;
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [""];
+}
+async function renderAyahImage(d) {
+  // IndoPak + Bengali fonts must be loaded before canvas draws, else the
+  // picture would fall back to a non-book Arabic font.
+  try {
+    await Promise.all([
+      document.fonts.load('60px "AlQuran IndoPak"', BISMILLAH_AR),
+      document.fonts.load('700 40px "Hind Siliguri"', "আক্ষরিক কোরআন"),
+      document.fonts.load('40px "Hind Siliguri"', "বাংলা"),
+    ]);
+    await document.fonts.ready;
+  } catch (e) {}
+  const W = 1080, pad = 90, maxW = W - pad * 2;
+  const f = d.fields;
+  const showBismillah = !!f.bismillah && !(d.surah.n === 1 && d.ayahN === 1);
+  const arabic = d.arabicDisplay || f.arabic || "";
+  const arSize = arabic.length < 60 ? 76 : arabic.length < 150 ? 64 : arabic.length < 320 ? 54 : 46;
+  const bnSize = (f.bn || "").length < 160 ? 42 : 38;
+  const meas = document.createElement("canvas").getContext("2d");
+  const AR = (px) => px + 'px "AlQuran IndoPak","Amiri Quran",serif';
+  const BN = (px, w) => (w ? w + " " : "") + px + 'px "Hind Siliguri","Noto Sans Bengali",sans-serif';
+  meas.font = AR(56); const bismLines = showBismillah ? wrapCanvasText(meas, BISMILLAH_AR, maxW) : [];
+  meas.font = AR(arSize); const arLines = wrapCanvasText(meas, arabic, maxW);
+  meas.font = BN(36); const pronLines = f.pron ? wrapCanvasText(meas, f.pron, maxW) : [];
+  meas.font = BN(bnSize); const bnLines = wrapCanvasText(meas, f.bn, maxW);
+  const arLH = arSize * 1.9, bnLH = bnSize * 1.75;
+  let H = 120 /*top pad*/ + 56 /*logo*/;
+  if (showBismillah) H += 34 + bismLines.length * 56 * 1.8 + 12 + 44 + 40 /*divider*/;
+  H += 30 + arLines.length * arLH;
+  if (pronLines.length) H += 18 + pronLines.length * 54;
+  H += 26 + bnLines.length * bnLH + 34 + 52 /*ref*/ + 110 /*bottom pad*/;
+  H = Math.max(760, Math.ceil(H));
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const dark = darkTheme;
+  if (dark) { ctx.fillStyle = "#000000"; ctx.fillRect(0, 0, W, H); }
+  else {
+    const g = ctx.createRadialGradient(W / 2, 0, 60, W / 2, 0, H * 0.95);
+    g.addColorStop(0, "#1d7a52"); g.addColorStop(0.55, "#0b3d2e"); g.addColorStop(1, "#06281e");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+  ctx.strokeStyle = "#d4af37"; ctx.lineWidth = 7; rr(26, 26, W - 52, H - 52, 44); ctx.stroke();
+  ctx.strokeStyle = "rgba(212,175,55,.55)"; ctx.lineWidth = 2.5; rr(48, 48, W - 96, H - 96, 34); ctx.stroke();
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  let y = 120;
+  ctx.fillStyle = "#d4af37"; ctx.font = BN(44, "700"); ctx.direction = "ltr";
+  ctx.fillText("আক্ষরিক কোরআন", W / 2, y); y += 56;
+  if (showBismillah) {
+    y += 34; ctx.fillStyle = "#ffe9a8"; ctx.font = AR(56); ctx.direction = "rtl";
+    bismLines.forEach((l) => { ctx.fillText(l, W / 2, y); y += 56 * 1.8; });
+    y += 12; ctx.fillStyle = "#a7e8c0"; ctx.font = BN(34); ctx.direction = "ltr";
+    ctx.fillText(BISMILLAH_PRON, W / 2, y); y += 44 + 40;
+    const dg = ctx.createLinearGradient(pad + 120, 0, W - pad - 120, 0);
+    dg.addColorStop(0, "rgba(212,175,55,0)"); dg.addColorStop(0.5, "#d4af37"); dg.addColorStop(1, "rgba(212,175,55,0)");
+    ctx.fillStyle = dg; ctx.fillRect(pad + 120, y - 22, W - (pad + 120) * 2, 3);
+  }
+  y += 30; ctx.fillStyle = "#ffe9a8"; ctx.font = AR(arSize); ctx.direction = "rtl";
+  arLines.forEach((l) => { ctx.fillText(l, W / 2, y); y += arLH; });
+  if (pronLines.length) {
+    y += 18; ctx.fillStyle = "#a7e8c0"; ctx.font = BN(36); ctx.direction = "ltr";
+    pronLines.forEach((l) => { ctx.fillText(l, W / 2, y); y += 54; });
+  }
+  y += 26; ctx.fillStyle = "#ffffff"; ctx.font = BN(bnSize);
+  bnLines.forEach((l) => { ctx.fillText(l, W / 2, y); y += bnLH; });
+  y += 34; ctx.fillStyle = "#d4af37"; ctx.font = BN(40, "700");
+  ctx.fillText(`সূরা ${f.surahName} ${f.surahNo}:${f.ayahNo}`, W / 2, y);
+  return cv;
+}
+async function openImagePopup(ayahN) {
+  const d = currentData[ayahN];
+  if (!d) return;
+  openModal(`<h3>আয়াতের ছবি</h3>
+    <p id="imgMsg" class="center">ছবি তৈরি হচ্ছে…</p>
+    <img id="imgPreview" class="ayah-img-preview hidden" alt="আয়াতের ছবি">
+    <div class="modal-actions">
+      <button id="imgShareBtn" class="primary-btn" disabled>শেয়ার করো</button>
+      <button id="imgSaveBtn" class="act-btn" disabled>সেভ করো</button>
+      <button id="imgCloseBtn" class="act-btn">বন্ধ করো</button>
+    </div>`, { kind: "image", ayah: ayahN });
+  $("imgCloseBtn").onclick = closeModal;
+  let blob = null;
+  try {
+    const cv = await renderAyahImage(d);
+    blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+    if (!blob) throw new Error("blob");
+    const img = $("imgPreview");
+    if (!img) return; // popup already closed
+    img.src = URL.createObjectURL(blob);
+    img.classList.remove("hidden");
+    $("imgMsg").textContent = "";
+    $("imgShareBtn").disabled = false;
+    $("imgSaveBtn").disabled = false;
+  } catch (e) {
+    const m = $("imgMsg"); if (m) m.textContent = "ছবি তৈরি করা যায়নি। আবার চেষ্টা করো।";
+    return;
+  }
+  const fileName = `akkhorik-quran-${d.surah.n}-${ayahN}.png`;
+  $("imgSaveBtn").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    $("imgMsg").textContent = "✓ ছবি সেভ হয়েছে";
+  };
+  $("imgShareBtn").onclick = async () => {
+    const file = new File([blob], fileName, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    $("imgSaveBtn").click();
+    $("imgMsg").textContent = "শেয়ার করা যায়নি, ছবিটা সেভ করে দিলাম। গ্যালারি থেকে পাঠাও।";
+  };
 }
 
 /* ---------- Copy popup ---------- */
