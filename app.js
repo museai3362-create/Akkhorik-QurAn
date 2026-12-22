@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.14"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.15"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1386,12 +1386,14 @@ function resolveLemmaSearch(q) {
   if (!ids) return null;
   const occ = lemmaOccurrences(ids);
   const byAyah = new Map();
-  for (const o of occ) {
+  const numsByAyah = new Map();
+  occ.forEach((o, i) => {
     const key = `${o.sn}:${o.an}`;
-    if (!byAyah.has(key)) byAyah.set(key, []);
+    if (!byAyah.has(key)) { byAyah.set(key, []); numsByAyah.set(key, []); }
     byAyah.get(key).push(o.form);
-  }
-  return { ids, occ, byAyah, totalOcc: occ.length,
+    numsByAyah.get(key).push(i + 1); // occurrence number, 1..total (v3.42.15)
+  });
+  return { ids, occ, byAyah, numsByAyah, totalOcc: occ.length,
     lemmas: ids.map((id) => window.LEMMA_DATA.l[id][0]) };
 }
 async function liveSearch(q) {
@@ -1446,39 +1448,102 @@ function searchSkeletonHtml() {
   return '<div class="search-skeleton" aria-label="খোঁজা হচ্ছে">' +
     '<span></span><span></span><span></span></div>';
 }
+/* Search occurrence numbering (v3.42.15): every found occurrence gets a
+   sequential number badge (১ নং, ২ নং…); an ayah containing the word
+   more than once shows all its numbers (৫, ৬ নং). Works for Bengali,
+   English and Arabic search, home and in-surah. Lemma search numbers
+   come from the morphology occurrence list (সালাত ১..৮৩); other search
+   counts occurrences of the query terms (incl. synonyms in the query's
+   script) in the matching-language field of each ayah. */
+function scriptOf(s) {
+  return /[\u0980-\u09FF]/.test(s) ? "bn" : /[\u0600-\u06FF]/.test(s) ? "ar" : "en";
+}
+function occCountIn(text, nterms) {
+  const norm = normalizeSearch(text || "");
+  if (!norm || !nterms.length) return 0;
+  let count = 0, i = 0;
+  while (i < norm.length) {
+    const t = nterms.find((x) => norm.startsWith(x, i));
+    if (t) { count++; i += t.length; } else i++;
+  }
+  return count;
+}
+function hitOccCount(q, terms, textsByScript) {
+  const qs = scriptOf(q);
+  const nterms = [...new Set((terms || [q])
+    .filter((t) => scriptOf(t) === qs)
+    .map(normalizeSearch).filter((t) => t.length >= 2))]
+    .sort((a, b) => b.length - a.length);
+  const texts = textsByScript[qs] || [];
+  const primary = occCountIn(texts[0], nterms);
+  if (primary) return primary;
+  // Matched via pronunciation / word meanings / another field: count
+  // there instead so the ayah still gets its number(s), at least ১টি.
+  return Math.max(1, ...texts.slice(1).map((t) => occCountIn(t, nterms)));
+}
+function numBadge(nums) {
+  return nums && nums.length
+    ? `<span class="hit-num-badge">${nums.map(bnNum).join(", ")} নং</span>` : "";
+}
 function renderSearchHits(box, q, terms, note, local, partial, lemma) {
-  const shownLocal = local.slice(0, 60);
-  const totalNote = (lemma
-    ? `শব্দটি মোট ${bnNum(lemma.totalOcc)} বার, ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে`
-    : `মোট ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে`) +
-    (local.length > shownLocal.length ? ` — প্রথম ${bnNum(shownLocal.length)}টি:` : ":") +
-    (partial ? " আরও খোঁজা হচ্ছে…" : "");
-  const localHtml = shownLocal.map((e) => {
-    const [sn, an] = e.key.split(":").map(Number);
-    const sur = surahs.find((x) => x.n === sn);
-    // Full ayah always (v3.42.12): full Arabic + full Bengali translation,
-    // never a truncated snippet, whichever field matched.
-    const snippet = e.lit ? e.lit.literal : (e.fields[5] || e.fields[0] || "");
-    const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
-    return `<button class="search-hit" data-hit="${sn}:${an}">
-      <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-      <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, lemma ? [...terms, ...(e._lemmaForms || [])] : terms)}</span>
-      <span class="hit-snippet">${highlightText(snippet, terms)}</span>
-    </button>`;
-  }).join("");
+  // Assign occurrence numbers across ALL hits first, so numbering
+  // continues correctly when more than the first 60 are loaded.
+  let totalOcc = 0;
+  if (lemma) {
+    totalOcc = lemma.totalOcc;
+    local.forEach((e) => { e._nums = lemma.numsByAyah.get(e.key) || []; });
+  } else {
+    let next = 1;
+    local.forEach((e) => {
+      const f = e.fields || [];
+      const c = hitOccCount(q, terms, {
+        bn: [e.lit ? f[0] : (f[5] || f[0]), f[2], f[3], f[5]],
+        en: [f[1] || f[6], f[6], f[7]],
+        ar: [e.arabic, f[4]],
+      });
+      e._nums = Array.from({ length: c }, () => next++);
+    });
+    totalOcc = next - 1;
+  }
   const spellNote = !note && !lemma && !local.some((e) => e.exact)
     ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
-  box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
-    `<p class="search-count">${totalNote}</p>` + localHtml;
-  applyActiveHit(box);
-  box.querySelectorAll("[data-hit]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const [sn, an] = b.dataset.hit.split(":").map(Number);
-      setActiveHit(b);
-      searchReturn = { q: q.trim(), key: b.dataset.hit, scrollY: window.scrollY };
-      homeScrollY = window.scrollY;
-      openSurah(sn, an, { searchQ: q, flash: true });
-    }));
+  let shown = 60;
+  const draw = () => {
+    const shownLocal = local.slice(0, shown);
+    const totalNote =
+      `শব্দটি মোট ${bnNum(totalOcc)} বার, ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে` +
+      (local.length > shownLocal.length ? ` — প্রথম ${bnNum(shownLocal.length)}টি:` : ":") +
+      (partial ? " আরও খোঁজা হচ্ছে…" : "");
+    const localHtml = shownLocal.map((e) => {
+      const [sn, an] = e.key.split(":").map(Number);
+      const sur = surahs.find((x) => x.n === sn);
+      // Full ayah always (v3.42.12): full Arabic + full Bengali translation,
+      // never a truncated snippet, whichever field matched.
+      const snippet = e.lit ? e.lit.literal : (e.fields[5] || e.fields[0] || "");
+      const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
+      return `<button class="search-hit" data-hit="${sn}:${an}">${numBadge(e._nums)}
+        <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
+        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, lemma ? [...terms, ...(e._lemmaForms || [])] : terms)}</span>
+        <span class="hit-snippet">${highlightText(snippet, terms)}</span>
+      </button>`;
+    }).join("");
+    const moreHtml = local.length > shownLocal.length
+      ? `<button class="search-more" type="button">আরো দেখাও (বাকি ${bnNum(local.length - shownLocal.length)}টি আয়াত)</button>` : "";
+    box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
+      `<p class="search-count">${totalNote}</p>` + localHtml + moreHtml;
+    applyActiveHit(box);
+    box.querySelectorAll("[data-hit]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const [sn, an] = b.dataset.hit.split(":").map(Number);
+        setActiveHit(b);
+        searchReturn = { q: q.trim(), key: b.dataset.hit, scrollY: window.scrollY };
+        homeScrollY = window.scrollY;
+        openSurah(sn, an, { searchQ: q, flash: true });
+      }));
+    const more = box.querySelector(".search-more");
+    if (more) more.addEventListener("click", () => { shown += 60; draw(); });
+  };
+  draw();
 }
 
 /* ---------- Reader ---------- */
@@ -2499,17 +2564,37 @@ function inSurahSearch(q) {
     ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
   const lemmaNote = lemma
     ? `“${q.trim()}” (${lemma.lemmas.join("، ")}) শব্দের সব রূপ খোঁজা হয়েছে` : note;
+  // Occurrence numbers within this surah (v3.42.15), same badge as home.
+  let surahTotalOcc = 0;
+  if (lemma) {
+    surahTotalOcc = lemmaInSurah.length;
+    const nums = new Map();
+    lemmaInSurah.forEach((o, i) => {
+      if (!nums.has(o.an)) nums.set(o.an, []);
+      nums.get(o.an).push(i + 1);
+    });
+    hits.forEach((d) => { d._nums = nums.get(d.ayahN) || []; });
+  } else {
+    let next = 1;
+    hits.forEach((d) => {
+      const c = hitOccCount(q, terms, {
+        bn: [d.fields.bn, d.fields.pron],
+        en: [d.fields.en],
+        ar: [d.fields.arabic],
+      });
+      d._nums = Array.from({ length: c }, () => next++);
+    });
+    surahTotalOcc = next - 1;
+  }
   box.innerHTML = (lemmaNote ? `<p class="search-count">${esc(lemmaNote)}</p>` : "") + spellNote +
-    `<p class="search-count">${lemma
-      ? `এই সূরায় শব্দটি ${bnNum(lemmaInSurah.length)} বার, ${bnNum(hits.length)}টি আয়াতে পাওয়া গেছে:`
-      : `এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:`}</p>` +
+    `<p class="search-count">এই সূরায় শব্দটি ${bnNum(surahTotalOcc)} বার, ${bnNum(hits.length)}টি আয়াতে পাওয়া গেছে:</p>` +
     hits.map((d) => {
       // Snippet from ONE field (Bengali first), never the concatenated
       // searchText — mixing Arabic+Bengali+English in one line rendered
       // garbled with tofu boxes (QA bug 4).
       // Full ayah always (v3.42.12): full Bengali translation, no snippet cut.
       const snip = d.fields.bn || d.fields.en || "";
-      return `<button class="search-hit" data-surah-hit="${d.ayahN}">
+      return `<button class="search-hit" data-surah-hit="${d.ayahN}">${numBadge(d._nums)}
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>
         <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, lemma ? [...terms, ...(d._lemmaForms || [])] : terms)}</span>
         <span class="hit-snippet" dir="auto">${highlightText(snip, terms)}</span>
