@@ -251,7 +251,7 @@ document.getElementById("offlineToggleBtn")
    Audio is excluded; it stays in the per-surah download above.
    Already-saved files are skipped, so an interrupted save resumes. */
 const DATA_CACHE = "akkhorik-quran-data-v1";
-const OFFLINE_SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "literal-53-54.js", "literal-49-52.js", "literal-45-48.js", "literal-43-44.js", "literal-41-42.js", "literal-39-40.js", "literal-38.js", "literal-37.js", "literal-36.js", "literal-34-35.js", "literal-31-33.js", "literal-29-30.js", "literal-27-28.js", "literal-26.js", "literal-24-25.js", "literal-22-23.js", "literal-20-21.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "difference-12.js", "difference-13.js", "difference-14.js", "difference-15.js", "difference-16.js", "difference-17.js", "difference-18.js", "difference-19.js", "difference-20.js", "difference-21.js", "difference-22.js", "difference-23.js", "difference-24.js", "difference-25.js", "difference-26.js", "difference-27.js", "difference-28.js", "audio-parts.js", "progress-update.js", "bookmarks.js", "offline.js", "surahs.json", "manifest.json", "icon.svg"];
+const OFFLINE_SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "literal-53-54.js", "literal-49-52.js", "literal-45-48.js", "literal-43-44.js", "literal-41-42.js", "literal-39-40.js", "literal-38.js", "literal-37.js", "literal-36.js", "literal-34-35.js", "literal-31-33.js", "literal-29-30.js", "literal-27-28.js", "literal-26.js", "literal-24-25.js", "literal-22-23.js", "literal-20-21.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "difference-12.js", "difference-13.js", "difference-14.js", "difference-15.js", "difference-16.js", "difference-17.js", "difference-18.js", "difference-19.js", "difference-20.js", "difference-21.js", "difference-22.js", "difference-23.js", "difference-24.js", "difference-25.js", "difference-26.js", "difference-27.js", "difference-28.js", "audio-parts.js", "progress-update.js", "bookmarks.js", "offline.js", "surahs-data.js", "surahs.json", "manifest.json", "icon.svg"];
 const OFFLINE_FONTS = [
   "https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2",
   "https://verses.quran.foundation/fonts/quran/hafs/nastaleeq/indopak/indopak-nastaleeq-waqf-lazim-v4.2.1.woff",
@@ -346,13 +346,14 @@ async function saveTafsirDataOffline(n, cache) {
 }
 async function ensureOfflineData(force) {
   if (offlineDataJob) return offlineDataJob;
+  if (!navigator.onLine) return false; // offline: never hang on fetches; "online" event retries
   if (!("caches" in window)) return false;
   offlineDataJob = (async () => {
     try {
       if (navigator.storage && navigator.storage.persist)
         navigator.storage.persist().catch(() => {});
       const dataCache = await caches.open(DATA_CACHE);
-      const shellCache = await caches.open("akkhorik-quran-v3.33.0").catch(() => null);
+      const shellCache = await caches.open("akkhorik-quran-v" + APP_VERSION).catch(() => null);
       // Work list of async tasks; already-saved items count as done, so
       // an interrupted first-open save resumes where it stopped.
       const tasks = [];

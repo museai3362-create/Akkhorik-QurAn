@@ -1,29 +1,50 @@
-// আক্ষরিক কোরআন service worker — v3.33.2
-// Network-first for the app shell so a new deploy reaches the phone on reopen;
-// cache is only an offline fallback. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.33.2";
+// আক্ষরিক কোরআন service worker — v3.33.3
+// Cache-first app shell (v3.33.3): offline open is instant from cache —
+// network-first made every script wait for the network to fail, leaving a
+// blank green screen on desktop. Updates arrive via the version banner +
+// a new worker precaching the new shell. Bump CACHE on every version.
+const CACHE = "akkhorik-quran-v3.33.3";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
 const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
-const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "literal-53-54.js", "literal-49-52.js", "literal-45-48.js", "literal-43-44.js", "literal-41-42.js", "literal-39-40.js", "literal-38.js", "literal-37.js", "literal-36.js", "literal-34-35.js", "literal-31-33.js", "literal-29-30.js", "literal-27-28.js", "literal-26.js", "literal-24-25.js", "literal-22-23.js", "literal-20-21.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "difference-12.js", "difference-13.js", "difference-14.js", "difference-15.js", "difference-16.js", "difference-17.js", "difference-18.js", "difference-19.js", "difference-20.js", "difference-21.js", "difference-22.js", "difference-23.js", "difference-24.js", "difference-25.js", "difference-26.js", "difference-27.js", "difference-28.js", "audio-parts.js", "progress-update.js", "bookmarks.js", "offline.js", "surahs.json", "manifest.json", "icon.svg"];
+const SHELL = ["./", "index.html", "styles.css", "app.js", "literal.js", "literal-en.js", "literal-89-92.js", "literal-85-88.js", "literal-81-84.js", "literal-77-80.js", "literal-73-76.js", "literal-69-72.js", "literal-65-68.js", "literal-61-64.js", "literal-57-60.js", "literal-55-56.js", "literal-53-54.js", "literal-49-52.js", "literal-45-48.js", "literal-43-44.js", "literal-41-42.js", "literal-39-40.js", "literal-38.js", "literal-37.js", "literal-36.js", "literal-34-35.js", "literal-31-33.js", "literal-29-30.js", "literal-27-28.js", "literal-26.js", "literal-24-25.js", "literal-22-23.js", "literal-20-21.js", "copy.js", "share.js", "difference.js", "difference-2.js", "difference-3.js", "difference-4.js", "difference-5.js", "difference-6.js", "difference-7.js", "difference-8.js", "difference-9.js", "difference-10.js", "difference-11.js", "difference-12.js", "difference-13.js", "difference-14.js", "difference-15.js", "difference-16.js", "difference-17.js", "difference-18.js", "difference-19.js", "difference-20.js", "difference-21.js", "difference-22.js", "difference-23.js", "difference-24.js", "difference-25.js", "difference-26.js", "difference-27.js", "difference-28.js", "audio-parts.js", "progress-update.js", "bookmarks.js", "offline.js", "surahs-data.js", "surahs.json", "manifest.json", "icon.svg"];
 
+const CORE = ["index.html", "styles.css", "app.js", "surahs-data.js", "offline.js"];
+async function precacheOne(cache, path) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(path, { cache: "reload" });
+      if (res.ok) { await cache.put(path, res); return true; }
+    } catch (err) { /* retry once below */ }
+  }
+  return false;
+}
 self.addEventListener("install", (e) => {
-  // Per-file precache: one failed file must never block the whole worker
-  // (that left the app with no offline shell at all). The page-driven
-  // first-open save (offline.js) fills any gaps with progress shown.
-  e.waitUntil(
-    caches.open(CACHE)
-      .then((c) => Promise.allSettled(SHELL.map((p) => c.add(p))))
-      .then(() => self.skipWaiting())
-  );
+  // Per-file precache with retry: one failed file must never block the
+  // whole worker, but the core shell must land before this worker takes
+  // over — otherwise keep the old worker/cache serving offline.
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const results = await Promise.all(SHELL.map((path) => precacheOne(cache, path)));
+    const coreOk = CORE.every((path) => results[SHELL.indexOf(path)]);
+    if (coreOk) await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== AUDIO_CACHE && k !== OFFLINE_CACHE && k !== DATA_CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    // Only drop older shell caches once this cache really holds the core
+    // shell; an incomplete precache must not destroy the working copy.
+    const cache = await caches.open(CACHE);
+    const coreOk = (await Promise.all(CORE.map((path) => cache.match(path)))).every(Boolean);
+    if (coreOk) {
+      const keys = await caches.keys();
+      await Promise.all(keys
+        .filter((k) => k !== CACHE && k !== AUDIO_CACHE && k !== OFFLINE_CACHE && k !== DATA_CACHE)
+        .map((k) => caches.delete(k)));
+    }
+    await self.clients.claim();
+  })());
 });
 
 // The page asks the waiting worker to take over when the user taps
@@ -59,20 +80,32 @@ async function serveCachedAudio(request) {
   } catch (e) { return hit; }
 }
 
+// Network with a hard timeout: offline / dead network must fail fast
+// into the cache instead of hanging the app on a blank screen.
+function fetchTimeout(request, ms) {
+  return Promise.race([
+    fetch(request),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms || 4000)),
+  ]);
+}
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
   // Quran API: network first, fall back to cached surah for offline reading.
   if (url.hostname === "api.quran.com") {
-    e.respondWith(
-      fetch(e.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(OFFLINE_CACHE).then((c) => c.put(e.request, copy));
-          return res;
-        })
-        .catch(() => caches.match(e.request, { ignoreSearch: false }))
-    );
+    e.respondWith((async () => {
+      try {
+        const res = await fetchTimeout(e.request, 5000);
+        const copy = res.clone();
+        caches.open(OFFLINE_CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        return res;
+      } catch (err) {
+        return (await caches.match(e.request, { ignoreSearch: false })) ||
+          new Response(JSON.stringify({ verses: [], tafsirs: [] }),
+            { status: 503, headers: { "Content-Type": "application/json" } });
+      }
+    })());
     return;
   }
   // Downloaded / previously played audio (Arabic per-ayah, fallback CDN,
@@ -97,13 +130,21 @@ self.addEventListener("fetch", (e) => {
   // Mushaf + Bengali fonts: cache-first so text renders offline too.
   if (url.hostname === "verses.quran.foundation" ||
       url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
-    e.respondWith(
-      caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+    e.respondWith((async () => {
+      const hit = await caches.match(e.request, { ignoreSearch: false }) ||
+                  await caches.match(e.request, { ignoreSearch: true });
+      if (hit) return hit;
+      try {
+        const res = await fetchTimeout(e.request, 4000);
         const copy = res.clone();
-        caches.open(DATA_CACHE).then((c) => c.put(e.request, copy));
+        caches.open(DATA_CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
         return res;
-      }))
-    );
+      } catch (err) {
+        // Never block first paint offline waiting for a font stylesheet.
+        return new Response("", { status: 200,
+          headers: { "Content-Type": "text/css" } });
+      }
+    })());
     return;
   }
   if (url.origin !== location.origin) return;
@@ -131,35 +172,57 @@ self.addEventListener("fetch", (e) => {
   // Bundled surah/tafsir data: cache-first (saved on first open), so
   // every surah + tafsir reads offline; network only fills a gap.
   if (url.pathname.includes("/data/")) {
-    e.respondWith(
-      caches.match(e.request, { ignoreSearch: true }).then((hit) => hit ||
-        fetch(e.request).then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(DATA_CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-          }
-          return res;
-        }))
-    );
+    e.respondWith((async () => {
+      const hit = await caches.match(e.request, { ignoreSearch: true });
+      if (hit) return hit;
+      try {
+        const res = await fetchTimeout(e.request, 3500);
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(DATA_CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      } catch (err) {
+        return new Response("{}", { status: 404,
+          headers: { "Content-Type": "application/json" } });
+      }
+    })());
     return;
   }
-  // App shell: network first so updates are never trapped in cache.
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
+  // App shell: cache-first for instant offline open (v3.33.3). A new
+  // deploy installs a new worker that precaches the new shell; the
+  // version banner tells the user and reloads into it.
+  e.respondWith((async () => {
+    if (e.request.mode === "navigate") {
+      const shell = await caches.match("index.html", { ignoreSearch: true }) ||
+                    await caches.match("./", { ignoreSearch: true });
+      if (shell) return shell;
+    }
+    const hit = await caches.match(e.request, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const res = await fetchTimeout(e.request, 5000);
+      if (res.ok) {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(e.request, copy));
-        return res;
-      })
-      .catch(async () => {
-        const hit = await caches.match(e.request, { ignoreSearch: true });
-        if (hit) return hit;
-        // Offline navigation to any path: serve the cached app shell.
-        if (e.request.mode === "navigate")
-          return (await caches.match("index.html")) ||
-                 (await caches.match("./")) ||
-                 Response.error();
-        return Response.error();
-      })
-  );
+        caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+      }
+      return res;
+    } catch (err) {
+      if (e.request.mode === "navigate") {
+        const shell = await caches.match("index.html", { ignoreSearch: true }) ||
+                      await caches.match("./", { ignoreSearch: true });
+        if (shell) return shell;
+        return new Response(
+          "<!DOCTYPE html><html lang=\"bn\"><meta charset=\"UTF-8\">" +
+          "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+          "<body style=\"font-family:sans-serif;background:#073d2c;color:#fff;" +
+          "display:grid;place-items:center;min-height:100vh;margin:0;text-align:center\">" +
+          "<div><h1>আক্ষরিক কোরআন</h1><p>অফলাইন ডাটা এখনো এই ডিভাইসে সেভ হয়নি।<br>" +
+          "ইন্টারনেট চালু করে অ্যাপটা একবার খুলে ডাটা সেভ ১০০% হতে দাও,<br>" +
+          "তারপর নেট ছাড়াই চলবে ইনশাআল্লাহ।</p></div></body></html>",
+          { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+      }
+      return Response.error();
+    }
+  })());
 });

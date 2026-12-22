@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.33.2"; // SINGLE source of truth for running version
+const APP_VERSION = "3.33.3"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2540,13 +2540,20 @@ async function init() {
   const fv=$("footerVersion"); if(fv) fv.textContent="v"+APP_VERSION;
   const sv=$("sidebarVersion"); if(sv) sv.textContent="v"+APP_VERSION;
   applyFonts();
-  try {
-    surahs = await (await fetch("surahs.json")).json();
-  } catch (e) {
-    $("surahList").innerHTML = "<li class='center'>সূরার তালিকা লোড হয়নি। আবার চেষ্টা করো।</li>";
-    return;
+  // Bundled list first (v3.33.3): home + pickers render instantly
+  // offline; surahs.json fetch is only a fallback, never a blocker.
+  if (Array.isArray(window.SURAHS_DATA) && window.SURAHS_DATA.length === 114) {
+    surahs = window.SURAHS_DATA;
+  } else {
+    try {
+      const res = await fetch("surahs.json");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      surahs = await res.json();
+    } catch (e) { surahs = []; }
   }
-  renderList();
+  if (surahs.length) renderList();
+  else $("surahList").innerHTML = "<li class='center'>সূরার তালিকা লোড হয়নি। ইন্টারনেট চালু করে অ্যাপটা একবার খুলে ডাটা সেভ ১০০% হতে দাও।</li>";
+  const boot = $("bootSplash"); if (boot) boot.remove();
   initSurahTouch();
   if (typeof ensureOfflineData === "function")
     setTimeout(() => ensureOfflineData(), 600);
