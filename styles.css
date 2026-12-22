@@ -1194,6 +1194,9 @@ body.player-active .player-controls .act-btn{min-height:38px;padding:0}
 
 /* ---------- v3.30.0: offline download panel ---------- */
 .offline-panel{margin:0 0 14px}
+.offline-tabs{display:flex;gap:8px;margin:0 0 14px}
+.offline-tab{flex:1;min-height:52px;padding:10px 6px;border-radius:16px;border:2px solid var(--gold-soft,#d9c27a);background:#fffdf4;color:var(--emerald-800);font-family:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.offline-tab.active{background:linear-gradient(145deg,var(--emerald-700),var(--emerald-950));color:#ffe98a;border-color:var(--gold)}
 .offline-intro{margin:0 2px 12px;color:var(--muted);font-size:13.5px;line-height:1.7}
 .offline-top{margin:0 0 12px}
 .offline-all{width:100%;min-height:52px;font-size:16px;font-weight:800;border-radius:16px}

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.2"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.3"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1767,7 +1767,7 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.2) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.3) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
    that ayah from the selected Bengali tafsir on Quran.com. The select
    box at the top lists all four; the last choice is remembered.

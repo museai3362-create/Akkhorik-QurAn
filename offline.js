@@ -195,6 +195,7 @@ try { tafsirOfflineState = JSON.parse(localStorage.getItem("aq-tafsir-offline") 
 const tafsirJobs = new Set(); // "id:surah"
 let tafsirAllJob = null; // {cancelled, id, done, total}
 let tafsirDlId = null; // tafsir chosen in the download panel
+let offlineTab = "audio"; // "audio" | "tafsir" — top tabs in the panel (v3.42.3)
 function saveTafsirOfflineState() {
   try { localStorage.setItem("aq-tafsir-offline", JSON.stringify(tafsirOfflineState)); } catch (e) {}
 }
@@ -313,8 +314,7 @@ function tafsirDownloadSectionHtml() {
         : `<button class="act-btn offline-all primary" id="tafsirAllBtn" type="button">⬇ সব সূরার তাফসির ডাউনলোড করো</button>`}
       <p class="offline-summary">${esc(meta.bn)}: ডাউনলোড করা <strong>${bnNum(doneCount)} / ${bnNum(114)} সূরা</strong>${usedBytes ? ` · জায়গা নিয়েছে <strong>${formatBytesBn(usedBytes)}</strong>` : ""}</p>
     </div>
-    <ul class="offline-list">${rows}</ul>
-    ${tafsirDownloadSectionHtml()}`;
+    <ul class="offline-list">${rows}</ul>`;
 }
 function bindTafsirDownloadSection(box) {
   const sel = box.querySelector("#tafsirDlSelect");
@@ -366,7 +366,18 @@ function renderOfflinePanel() {
         ${stateHtml}
       </span>${action}</li>`;
   }).join("");
-  box.innerHTML = `
+  const tabsHtml = `<div class="offline-tabs" role="tablist">
+      <button class="offline-tab${offlineTab === "audio" ? " active" : ""}" data-offline-tab="audio" type="button" role="tab" aria-selected="${offlineTab === "audio"}">⬇ অডিও ডাউনলোড</button>
+      <button class="offline-tab${offlineTab === "tafsir" ? " active" : ""}" data-offline-tab="tafsir" type="button" role="tab" aria-selected="${offlineTab === "tafsir"}">⬇ তাফসির ডাউনলোড</button>
+    </div>`;
+  if (offlineTab === "tafsir") {
+    box.innerHTML = tabsHtml + tafsirDownloadSectionHtml();
+    box.querySelectorAll("[data-offline-tab]").forEach((b) =>
+      b.addEventListener("click", () => { offlineTab = b.dataset.offlineTab; renderOfflinePanel(); }));
+    bindTafsirDownloadSection(box);
+    return;
+  }
+  box.innerHTML = tabsHtml + `
     <p class="offline-intro">ডাউনলোড করা সূরা নেটওয়ার্ক ছাড়াই পড়া ও শোনা যাবে — লেখা, অনুবাদ, শব্দে শব্দে অর্থ আর অডিওসহ। যেসব সূরায় বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি, সেখানে শুধু আরবি অডিও ডাউনলোড হবে।</p>
     <div class="offline-top">
       ${offlineAllJob
@@ -388,13 +399,16 @@ function renderOfflinePanel() {
     b.addEventListener("click", () => downloadSurahOffline(Number(b.dataset.offlineDl))));
   box.querySelectorAll("[data-offline-cancel]").forEach((b) =>
     b.addEventListener("click", () => cancelOffline(Number(b.dataset.offlineCancel))));
-  bindTafsirDownloadSection(box);
+  box.querySelectorAll("[data-offline-tab]").forEach((b) =>
+    b.addEventListener("click", () => { offlineTab = b.dataset.offlineTab; renderOfflinePanel(); }));
   box.querySelectorAll("[data-offline-delete]").forEach((b) =>
     b.addEventListener("click", () => deleteSurahOffline(Number(b.dataset.offlineDelete))));
 }
 // Sidebar entry (button exists in index.html; app.js defines openPanel).
 document.getElementById("offlineToggleBtn")
-  .addEventListener("click", () => openPanel("offline"));
+  .addEventListener("click", () => { offlineTab = "audio"; openPanel("offline"); renderOfflinePanel(); });
+document.getElementById("tafsirOfflineToggleBtn")
+  .addEventListener("click", () => { offlineTab = "tafsir"; openPanel("offline"); renderOfflinePanel(); });
 
 /* ---------- First-open full offline save (v3.33.0) ----------
    On first open (and every open until complete) the whole app data —
