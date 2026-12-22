@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.2"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1612,12 +1612,14 @@ function openModal(html, meta = {}) {
       "", navUrl(base));
   }
   modalOpen = true;
+  $("modalBox").classList.toggle("sheet-mode", !!meta.sheet);
   $("modalBox").innerHTML = html;
   $("modalOverlay").classList.remove("hidden");
   document.body.style.overflow = "hidden";
 }
 function closeModalUi() {
   modalOpen = false;
+  $("modalBox").classList.remove("sheet-mode");
   $("modalOverlay").classList.add("hidden");
   document.body.style.overflow = "";
   setTimeout(maybeShowUpdate, 60);
@@ -1726,11 +1728,15 @@ async function openShanPopup(ayahN) {
       (d.shanKnown ? "" : `<p class="credit">এই আয়াতের শানে নুযূল যাচাই করে যোগ করা হচ্ছে। নিচের তাফসীরে প্রসঙ্গ থাকতে পারে।</p>`);
   }
   openModal(`
-    <div class="sheet-head"><h3>শানে নুযূল</h3><span class="sheet-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</span></div>
-    ${shanHtml}
-    <div class="label">তাফসীর — ইবনে কাসীর (বাংলা)</div>
-    <div id="tafsirBox" class="tafsir-box">লোড হচ্ছে…</div>
-    <div class="modal-actions"><button id="shanCloseBtn" class="primary-btn">বন্ধ করো</button></div>`, { kind: "shan", ayah: ayahN });
+    <div class="sheet-layout">
+      <div class="sheet-head"><div class="sheet-head-row"><h3>শানে নুযূল</h3><span class="sheet-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</span></div></div>
+      <div class="sheet-body">
+        ${shanHtml}
+        <div class="label">তাফসীর — ইবনে কাসীর (বাংলা)</div>
+        <div id="tafsirBox" class="tafsir-box">লোড হচ্ছে…</div>
+      </div>
+      <div class="sheet-foot"><button id="shanCloseBtn" class="primary-btn">বন্ধ করো</button></div>
+    </div>`, { kind: "shan", ayah: ayahN, sheet: true });
   $("shanCloseBtn").onclick = closeModal;
   try {
     // Saved tafsir (v3.33.0): data/tafsir-N.json, saved offline on first
@@ -1761,7 +1767,7 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.1) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.2) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
    that ayah from the selected Bengali tafsir on Quran.com. The select
    box at the top lists all four; the last choice is remembered.
@@ -1841,11 +1847,15 @@ async function openTafsirPopup(ayahN) {
   const options = TAFSIR_LIST.map((t) =>
     `<option value="${t.id}"${t.id === selectedTafsirId() ? " selected" : ""}>${esc(t.bn)} (বাংলা)</option>`).join("");
   openModal(`
-    <div class="sheet-head"><h3>তাফসির</h3><span class="sheet-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</span>
-    <select id="tafsirSelect" class="tafsir-select" aria-label="কোন তাফসির পড়বে বেছে নাও">${options}</select></div>
-    <div id="tafsirOnlyBox" class="tafsir-box">লোড হচ্ছে…</div>
-    <div class="modal-actions"><button id="tafsirCloseBtn" class="primary-btn">বন্ধ করো</button></div>`,
-    { kind: "tafsir", ayah: ayahN });
+    <div class="sheet-layout">
+      <div class="sheet-head">
+        <div class="sheet-head-row"><h3>তাফসির</h3><span class="sheet-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</span></div>
+        <select id="tafsirSelect" class="tafsir-select" aria-label="কোন তাফসির পড়বে বেছে নাও">${options}</select>
+      </div>
+      <div class="sheet-body"><div id="tafsirOnlyBox" class="tafsir-box">লোড হচ্ছে…</div></div>
+      <div class="sheet-foot"><button id="tafsirCloseBtn" class="primary-btn">বন্ধ করো</button></div>
+    </div>`,
+    { kind: "tafsir", ayah: ayahN, sheet: true });
   $("tafsirCloseBtn").onclick = closeModal;
   let reqSeq = 0;
   async function load(id) {
