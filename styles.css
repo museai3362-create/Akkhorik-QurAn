@@ -104,7 +104,6 @@ button{transition:transform .12s ease,background .2s ease,box-shadow .2s ease,bo
 .iconbtn{
   background:rgba(255,255,255,.10);color:#fdf6e0;flex:none;cursor:pointer;
   border:1px solid rgba(231,207,147,.45);border-radius:50%;width:40px;height:40px;font-size:18px;
-  backdrop-filter:blur(4px);
 }
 .iconbtn:active{background:rgba(231,207,147,.30)}
 
@@ -1475,9 +1474,6 @@ html{color-scheme:light only}
 .back-top:active{transform:scale(.92)}
 body.player-active .back-top{bottom:calc(var(--player-space,150px) + 18px + env(safe-area-inset-bottom))}
 /* Smooth premium touches: render long lists cheaper, gentle press feel */
-.ayah,.search-hit{content-visibility:auto;contain-intrinsic-size:auto 220px}
-.surah-card{content-visibility:auto;contain-intrinsic-size:auto 96px}
-.search-hit:active,.surah-card:active{transform:scale(.992)}
 .search-card:focus-within{box-shadow:0 0 0 3px rgba(217,174,85,.35),var(--shadow-md)}
 ::selection{background:#f0d48a;color:#2c1f04}
 
@@ -2073,3 +2069,44 @@ body.is-scrolling .ayah.reading-active,body.is-scrolling .ayah.ayah-touched,
 body.is-scrolling .surah-card.surah-active,body.is-scrolling .search-hit.hit-active{
   animation:none !important;box-shadow:none !important;
 }
+
+/* ---------- v3.42.12: old animations REMOVED — no dark scroll flicker ----------
+   Audit found layered leftovers: surahBreathe/surahBgDrift/surahShimmer/
+   surahSparkle/ayahInnerGlow/glowTwinkle/ringPulse/demoDSpin/aqRingSpin
+   conic rotation, playingGlow, content-visibility paint flash on
+   search/surah cards, backdrop blur, box-shadow pulse repaint, and the
+   reading highlight jumping ayah-to-ayah on every scroll frame.
+   Now ONLY Y1 remains: static multicolour gradient border + crescent
+   bobbing (transform only). No box-shadow animation, no transitions,
+   no shadow toggling on scroll start/stop, no global is-scrolling
+   restyle. Highlight moves once when scrolling settles (app.js). */
+.ayah,.surah-card,.search-hit,.word,.bookmark-card,.diff-hit{
+  transition:none !important;box-shadow:none !important;
+  content-visibility:visible !important;contain-intrinsic-size:none !important;
+}
+.ayah *, .surah-card *, .search-hit *{transition:none !important}
+.ayah.playing,.ayah.marked,.ayah.flash{animation:none !important;box-shadow:none !important}
+.progress-fill,.rp-fill,.ring-fg{transition:none !important}
+.fontbar,.iconbtn,.topbar{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{
+  animation-play-state:running !important;
+}
+.ayah.reading-active,.ayah.ayah-touched,
+.surah-card.surah-active,.search-hit.hit-active,
+.ayah.playing.reading-active,.ayah.playing.ayah-touched,
+html.dark .ayah.reading-active,html.dark .ayah.ayah-touched,
+html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
+  animation:none !important;box-shadow:none !important;
+}
+.ayah.reading-active::before,.ayah.ayah-touched::before,
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  animation:none !important;
+  background:linear-gradient(120deg,#0b3d2e,#34c77b,#d4af37,#fff3b0,#0b3d2e) !important;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after,
+.surah-card.surah-active::after,.search-hit.hit-active::after{
+  animation:aqY1Bob 1.8s ease-in-out infinite !important;
+  text-shadow:none !important;will-change:transform;
+}
+.surah-card.surah-active .surah-num,.surah-card.surah-active .surah-chevron,
+.ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref{animation:none !important}
