@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1726,8 +1726,7 @@ async function openShanPopup(ayahN) {
       (d.shanKnown ? "" : `<p class="credit">এই আয়াতের শানে নুযূল যাচাই করে যোগ করা হচ্ছে। নিচের তাফসীরে প্রসঙ্গ থাকতে পারে।</p>`);
   }
   openModal(`
-    <h3>শানে নুযূল</h3>
-    <p class="modal-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</p>
+    <div class="sheet-head"><h3>শানে নুযূল</h3><span class="sheet-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</span></div>
     ${shanHtml}
     <div class="label">তাফসীর — ইবনে কাসীর (বাংলা)</div>
     <div id="tafsirBox" class="tafsir-box">লোড হচ্ছে…</div>
@@ -1762,7 +1761,7 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.0) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.1) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
    that ayah from the selected Bengali tafsir on Quran.com. The select
    box at the top lists all four; the last choice is remembered.
@@ -1842,10 +1841,8 @@ async function openTafsirPopup(ayahN) {
   const options = TAFSIR_LIST.map((t) =>
     `<option value="${t.id}"${t.id === selectedTafsirId() ? " selected" : ""}>${esc(t.bn)} (বাংলা)</option>`).join("");
   openModal(`
-    <h3>তাফসির</h3>
-    <p class="modal-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</p>
-    <label class="tafsir-select-label" for="tafsirSelect">কোন তাফসির পড়বে বেছে নাও</label>
-    <select id="tafsirSelect" class="tafsir-select">${options}</select>
+    <div class="sheet-head"><h3>তাফসির</h3><span class="sheet-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</span>
+    <select id="tafsirSelect" class="tafsir-select" aria-label="কোন তাফসির পড়বে বেছে নাও">${options}</select></div>
     <div id="tafsirOnlyBox" class="tafsir-box">লোড হচ্ছে…</div>
     <div class="modal-actions"><button id="tafsirCloseBtn" class="primary-btn">বন্ধ করো</button></div>`,
     { kind: "tafsir", ayah: ayahN });

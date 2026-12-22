@@ -1778,6 +1778,8 @@ html.no-arabic .boot-bismillah,html.no-arabic .boot-ayah-ar,
 html.no-arabic [lang="ar"]{display:none !important}
 .no-arabic-btn.on{background:linear-gradient(135deg,#d9ae55,var(--gold)) !important;color:#2c1f04 !important;border-color:var(--gold) !important;font-weight:800}
 .opt-noarabic .opt-main{color:var(--emerald-800)}
-.tafsir-select-label{display:block;font-weight:800;color:var(--emerald-800);font-size:14.5px;margin:0 0 7px}
-.tafsir-select{width:100%;min-height:52px;padding:10px 14px;margin:0 0 14px;border:1.5px solid var(--gold-soft);border-radius:15px;background:linear-gradient(180deg,#fff8e1,#fdf0c8);color:var(--emerald-800);font-family:inherit;font-size:16px;font-weight:700}
+.sheet-head{position:sticky;top:0;z-index:3;margin:-26px -20px 10px;padding:16px 20px 8px;background:linear-gradient(180deg,var(--card),var(--card2));border-bottom:1px solid var(--line-soft);border-radius:28px 28px 0 0}
+.sheet-head h3{display:inline;font-size:18px;margin:0}
+.sheet-sub{color:var(--muted);font-size:13.5px;margin-left:8px;white-space:nowrap}
+.tafsir-select{display:block;width:100%;min-height:40px;padding:6px 12px;margin:8px 0 2px;border:1.5px solid var(--gold-soft);border-radius:12px;background:linear-gradient(180deg,#fff8e1,#fdf0c8);color:var(--emerald-800);font-family:inherit;font-size:15px;font-weight:700}
 .offline-head{margin:26px 2px 10px;font-size:19px;color:var(--emerald-800)}
