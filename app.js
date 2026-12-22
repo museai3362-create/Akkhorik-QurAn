@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.35.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.36.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -283,6 +283,7 @@ function renderProgress() {
 function show(view, scrollY = 0) {
   ["homeView", "readerView", "aboutView", "panelView"].forEach((v) => $(v).classList.toggle("hidden", v !== view));
   $("backBtn").classList.toggle("hidden", view === "homeView");
+  document.body.classList.toggle("not-home", view !== "homeView");
   currentView = view;
   if (scrollY !== null) window.scrollTo(0, scrollY);
   updateStickyOffset();
@@ -466,7 +467,21 @@ function goHome(scrollY = 0, glow = false) {
    last-selected surah glow are preserved exactly like phone back. */
 function goHomeFromTitle() {
   if (currentView === "homeView" && !sidebarOpen && !modalOpen) {
-    homeScrollY = window.scrollY; // already home: stay where he is
+    const inp = $("searchInput");
+    const box = $("searchResults");
+    const searching = (inp && inp.value.trim()) ||
+      (box && !box.classList.contains("hidden") && box.innerHTML.trim());
+    if (!searching) { homeScrollY = window.scrollY; return; } // already home: stay
+    // Search results are showing on the home view: হোম must clear the
+    // search and land on the plain home list at the top (v3.36.0 fix).
+    searchSeq++; clearTimeout(searchTimer); searchReturn = null;
+    if (inp) inp.value = "";
+    if (box) { box.innerHTML = ""; box.classList.add("hidden"); }
+    syncSearchClear();
+    homeScrollY = 0;
+    replaceNav({ view: "home", scrollY: 0 });
+    renderList("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
   const fromReader = currentView === "readerView";
@@ -1030,6 +1045,10 @@ function initPicker() {
   $("pickerGoBtn").addEventListener("click", pickerGo);
 }
 
+function syncSearchClear() {
+  const btn = $("searchClearBtn"), inp = $("searchInput");
+  if (btn && inp) btn.classList.toggle("hidden", !inp.value);
+}
 /* ---------- Live search: Bengali / English / Arabic ---------- */
 let searchTimer = null, searchSeq = 0;
 function detectLang(q) {
@@ -1066,7 +1085,7 @@ function ensureFullIndex() {
                 uthmani || indopak || "", bnGen || "", enGen || "",
                 (words || []).map((w) => w[3]).join(" "),
               ];
-              entries.push({ key, lit: lit || null, arabic: uthmani || indopak || "",
+              entries.push({ key, sn: n, an: num, lit: lit || null, arabic: uthmani || indopak || "",
                 fields, norm: fields.map(normalizeSearch),
                 normExact: fields.map(normalizeExact) });
             }
@@ -1092,20 +1111,34 @@ async function liveSearch(q) {
   if (q.trim().length < 2) { box.innerHTML = ""; box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
   const { terms, note } = expandQuery(q.trim());
-  box.innerHTML = '<p class="center">খোঁজা হচ্ছে…</p>';
-  if (!fullIndex && typeof ensureOfflineData === "function")
-    await ensureOfflineData(); // first open: save all data, then search it
-  await ensureFullIndex();
-  if (seq !== searchSeq) return;
+  if (!fullIndex) {
+    // Fast path (v3.36.0): show literal-index results instantly instead
+    // of waiting for the whole offline-data save + full index build,
+    // then re-render with complete results when the index is ready.
+    const quick = localSearch(q, terms);
+    if (quick.length) renderSearchHits(box, q, terms, note, quick, true);
+    else box.innerHTML = searchSkeletonHtml();
+    if (typeof ensureOfflineData === "function") ensureOfflineData();
+    await ensureFullIndex();
+    if (seq !== searchSeq) return;
+  }
   const local = localSearch(q, terms);
   if (!local.length) {
     box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") +
       '<p class="center">কোনো আয়াত পাওয়া যায়নি। অন্য শব্দ দিয়ে খোঁজো।</p>';
     return;
   }
+  renderSearchHits(box, q, terms, note, local, false);
+}
+function searchSkeletonHtml() {
+  return '<div class="search-skeleton" aria-label="খোঁজা হচ্ছে">' +
+    '<span></span><span></span><span></span></div>';
+}
+function renderSearchHits(box, q, terms, note, local, partial) {
   const shownLocal = local.slice(0, 60);
   const totalNote = `মোট ${bnNum(local.length)}টি আয়াতে পাওয়া গেছে` +
-    (local.length > shownLocal.length ? ` — প্রথম ${bnNum(shownLocal.length)}টি:` : ":");
+    (local.length > shownLocal.length ? ` — প্রথম ${bnNum(shownLocal.length)}টি:` : ":") +
+    (partial ? " আরও খোঁজা হচ্ছে…" : "");
   const localHtml = shownLocal.map((e) => {
     const [sn, an] = e.key.split(":").map(Number);
     const sur = surahs.find((x) => x.n === sn);
@@ -1894,7 +1927,8 @@ function buildLocalIndex() {
     const lit = window.LITERAL[key];
     const fields = [lit.literal, (window.LITERAL_EN || {})[key] || "", lit.pron,
       lit.words.map((w) => w[1]).join(" "), lit.words.map((w) => w[0]).join(" ")];
-    return { key, lit, arabic: lit.words.map((w) => w[0]).join(" "),
+    const [sn, an] = key.split(":").map(Number);
+    return { key, sn, an, lit, arabic: lit.words.map((w) => w[0]).join(" "),
       fields, norm: fields.map(normalizeSearch),
       normExact: fields.map(normalizeExact) };
   });
@@ -1912,12 +1946,14 @@ function localSearch(q, terms) {
   const nqs = (terms || [q]).map(normalizeSearch).filter((t) => t.length >= 2);
   if (!nqs.length) return [];
   const eqs = exactTerms(q, terms);
-  return (fullIndex || buildLocalIndex())
-    .filter((e) => e.norm.some((f) => nqs.some((nq) => f.includes(nq))))
-    .map((e) => ({ ...e, exact: e.normExact.some((f) => eqs.some((t) => f.includes(t))) }))
-    .sort((a, b) => (b.exact - a.exact) ||
-      (() => { const [as, aa] = a.key.split(":").map(Number), [bs, ba] = b.key.split(":").map(Number);
-        return as - bs || aa - ba; })());
+  const out = [];
+  for (const e of (fullIndex || buildLocalIndex())) {
+    if (!e.norm.some((f) => nqs.some((nq) => f.includes(nq)))) continue;
+    e.exact = e.normExact.some((f) => eqs.some((t) => f.includes(t)));
+    out.push(e);
+  }
+  out.sort((a, b) => (b.exact - a.exact) || (a.sn - b.sn) || (a.an - b.an));
+  return out;
 }
 /* Search-term highlight inside the reader: wrap matches in <mark> in the
    rendered ayah text only. Copy/share read currentData fields, never the
@@ -2672,8 +2708,23 @@ async function init() {
     if (!searchReturn || e.target.value.trim() !== searchReturn.q) searchReturn = null;
     renderList(e.target.value);
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => liveSearch(e.target.value), 350);
+    syncSearchClear();
+    searchTimer = setTimeout(() => liveSearch(e.target.value), 160);
   });
+  const clearBtn = $("searchClearBtn");
+  if (clearBtn) clearBtn.addEventListener("click", () => {
+    const inp = $("searchInput"); inp.value = ""; searchReturn = null;
+    searchSeq++; clearTimeout(searchTimer);
+    const box = $("searchResults"); box.innerHTML = ""; box.classList.add("hidden");
+    renderList(""); syncSearchClear(); inp.focus();
+  });
+  syncSearchClear();
+  // Prebuild the full search index in idle time so the first search is fast.
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+  idle(() => { ensureFullIndex(); }, { timeout: 4000 });
+  const topBtn = $("backTopBtn");
+  if (topBtn) topBtn.addEventListener("click", () =>
+    window.scrollTo({ top: 0, behavior: "smooth" }));
   let surahSearchTimer = null;
   $("surahSearchInput").addEventListener("input", (e) => {
     clearTimeout(surahSearchTimer);
@@ -2687,6 +2738,8 @@ async function init() {
   window.addEventListener("orientationchange", () => setTimeout(updateStickyOffset, 120));
   let scrollSaveTimer = null;
   window.addEventListener("scroll", () => {
+    const tb = $("backTopBtn");
+    if (tb) tb.classList.toggle("show", window.scrollY > 900);
     if (currentView === "homeView") homeScrollY = window.scrollY;
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => {

@@ -1352,3 +1352,52 @@ html{color-scheme:light only}
 .install-help ol{margin:0 0 12px;padding-left:22px;line-height:1.85}
 .install-help .install-note{background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber-ink);
   border-radius:14px;padding:10px 13px}
+
+/* ---------- v3.36.0: header title in reader + premium polish ---------- */
+/* Surah open = back button appears and crowds the title on mobile:
+   hide the version badge there and compact logo/buttons so the full
+   "আক্ষরিক কোরআন" always fits, never truncated or overlapped. */
+@media(max-width:560px){
+  body.not-home .version{display:none}
+  body.not-home .topbar{gap:6px}
+  body.not-home .app-logo{width:30px;height:30px}
+  body.not-home .titlebox h1{font-size:clamp(15.5px,4.9vw,19px)}
+  body.not-home .iconbtn{width:34px;height:34px}
+  body.not-home .home-btn{padding:8px 8px;font-size:12.5px}
+}
+@media(max-width:360px){
+  body.not-home .app-logo{display:none}
+  body.not-home .titlebox h1{font-size:15.5px}
+}
+/* Search clear (✕) inside the home search box */
+.home-search #searchInput{padding-right:44px}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+  width:32px;height:32px;border-radius:50%;border:1px solid var(--line,#e3d5ae);
+  background:#fff8e6;color:#7a5b12;font-size:14px;cursor:pointer;line-height:1;
+  box-shadow:0 2px 7px rgba(90,65,10,.14);transition:transform .15s ease,background .15s ease}
+.search-clear:hover{background:#f7e8bd}
+.search-clear:active{transform:translateY(-50%) scale(.9)}
+/* Shimmer skeleton while searching (instead of plain text) */
+.search-skeleton{display:grid;gap:10px;padding:6px 0}
+.search-skeleton span{display:block;height:86px;border-radius:18px;
+  border:1px solid rgba(217,174,85,.35);
+  background:linear-gradient(100deg,#f6ecd2 40%,#fffaf0 50%,#f6ecd2 60%);
+  background-size:220% 100%;animation:skelShimmer 1.15s ease-in-out infinite}
+@keyframes skelShimmer{from{background-position:180% 0}to{background-position:-60% 0}}
+/* Back-to-top floating button */
+.back-top{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));
+  z-index:30;width:46px;height:46px;border-radius:50%;cursor:pointer;
+  border:1.5px solid var(--gold);color:#fdf6e0;font-size:20px;line-height:1;
+  background:linear-gradient(150deg,var(--emerald-800),var(--emerald-700));
+  box-shadow:0 8px 22px rgba(5,32,24,.35);
+  opacity:0;pointer-events:none;transform:translateY(12px) scale(.92);
+  transition:opacity .25s ease,transform .25s ease}
+.back-top.show{opacity:1;pointer-events:auto;transform:none}
+.back-top:active{transform:scale(.92)}
+body.player-active .back-top{bottom:calc(var(--player-space,150px) + 18px + env(safe-area-inset-bottom))}
+/* Smooth premium touches: render long lists cheaper, gentle press feel */
+.ayah,.search-hit{content-visibility:auto;contain-intrinsic-size:auto 220px}
+.surah-card{content-visibility:auto;contain-intrinsic-size:auto 96px}
+.search-hit:active,.surah-card:active{transform:scale(.992)}
+.search-card:focus-within{box-shadow:0 0 0 3px rgba(217,174,85,.35),var(--shadow-md)}
+::selection{background:#f0d48a;color:#2c1f04}
