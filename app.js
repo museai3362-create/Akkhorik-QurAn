@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.10"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.11"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const b = $(id); if (b) b.addEventListener("click", toggleNoArabic);
   });
 });
-/* থিম (v3.42.10): হালকা / ডার্ক (true AMOLED black). Persisted;
+/* থিম (v3.42.11): হালকা / ডার্ক (true AMOLED black). Persisted;
    html.dark set early in index.html so loading screen matches. */
 let darkTheme = (() => { try { return localStorage.getItem("aq-theme") === "dark"; } catch (e) { return false; } })();
 function applyTheme() {
@@ -1350,7 +1350,7 @@ function renderSearchHits(box, q, terms, note, local, partial) {
   const localHtml = shownLocal.map((e) => {
     const [sn, an] = e.key.split(":").map(Number);
     const sur = surahs.find((x) => x.n === sn);
-    // Full ayah always (v3.42.10): full Arabic + full Bengali translation,
+    // Full ayah always (v3.42.11): full Arabic + full Bengali translation,
     // never a truncated snippet, whichever field matched.
     const snippet = e.lit ? e.lit.literal : (e.fields[5] || e.fields[0] || "");
     const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
@@ -1815,7 +1815,7 @@ async function openShanPopup(ayahN) {
 
 
 
-/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.10) ----------
+/* ---------- তাফসির popup: multi Bengali tafsir (v3.42.11) ----------
    Net-dependent by the user's choice: tapping "তাফসির" fetches ONLY
    that ayah from the selected Bengali tafsir on Quran.com. The select
    box at the top lists all four; the last choice is remembered.
@@ -2381,7 +2381,7 @@ function inSurahSearch(q) {
       // Snippet from ONE field (Bengali first), never the concatenated
       // searchText — mixing Arabic+Bengali+English in one line rendered
       // garbled with tofu boxes (QA bug 4).
-      // Full ayah always (v3.42.10): full Bengali translation, no snippet cut.
+      // Full ayah always (v3.42.11): full Bengali translation, no snippet cut.
       const snip = d.fields.bn || d.fields.en || "";
       return `<button class="search-hit" data-surah-hit="${d.ayahN}">
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>

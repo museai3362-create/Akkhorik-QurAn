@@ -2036,3 +2036,40 @@ html.dark .sidebar .opt-main,html.dark .sidebar .opt-sub{color:var(--ink)}
 html.dark .sidebar .opt-main{color:#ffe98a}
 html.dark .sidebar .opt-sub{color:var(--muted)}
 html.dark .hit-mark{background:#8a6414;color:#fff}
+
+/* ---------- v3.42.11: no light flicker while scrolling (dark) ----------
+   Cause: pulse was only PAUSED during scroll, so its large gold
+   box-shadow stayed frozen (often at the bright phase) and repainted
+   every scroll frame; masked gradient band + moon text-shadow added
+   more repaint. On true-black AMOLED that reads as light flicker.
+   Fix: while scrolling, animation AND shadow are fully OFF — static
+   multicolour border only, moon still, no text-shadow. Y1 pulse/moon
+   resume when scrolling stops. Dark pulse is softer when stopped. */
+body.is-scrolling .ayah.reading-active,body.is-scrolling .ayah.ayah-touched,
+body.is-scrolling .surah-card.surah-active,body.is-scrolling .search-hit.hit-active,
+body.is-scrolling .ayah.playing,body.is-scrolling .ayah.marked,body.is-scrolling .ayah.flash{
+  animation:none !important;box-shadow:none !important;
+}
+body.is-scrolling .ayah.reading-active::after,body.is-scrolling .ayah.ayah-touched::after,
+body.is-scrolling .surah-card.surah-active::after,body.is-scrolling .search-hit.hit-active::after{
+  animation:none !important;text-shadow:none !important;transform:none !important;
+}
+body.is-scrolling .ayah,body.is-scrolling .surah-card,body.is-scrolling .search-hit,
+body.is-scrolling .word,body.is-scrolling .topbar,body.is-scrolling .fontbar{
+  box-shadow:none !important;
+}
+body.is-scrolling *,body.is-scrolling *::before,body.is-scrolling *::after{
+  animation-play-state:paused !important;
+}
+html.dark .ayah.reading-active,html.dark .ayah.ayah-touched,
+html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
+  animation:aqY1PulseDark 2.4s ease-in-out infinite;
+}
+@keyframes aqY1PulseDark{
+  0%,100%{box-shadow:0 4px 14px rgba(0,0,0,.55)}
+  50%{box-shadow:0 6px 20px rgba(212,175,55,.20)}
+}
+body.is-scrolling .ayah.reading-active,body.is-scrolling .ayah.ayah-touched,
+body.is-scrolling .surah-card.surah-active,body.is-scrolling .search-hit.hit-active{
+  animation:none !important;box-shadow:none !important;
+}

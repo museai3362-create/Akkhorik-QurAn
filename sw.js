@@ -1,9 +1,9 @@
-// আক্ষরিক কোরআন service worker — v3.42.10
-// Cache-first app shell (v3.42.10): offline open is instant from cache —
+// আক্ষরিক কোরআন service worker — v3.42.11
+// Cache-first app shell (v3.42.11): offline open is instant from cache —
 // network-first made every script wait for the network to fail, leaving a
 // blank green screen on desktop. Updates arrive via the version banner +
 // a new worker precaching the new shell. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.42.10";
+const CACHE = "akkhorik-quran-v3.42.11";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
 const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
@@ -189,7 +189,7 @@ self.addEventListener("fetch", (e) => {
     })());
     return;
   }
-  // App shell: cache-first for instant offline open (v3.42.10). A new
+  // App shell: cache-first for instant offline open (v3.42.11). A new
   // deploy installs a new worker that precaches the new shell; the
   // version banner tells the user and reloads into it.
   e.respondWith((async () => {
