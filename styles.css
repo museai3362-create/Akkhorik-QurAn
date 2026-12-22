@@ -1805,3 +1805,47 @@ html.no-arabic [lang="ar"]{display:none !important}
 .tafsir-check input{width:22px;height:22px;flex:none;accent-color:var(--emerald-700)}
 .tafsir-check span{flex:1;font-weight:800;color:var(--emerald-800);font-size:15px;line-height:1.4}
 .tafsir-check small{color:var(--muted);font-size:12px;text-align:right}
+
+/* ---------- v3.42.7: Demo N3b-2 — রয়্যাল ডাবল ফ্রেম ----------
+   User picked Demo N3b-2 exactly: 6px comet border (transparent ->
+   deep emerald -> emerald -> green -> gold -> pale), rotating 2.6s,
+   double frame shadow (2px gold ring + 6px emerald halo + deep soft
+   shadow), 24px radius. Background/text unchanged — border only.
+   Layout never moves: the card keeps its constant 2px layout border;
+   the 6px comet band is a masked ::before overlay from the outer edge
+   inward (inset:-2px, padding:6px), so no height/padding change and
+   no scroll jump. Rotation pauses while scrolling. */
+.ayah.reading-active,.ayah.ayah-touched,
+.surah-card.surah-active,.search-hit.hit-active{
+  position:relative;border-radius:24px;
+  border:2px solid transparent;background:var(--card);
+  box-shadow:0 0 0 2px rgba(212,175,55,.5),0 0 0 6px rgba(11,61,46,.12),0 16px 40px rgba(11,61,46,.22);
+  animation:none;
+}
+.ayah.reading-active::before,.ayah.ayah-touched::before,
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  content:"";position:absolute;inset:-2px;z-index:2;pointer-events:none;
+  border:none;border-radius:24px;padding:6px;opacity:1;
+  background:conic-gradient(from var(--aq-angle),transparent 0 40%,#06281e 56%,#14684a 68%,#34c77b 78%,#e8c766 88%,#fffbe0 95%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:aqRingSpin 2.6s linear infinite;will-change:auto;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after,
+.surah-card.surah-active::after,.search-hit.hit-active::after{
+  content:none;animation:none;background:none;
+}
+.ayah.playing.reading-active,.ayah.playing.ayah-touched{
+  border-color:transparent;animation:none;
+  box-shadow:0 0 0 2px rgba(212,175,55,.5),0 0 0 6px rgba(11,61,46,.12),0 16px 40px rgba(11,61,46,.22);
+}
+body.is-scrolling .ayah.reading-active::before,body.is-scrolling .ayah.ayah-touched::before,
+body.is-scrolling .surah-card.surah-active::before,body.is-scrolling .search-hit.hit-active::before{
+  animation-play-state:paused;
+}
+@media (prefers-reduced-motion:reduce){
+  .ayah.reading-active::before,.ayah.ayah-touched::before,
+  .surah-card.surah-active::before,.search-hit.hit-active::before{animation:none}
+}
