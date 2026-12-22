@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.37.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.37.2"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2900,10 +2900,10 @@ async function init() {
   }
 }
 
-/* ---------- In-app install (v3.34.0) ----------
-   Prominent install buttons on home + sidebar. Native dialog when the
-   browser offers beforeinstallprompt; otherwise Bengali step-by-step
-   manual instructions. Hidden when already running installed. */
+/* ---------- In-app install (sidebar only, v3.37.2) ----------
+   Install option lives ONLY in the sidebar (user request) — no home
+   install card. Native dialog when the browser offers
+   beforeinstallprompt; otherwise Bengali step-by-step instructions. */
 let deferredInstall = window.__installPrompt || null;
 let relatedAppInstalled = false;
 function isInstalledApp() {
@@ -2913,23 +2913,19 @@ function isInstalledApp() {
 }
 function refreshInstallButtons() {
   const standalone = isInstalledApp();
-  ["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
+  ["sidebarInstallBtn"].forEach((id) => {
     const b = $(id); if (!b) return;
     b.classList.remove("hidden"); // installed state shows, never missing
     b.style.display = ""; // sidebar install row is ALWAYS visible
     if (!(standalone || relatedAppInstalled)) {
       const strong0 = b.querySelector("strong, .opt-main");
-      if (strong0) strong0.textContent = id === "sidebarInstallBtn" ? "📲 অ্যাপ ইনস্টল করো" : "অ্যাপ ইনস্টল করো";
+      if (strong0) strong0.textContent = "📲 অ্যাপ ইনস্টল করো";
       const sub0 = b.querySelector("small, .opt-sub");
-      if (sub0) sub0.textContent = id === "sidebarInstallBtn"
-        ? "ফোনের হোম স্ক্রিনে AL QurAn অ্যাপ হিসেবে রাখো"
-        : "ফোনের হোম স্ক্রিনে AL QurAn রাখো — ব্রাউজার ছাড়াই সরাসরি খুলবে";
+      if (sub0) sub0.textContent = "ফোনের হোম স্ক্রিনে AL QurAn অ্যাপ হিসেবে রাখো";
     }
     if (standalone || relatedAppInstalled) {
       const strong = b.querySelector("strong, .opt-main");
       if (strong) strong.textContent = "✓ অ্যাপ ইনস্টল করা আছে";
-      const go = b.querySelector(".install-banner-go");
-      if (go) go.textContent = "খোলো →";
       const sub = b.querySelector("small, .opt-sub");
       if (sub) sub.textContent = "হোম স্ক্রিনের AL QurAn আইকন থেকে সরাসরি খোলো";
     }
@@ -3022,7 +3018,7 @@ window.addEventListener("appinstalled", () => {
   deferredInstall = null; relatedAppInstalled = true;
   refreshInstallButtons();
 });
-["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
+["sidebarInstallBtn"].forEach((id) => {
   const b = $(id); if (b) b.addEventListener("click", handleInstallClick);
 });
 refreshInstallButtons();

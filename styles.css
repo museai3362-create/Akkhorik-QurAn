@@ -1335,18 +1335,6 @@ body.player-active .offline-data-banner{bottom:calc(var(--player-space) + 20px +
    Phone/Chrome dark mode must never change the design: color-scheme is
    light-only and every prefers-color-scheme:dark block was removed. */
 html{color-scheme:light only}
-.install-banner{display:flex;align-items:center;gap:13px;width:100%;text-align:left;cursor:pointer;
-  margin:0 0 13px;padding:14px 16px;border-radius:20px;color:#fdf6e0;font:inherit;
-  border:1.5px solid var(--gold);
-  background:linear-gradient(120deg,#06231a,#0b3d2e 55%,#14634a);
-  box-shadow:var(--shadow-md);-webkit-tap-highlight-color:transparent}
-.install-banner:hover{filter:brightness(1.08)}
-.install-banner-icon{font-size:30px;line-height:1;flex:none}
-.install-banner-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.install-banner-text strong{font-size:18px;line-height:1.4}
-.install-banner-text small{font-size:13px;line-height:1.55;color:#d8e6da}
-.install-banner-go{flex:none;font-weight:800;font-size:14.5px;color:#2c1f04;padding:9px 13px;border-radius:999px;
-  border:1px solid #f0d48a;background:linear-gradient(135deg,#e9c96f,var(--gold))}
 .install-help h2{margin:0 0 10px}
 .install-help p{line-height:1.75;margin:0 0 10px}
 .install-help ol{margin:0 0 12px;padding-left:22px;line-height:1.85}
