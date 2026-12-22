@@ -1401,3 +1401,35 @@ body.player-active .back-top{bottom:calc(var(--player-space,150px) + 18px + env(
 .search-hit:active,.surah-card:active{transform:scale(.992)}
 .search-card:focus-within{box-shadow:0 0 0 3px rgba(217,174,85,.35),var(--shadow-md)}
 ::selection{background:#f0d48a;color:#2c1f04}
+
+/* ---------- v3.37.0: QA bug fixes ---------- */
+/* Bug 1: ayah cards must have REAL heights — content-visibility:auto
+   estimated 220px/card, so deep links in long surahs landed several
+   ayahs early. Search hits / surah cards keep the cheap rendering. */
+.ayah{content-visibility:visible;contain-intrinsic-size:none}
+/* Bug 2: header title never clipped by the version badge on mobile;
+   home icon is an inline SVG (the ⌂ glyph rendered clipped/tofu). */
+.home-ico{width:16px;height:16px;fill:currentColor;flex:none}
+@media(max-width:560px){
+  .version{display:none}
+  .titlebox h1{font-size:clamp(16px,5vw,19.5px)}
+}
+/* Bug 2b: 3-digit ayah in the home picker fully visible */
+.quick-ayah{flex:.85;min-width:96px}
+.quick-surah{flex:1.5}
+.quick-field select{padding-right:26px}
+@media(max-width:380px){.quick-ayah{min-width:88px}.quick-field select{padding-right:22px}}
+/* Bug 5: no native search clear × beside the app's own ✕ */
+#searchInput::-webkit-search-cancel-button,
+#surahSearchInput::-webkit-search-cancel-button,
+#searchInput::-webkit-search-decoration,
+#surahSearchInput::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+#searchInput::-ms-clear,#surahSearchInput::-ms-clear{display:none}
+/* Bug 6: placeholder fits; back-to-top smaller/softer, later to appear */
+#searchInput::placeholder,#surahSearchInput::placeholder{font-size:14.5px}
+.back-top{width:42px;height:42px;font-size:18px;right:13px;opacity:0}
+.back-top.show{opacity:.94}
+/* Bug 4: snippet bidi isolation */
+.search-hit .hit-snippet{unicode-bidi:plaintext;text-align:start}
+/* Bug 7: disabled copy button looks disabled */
+#copyDoBtn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}

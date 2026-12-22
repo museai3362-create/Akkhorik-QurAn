@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.36.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.37.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -379,6 +379,40 @@ function updateStickyOffset() {
   if (topbar) document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
   document.documentElement.style.setProperty("--sticky-offset", stickyOffset() + "px");
 }
+let landingUntil = 0; // programmatic jump in progress: read-tracking waits
+window.__aqLandingUntil = () => landingUntil;
+let landingToken = 0;
+function scheduleLanding(ayahN, flash, seq) {
+  // Land EXACTLY on the ayah, then re-land as fonts/layout settle.
+  // (v3.37.0: content-visibility estimated card heights made deep links
+  // in long surahs land several ayahs early — 2:255 showed 2:249 — and
+  // the wrong ayah was then saved as last-read. Card heights are real
+  // now and landing repeats until layout is stable; a manual scroll
+  // cancels the repeats so the page never yanks away from the reader.)
+  const token = ++landingToken;
+  landingUntil = Date.now() + 1600;
+  const land = () => {
+    if (token !== landingToken) return;
+    if (seq != null && seq !== openSeq) return;
+    if (currentView !== "readerView") return;
+    scrollToAyah(ayahN, "auto", flash);
+    const sel = $("readerAyahSelect");
+    if (sel) sel.value = String(ayahN);
+  };
+  const cancel = () => { if (token === landingToken) landingToken++; cleanup(); };
+  const cleanup = () => {
+    window.removeEventListener("touchstart", cancel);
+    window.removeEventListener("wheel", cancel);
+    window.removeEventListener("keydown", cancel);
+  };
+  window.addEventListener("touchstart", cancel, { passive: true });
+  window.addEventListener("wheel", cancel, { passive: true });
+  window.addEventListener("keydown", cancel);
+  requestAnimationFrame(land);
+  [120, 350, 700, 1200].forEach((ms) => setTimeout(land, ms));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
+  setTimeout(cleanup, 1800);
+}
 function scrollToAyah(ayahN, behavior = "smooth", flash = false) {
   const el = $("ayah-" + ayahN);
   if (!el) return false;
@@ -473,7 +507,7 @@ function goHomeFromTitle() {
       (box && !box.classList.contains("hidden") && box.innerHTML.trim());
     if (!searching) { homeScrollY = window.scrollY; return; } // already home: stay
     // Search results are showing on the home view: হোম must clear the
-    // search and land on the plain home list at the top (v3.36.0 fix).
+    // search and land on the plain home list at the top (v3.37.0 fix).
     searchSeq++; clearTimeout(searchTimer); searchReturn = null;
     if (inp) inp.value = "";
     if (box) { box.innerHTML = ""; box.classList.add("hidden"); }
@@ -1112,7 +1146,7 @@ async function liveSearch(q) {
   box.classList.remove("hidden");
   const { terms, note } = expandQuery(q.trim());
   if (!fullIndex) {
-    // Fast path (v3.36.0): show literal-index results instantly instead
+    // Fast path (v3.37.0): show literal-index results instantly instead
     // of waiting for the whole offline-data save + full index build,
     // then re-render with complete results when the index is ready.
     const quick = localSearch(q, terms);
@@ -1143,7 +1177,8 @@ function renderSearchHits(box, q, terms, note, local, partial) {
     const [sn, an] = e.key.split(":").map(Number);
     const sur = surahs.find((x) => x.n === sn);
     const fieldIdx = e.norm.findIndex((f) => terms.some((t) => f.includes(normalizeSearch(t))));
-    const snippet = fieldIdx === 4 ? (e.lit ? e.lit.literal : e.fields[5]) : e.fields[fieldIdx];
+    const snippet = (fieldIdx === 4 || fieldIdx === 3 || fieldIdx === 7)
+      ? (e.lit ? e.lit.literal : e.fields[5]) : e.fields[fieldIdx];
     const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
     return `<button class="search-hit" data-hit="${sn}:${an}">
       <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
@@ -1302,7 +1337,20 @@ function ayahHtml(surah, verse) {
   }
   const apiWords = (verse.words || []).filter((w) => w.char_type_name === "word");
   if (lit) {
-    body += wordsHtml(lit.words.map(([ar, bn]) => [ar, bn, ""]));
+    // English word meanings come from the saved surah data (enWords),
+    // matched to each literal word by its Arabic (diacritics stripped),
+    // falling back to position when counts line up (QA bug 3).
+    const normAr = (s) => String(s || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").trim();
+    const enByAr = {};
+    apiWords.forEach((w, i) => {
+      const en = (verse.enWords || [])[i] || "";
+      [w.text_uthmani, w.text_indopak, w.text].forEach((t) => {
+        const k = normAr(t); if (k && en && !enByAr[k]) enByAr[k] = en;
+      });
+    });
+    body += wordsHtml(lit.words.map(([ar, bn], i) => [ar, bn,
+      enByAr[normAr(ar)] ||
+      (lit.words.length === apiWords.length ? (verse.enWords || [])[i] || "" : "")]));
     if (lit.note) body += `<div class="note"><b>নোট:</b> ${esc(lit.note)}</div>`;
   } else {
     body += wordsHtml(apiWords.map((w, i) => [
@@ -1364,7 +1412,18 @@ async function openSurah(n, jumpAyah, opts = {}) {
         lastRead = { surah: n, ayah: Number(b.dataset.mark) };
         localStorage.setItem("aq-last", JSON.stringify(lastRead));
         markRead(n, lastRead.ayah);
-        openSurah(n, lastRead.ayah, { push: false, replace: true });
+        // Update the marker in place — reopening the surah re-rendered
+        // and could lose/move the marker (QA bug 8).
+        document.querySelectorAll("#ayahList .ayah.marked")
+          .forEach((el) => el.classList.remove("marked"));
+        const card = $("ayah-" + lastRead.ayah);
+        if (card) card.classList.add("marked");
+        document.querySelectorAll("[data-mark]").forEach((x) => {
+          const on = Number(x.dataset.mark) === lastRead.ayah;
+          x.classList.toggle("on", on);
+          x.textContent = on ? "✓ এখানে থেমেছো" : "এখানে থামলাম";
+        });
+        replaceNav({ view: "reader", surah: n, ayah: lastRead.ayah });
       }));
     document.querySelectorAll("[data-play]").forEach((b) =>
       b.addEventListener("click", () => playSingleAyah(n, Number(b.dataset.play))));
@@ -1381,10 +1440,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
     if (opts.scrollY != null) {
       window.scrollTo(0, opts.scrollY);
     } else if (jumpAyah) {
-      const land = () => { if (seq === openSeq && currentView === "readerView") scrollToAyah(jumpAyah, "auto", !!opts.flash); };
-      requestAnimationFrame(land);
-      setTimeout(land, 140); // again after the Mushaf font settles the layout
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
+      scheduleLanding(jumpAyah, !!opts.flash, seq);
     }
   } catch (e) {
     if (seq !== openSeq) return;
@@ -1468,7 +1524,9 @@ function openCopyPopup(ayahN) {
   const update = () => {
     const sel = {};
     boxes().forEach((b) => { sel[b.dataset.copyField] = b.checked && !b.disabled; });
-    $("copyPreview").textContent = window.buildCopyText(d.fields, sel) || "(কিছু বাছাই করা হয়নি)";
+    const txt = window.buildCopyText(d.fields, sel);
+    $("copyPreview").textContent = txt || "(কিছু বাছাই করা হয়নি)";
+    $("copyDoBtn").disabled = !txt;
   };
   boxes().forEach((b) => b.addEventListener("change", update));
   $("copyAllBtn").onclick = () => { boxes().forEach((b) => { if (!b.disabled) b.checked = true; }); update(); };
@@ -1994,11 +2052,20 @@ function inSurahSearch(q) {
     ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
   box.innerHTML = (note ? `<p class="search-count">${esc(note)}</p>` : "") + spellNote +
     `<p class="search-count">এই সূরায় ${bnNum(hits.length)}টি আয়াত পাওয়া গেছে:</p>` +
-    hits.map((d) => `<button class="search-hit" data-surah-hit="${d.ayahN}">
+    hits.map((d) => {
+      // Snippet from ONE field (Bengali first), never the concatenated
+      // searchText — mixing Arabic+Bengali+English in one line rendered
+      // garbled with tofu boxes (QA bug 4).
+      const nterms2 = terms.map(normalizeSearch);
+      const cands = [d.fields.bn, d.fields.en, d.fields.pron];
+      const snip = cands.find((t) => t && nterms2.some((nt) => normalizeSearch(t).includes(nt)))
+        || d.fields.bn || d.fields.en || "";
+      return `<button class="search-hit" data-surah-hit="${d.ayahN}">
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>
         <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, terms)}</span>
-        <span class="hit-snippet">${highlightText(snippetAround(d.searchText, terms, 240), terms)}</span>
-      </button>`).join("");
+        <span class="hit-snippet" dir="auto">${highlightText(snippetAround(snip, terms, 240), terms)}</span>
+      </button>`;
+    }).join("");
   applyActiveHit(box);
   box.querySelectorAll("[data-surah-hit]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -2007,7 +2074,8 @@ function inSurahSearch(q) {
     }));
 }
 function jumpToAyah(ayahN) {
-  if (!scrollToAyah(ayahN, "smooth", true)) return;
+  if (!$("ayah-" + ayahN)) return;
+  scheduleLanding(ayahN, true, null);
   // Keep the URL/deep link on this ayah without adding a back-button stop.
   const st = history.state;
   if (st && st.app && st.view === "reader" && !st.modal)
@@ -2123,6 +2191,10 @@ function updatePlayerUi() {
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.classList.toggle("on", b.dataset.mode === player.mode));
   $("playPauseBtn").textContent = player.active && !playerAudio.paused ? "⏸" : "▶";
+  const psb = $("playSurahBtn");
+  if (psb) psb.textContent = player.active && !player.single &&
+      player.surah === currentSurah && !playerAudio.paused
+    ? "⏸ পুরো সূরা চলছে" : "▶ পুরো সূরা শোনো";
   document.querySelectorAll(".ayah.playing,.ayah.playing-ar,.ayah.playing-bn,.ayah.playing-paused")
     .forEach((el) => el.classList.remove("playing", "playing-ar", "playing-bn", "playing-paused"));
   document.querySelectorAll(".bismillah.playing-ar,.bismillah.playing-bn,.bismillah.playing-paused")
@@ -2562,6 +2634,11 @@ function initPlayer() {
       if (player.active && player.surah) startPlayback(player.surah, player.ayah || 1, player.single);
     }));
   $("playSurahBtn").addEventListener("click", () => {
+    if (player.active && !player.single && player.surah === currentSurah &&
+        !player.preparing) {
+      if (playerAudio.paused) playerAudio.play(); else playerAudio.pause();
+      return;
+    }
     if (currentSurah) startPlayback(currentSurah, 1, false);
   });
   $("playPauseBtn").addEventListener("click", () => {
@@ -2665,7 +2742,7 @@ function initReaderAyahJump() {
   sel.addEventListener("change", () => {
     const ayah = Number(sel.value) || 1;
     if (renderedSurah === currentSurah) {
-      scrollToAyah(ayah, "smooth", true);
+      scheduleLanding(ayah, true, null);
       replaceNav({ view: "reader", surah: currentSurah, ayah });
     } else {
       openSurah(currentSurah, ayah, { push: false, replace: true, flash: true });
@@ -2734,25 +2811,40 @@ async function init() {
   initLiveUpdate();
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("popstate", onPopState);
+  window.addEventListener("hashchange", () => {
+    // Direct hash navigation while the app is already open (QA bug 9):
+    // changing #surah-2-255 in the address bar must open that ayah.
+    const hm = location.hash.match(/^#surah-(\d+)(?:-(\d+))?$/);
+    if (hm) {
+      const sn = Number(hm[1]), an = hm[2] ? Number(hm[2]) : undefined;
+      if (sn >= 1 && sn <= 114) {
+        if (currentView === "readerView" && renderedSurah === sn && an)
+          scheduleLanding(an, true, null);
+        else openSurah(sn, an, { flash: true });
+      }
+    } else if (location.hash === "#about") openAbout();
+  });
   window.addEventListener("resize", updateStickyOffset);
   window.addEventListener("orientationchange", () => setTimeout(updateStickyOffset, 120));
   let scrollSaveTimer = null;
   window.addEventListener("scroll", () => {
     const tb = $("backTopBtn");
-    if (tb) tb.classList.toggle("show", window.scrollY > 900);
+    if (tb) tb.classList.toggle("show", window.scrollY > 1400);
     if (currentView === "homeView") homeScrollY = window.scrollY;
     clearTimeout(scrollSaveTimer);
     scrollSaveTimer = setTimeout(() => {
       if (modalOpen) return;
       saveScroll();
       savePlace("hide");
-      if (currentView === "readerView" && renderedSurah) {
+      if (currentView === "readerView" && renderedSurah &&
+          Date.now() > landingUntil) {
+        // Only sync the ayah dropdown here. Last-read is set by the
+        // dwell tracker / "এখানে থামলাম" / playback — overwriting it
+        // from the topmost card on every scroll settle corrupted it
+        // after deep-link landings (QA bugs 1 + 8).
         const a = topmostVisibleAyah();
-        if (a) {
-          setLastRead(renderedSurah, a);
-          const sel = $("readerAyahSelect");
-          if (sel && document.activeElement !== sel) sel.value = String(a);
-        }
+        const sel = $("readerAyahSelect");
+        if (a && sel && document.activeElement !== sel) sel.value = String(a);
       }
     }, 450);
   }, { passive: true });
@@ -2823,8 +2915,8 @@ function refreshInstallButtons() {
   const standalone = isInstalledApp();
   ["homeInstallBtn", "sidebarInstallBtn"].forEach((id) => {
     const b = $(id); if (!b) return;
-    b.classList.toggle("hidden", standalone);
-    if (!standalone && relatedAppInstalled) {
+    b.classList.remove("hidden"); // installed state shows, never missing
+    if (standalone || relatedAppInstalled) {
       const strong = b.querySelector("strong, .opt-main");
       if (strong) strong.textContent = "✓ অ্যাপ ইনস্টল করা আছে";
       const go = b.querySelector(".install-banner-go");
@@ -2885,7 +2977,7 @@ function waitForInstallPrompt(ms) {
   });
 }
 async function handleInstallClick() {
-  if (isInstalledApp()) { refreshInstallButtons(); return; }
+  if (isInstalledApp()) { refreshInstallButtons(); showAlreadyInstalled(); return; }
   if (relatedAppInstalled) { showAlreadyInstalled(); return; }
   if (!deferredInstall && window.__installPrompt) deferredInstall = window.__installPrompt;
   if (!deferredInstall) {

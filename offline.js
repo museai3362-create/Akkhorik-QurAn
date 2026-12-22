@@ -24,7 +24,7 @@ function offlineBnAyahs(s) {
 // Rough estimate: Arabic per-ayah recitation dominates (~0.12 MB/ayah),
 // Bengali + Arabic+Bangla share files add ~0.07 MB where they exist.
 function offlineEstBytes(s) {
-  return Math.round(s.ayahs * 120000 + offlineBnAyahs(s) * 70000 + 60000);
+  return Math.round(s.ayahs * 128000 + offlineBnAyahs(s) * 88000 + 50000);
 }
 let bothPartsCache = null;
 function getBothParts() {

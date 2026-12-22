@@ -90,7 +90,8 @@ function setupReadTracking(n) {
           // Dwell ~2.5s: scrolling fast past an ayah does not mark it read.
           readTimers.set(ayah, setTimeout(() => {
             readTimers.delete(ayah);
-            if (visibleAyahs.has(ayah) && currentView === "readerView" && renderedSurah === n)
+            if (visibleAyahs.has(ayah) && currentView === "readerView" && renderedSurah === n &&
+                Date.now() > (window.__aqLandingUntil ? window.__aqLandingUntil() : 0))
               markRead(n, ayah);
           }, 2500));
         }
