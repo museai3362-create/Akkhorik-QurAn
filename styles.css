@@ -1562,3 +1562,52 @@ body.is-scrolling .dev-btn,body.is-scrolling .dev-btn::after{
   .ayah.reading-active::after,.ayah.ayah-touched::after,
   .ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref{animation:none}
 }
+
+/* ---------- v3.38.3: Demo 2 — border-only pulsing ring ----------
+   User chose Demo 2: NO yellow wash over the card (text was hard to
+   read). Current/touched/hover ayah, surah row and search hit get
+   ONLY a round 2px gold border with a pulsing ring expanding
+   0 -> 10px and fading, 1.8s ease-in-out infinite. Card background
+   stays the normal card colour, text fully clear. No shimmer sweep,
+   no sparkles, no pill/chevron/diamond animation — one lightweight
+   box-shadow ring on one card only. While actively scrolling the
+   ring pauses (static gold border stays) for smooth scrolling. */
+.ayah.reading-active,.ayah.ayah-touched,
+.surah-card.surah-active,.search-hit.hit-active{
+  border:2px solid #d4af37;
+  background:linear-gradient(180deg,var(--card),#fffaf0);
+  background-size:auto;will-change:auto;
+  animation:ringPulse 1.8s ease-in-out infinite;
+}
+.surah-card.surah-active,.search-hit.hit-active{
+  background:linear-gradient(180deg,var(--card),var(--card2,#fffaf0));
+}
+.ayah.reading-active::before,.ayah.ayah-touched::before{
+  border:1px solid rgba(185,138,47,.20);animation:none;
+}
+.ayah.reading-active::after,.ayah.ayah-touched::after,
+.surah-card.surah-active::after,.search-hit.hit-active::after,
+.surah-card.surah-active::before,.search-hit.hit-active::before{
+  content:none;opacity:0;animation:none;background:none;
+}
+.ayah.reading-active .ayah-ref,.ayah.ayah-touched .ayah-ref,
+.surah-card.surah-active .surah-chevron,
+.surah-card.surah-active .surah-num{animation:none}
+.ayah.playing.reading-active,.ayah.playing.ayah-touched{
+  border-color:#d4af37;animation:ringPulse 1.8s ease-in-out infinite;
+}
+@keyframes ringPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(212,175,55,.55)}
+  50%{box-shadow:0 0 0 10px rgba(212,175,55,0)}
+}
+/* Fast scroll: ring pauses, gold border stays — scrolling stays smooth */
+body.is-scrolling .ayah.reading-active,body.is-scrolling .ayah.ayah-touched,
+body.is-scrolling .surah-card.surah-active,body.is-scrolling .search-hit.hit-active{
+  animation-play-state:paused;
+}
+@media (prefers-reduced-motion:reduce){
+  .ayah.reading-active,.ayah.ayah-touched,
+  .surah-card.surah-active,.search-hit.hit-active{
+    animation:none;box-shadow:0 0 0 3px rgba(212,175,55,.55);
+  }
+}

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.38.2"; // SINGLE source of truth for running version
+const APP_VERSION = "3.38.3"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -32,7 +32,7 @@ let searchReturn = null;
 let activeHitKey = null;
 let currentPanel = null; // option panel currently open (for place restore)
 let readingAyah = null; // ayah being read now (cute highlight, v3.38.0)
-let touchedAyah = null; // last finger-touched / hovered ayah, keeps glowing (v3.38.2)
+let touchedAyah = null; // last finger-touched / hovered ayah, keeps glowing (v3.38.3)
 let readingCards = []; // rendered ayah cards, cached for scroll tracking
 
 function applyFonts() {
