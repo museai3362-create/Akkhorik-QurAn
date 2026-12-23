@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.51.0"; // SINGLE source of truth for running version
+const APP_VERSION = "3.51.1"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1332,6 +1332,7 @@ const BN_LEMMA_TERMS = {
   "জান্নাত": ["الجنة"], "জাহান্নাম": ["جهنم"],
   "কোরআন": ["القرآن"], "কুরআন": ["القرآن"],
   "ঈমান": ["الإيمان"], "ইমান": ["الإيمان"], "রহমত": ["الرحمة"],
+  "কিতাব": ["الكتاب"],
 };
 function lemmaQueryVariants(q) {
   const out = new Set();
@@ -1462,13 +1463,20 @@ function searchSkeletonHtml() {
 function scriptOf(s) {
   return /[\u0980-\u09FF]/.test(s) ? "bn" : /[\u0600-\u06FF]/.test(s) ? "ar" : "en";
 }
-function occCountIn(text, nterms) {
-  const norm = normalizeSearch(text || "");
-  if (!norm || !nterms.length) return 0;
-  let count = 0, i = 0;
-  while (i < norm.length) {
-    const t = nterms.find((x) => norm.startsWith(x, i));
-    if (t) { count++; i += t.length; } else i++;
+function occCountIn(text, nterms, pron) {
+  // Whole-word counting only (v3.51.1): substring counting counted বুক
+  // inside রব্বুকা/বুকমুন/অন্তর্ভুক্ত, inflating বুক to ৪০৫ বার. A term
+  // counts only when it IS a word in the text (inflection allowed,
+  // exactly as search matching and highlighting decide).
+  if (!text || !nterms.length) return 0;
+  const seqs = nterms.map((t) => t.split(/[\s-]+/).filter(Boolean))
+    .filter((s) => s.length);
+  const toks = (pron ? pronTokens(String(text)) : hlTokens(String(text))).map((t) => t.norm);
+  let count = 0;
+  for (let i = 0; i < toks.length;) {
+    const seq = seqs.find((s) => i + s.length <= toks.length &&
+      s.every((p, k) => searchTermMatch(toks[i + k], p)));
+    if (seq) { count++; i += seq.length; } else i++;
   }
   return count;
 }
@@ -1483,7 +1491,8 @@ function hitOccCount(q, terms, textsByScript) {
   if (primary) return primary;
   // Matched via pronunciation / word meanings / another field: count
   // there instead so the ayah still gets its number(s), at least ১টি.
-  return Math.max(1, ...texts.slice(1).map((t) => occCountIn(t, nterms)));
+  return Math.max(1, ...texts.slice(1).map((t, i) =>
+    occCountIn(t, nterms, qs === "bn" && i === 0)));
 }
 function numBadge(nums) {
   return nums && nums.length
@@ -1501,8 +1510,8 @@ function renderSearchHits(box, q, terms, note, local, partial, lemma) {
     local.forEach((e) => {
       const f = e.fields || [];
       const c = hitOccCount(q, terms, {
-        bn: [e.lit ? f[0] : (f[5] || f[0]), f[2], f[3], f[5]],
-        en: [f[1] || f[6], f[6], f[7]],
+        bn: [f[0], f[2], f[3]],
+        en: [f[1], f[7]],
         ar: [e.arabic, f[4]],
       });
       e._nums = Array.from({ length: c }, () => next++);
@@ -1510,7 +1519,7 @@ function renderSearchHits(box, q, terms, note, local, partial, lemma) {
     totalOcc = next - 1;
   }
   const spellNote = !note && !lemma && !local.some((e) => e.exact)
-    ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
+    ? `<p class="search-count">শব্দটির কাছাকাছি বানান ও রূপ মিলিয়ে খোঁজা হয়েছে</p>` : "";
   let shown = 60;
   const draw = () => {
     const shownLocal = local.slice(0, shown);
@@ -1762,6 +1771,12 @@ function ayahHtml(surah, verse) {
       bnGeneral, litEn || "", enGeneral,
       lit ? lit.words.map((w) => w.join(" ")).join(" ") :
         apiWordsText(verse)].join(" "),
+    // Searchable fields, same order/meaning as the home full index
+    // (0 literal bn, 1 literal en, 2 pronunciation, 3 word bn,
+    // 4 Arabic, 7 word en; standard translations excluded, v3.51.1).
+    searchFields: [lit ? lit.literal : bnGeneral, litEn || enGeneral,
+      lit ? lit.pron : "", wordCards.map((w) => w[1]).join(" "),
+      arabicCopy, "", "", wordCards.map((w) => w[2] || "").join(" ")],
     arabicDisplay,
     shanObj: shan || null,
     shanKnown: key in window.SHAN,
@@ -2338,11 +2353,12 @@ async function openTafsirPopup(ayahN) {
    find ayahs written with another. expandQuery returns every variant in
    the group; search + highlight then match any of them. */
 const SYNONYM_GROUPS = [
-  ["রোজা", "সিয়াম", "সওম", "fasting", "sawm", "siyam", "roja", "roza"],
-  ["নামাজ", "নামায", "সালাত", "সলাত", "সালাহ", "সালাৎ", "prayer", "salah", "salat", "namaz"],
+  ["শিঙ্গা", "সিঙ্গা", "trumpet"],
+  ["রোজা", "রোযা", "সিয়াম", "সওম", "fasting", "fast", "sawm", "siyam", "roja", "roza"],
+  ["নামাজ", "নামায", "সালাত", "সলাত", "সালাহ", "সালাৎ", "prayer", "pray", "salah", "salat", "namaz"],
   ["যাকাত", "জাকাত", "zakat", "jakat"],
   ["হজ", "হজ্জ", "হাজ্জ", "hajj", "pilgrimage"],
-  ["জান্নাত", "বেহেশত", "বেহেস্ত", "paradise", "heaven", "jannat"],
+  ["জান্নাত", "যান্নাত", "বেহেশত", "বেহেস্ত", "paradise", "jannat"],
   ["জাহান্নাম", "দোজখ", "দোযখ", "hell", "jahannam"],
   ["কোরআন", "কুরআন", "কোরান", "কুরান", "quran", "koran", "qur'an"],
   ["দোয়া", "দুআ", "supplication", "dua"],
@@ -2352,9 +2368,9 @@ const SYNONYM_GROUPS = [
   ["ইবাদত", "এবাদত", "উপাসনা", "worship", "ibadat"],
   ["তওবা", "তোবা", "repentance", "tawba", "toba"],
   ["গুনাহ", "পাপ", "sin", "gunah"],
-  ["সওয়াব", "ছওয়াব", "সোয়াব", "reward", "sawab"],
-  ["আল্লাহ", "খোদা", "allah", "god"],
-  ["নবী", "পয়গম্বর", "prophet", "nabi"],
+  ["সওয়াব", "ছওয়াব", "সোয়াব", "প্রতিদান", "reward", "sawab"],
+  ["আল্লাহ", "খোদা", "allah"],
+  ["নবী", "নবি", "পয়গম্বর", "prophet", "nabi"],
   ["রাসূল", "রসুল", "রাসুল", "messenger", "rasul"],
   ["মৃত্যু", "মরণ", "death", "mrittu"],
   ["কবর", "সমাধি", "grave", "kobor"],
@@ -2373,7 +2389,7 @@ const SYNONYM_GROUPS = [
   ["মুয়াজ্জিন", "মোয়াজ্জিন", "muezzin", "moazzin"],
   ["আজান", "আযান", "adhan", "azan"],
   ["একামত", "ইকামত"],
-  ["জুমা", "জুম্মা", "জুমআ", "friday", "juma"],
+  ["জুমা", "জুম্মা", "জুমআ", "জুমুআ", "friday", "juma"],
   ["ঈদ", "ইদ", "eid"],
   ["কুরবানি", "কোরবানি", "কুরবানী", "qurbani", "korbani", "sacrifice"],
   ["আকিকা", "আকীকা"],
@@ -2454,7 +2470,7 @@ const SYNONYM_GROUPS = [
   ["সুদ", "রিবা", "interest", "usury", "sud"],
   ["ব্যভিচার", "জিনা", "যিনা", "adultery", "fornication", "jina"],
   ["তসবিহ", "তাসবিহ", "তসবীহ", "tasbih", "tosbih"],
-  ["জিকির", "যিকির", "জেকের", "dhikr", "jikir"],
+  ["জিকির", "যিকির", "জেকের", "স্মরণ", "dhikr", "jikir"],
   ["দরুদ", "দরূদ", "dorud"],
   ["তাওহীদ", "তাওহিদ", "একত্ববাদ", "tawhid"],
   ["শরিয়ত", "শরীয়ত", "শরিয়াহ", "shariah", "shariyat"],
@@ -2485,14 +2501,14 @@ const SYNONYM_GROUPS = [
   ["ডুমুর", "তীন", "fig", "dumur"],
   ["আনার", "ডালিম", "pomegranate", "anar"],
   ["দুধ", "দুগ্ধ", "milk", "dudh"],
-  ["পানি", "জল", "water", "pani"],
+  ["পানি", "জল", "যল", "water", "pani"],
   ["আগুন", "অগ্নি", "fire", "agun"],
-  ["বাতাস", "হাওয়া", "বায়ু", "wind", "batas"],
+  ["বাতাস", "বাতাশ", "হাওয়া", "বায়ু", "wind", "batas"],
   ["বৃষ্টি", "বরষা", "rain", "brishti"],
   ["বিদ্যুৎ", "বিজলি", "lightning", "biddut"],
   ["সূর্য", "সুরুজ", "sun", "surjo"],
-  ["চাঁদ", "চন্দ্র", "moon", "chad"],
-  ["তারা", "নক্ষত্র", "star", "tara"],
+  ["চাঁদ", "চাদ", "চন্দ্র", "moon", "chad"],
+  ["নক্ষত্র", "star", "tara"],
   ["আকাশ", "আসমান", "sky", "akash"],
   ["জমিন", "যমিন", "ভূমি", "earth", "land", "jomin"],
   ["পাহাড়", "পর্বত", "mountain", "pahar"],
@@ -2557,15 +2573,15 @@ const SYNONYM_GROUPS = [
   ["ছোট", "ক্ষুদ্র", "small", "choto"],
   ["শক্তিশালী", "শক্তিমান", "strong", "shoktishali"],
   ["ধনী", "বিত্তবান", "rich", "dhoni"],
-  ["শয়তান", "satan", "devil", "shoytan"],
+  ["শয়তান", "সয়তান", "satan", "devil", "shoytan"],
   ["ইবলিস", "iblis"],
   ["মসজিদ", "mosque", "masjid"],
-  ["রব", "প্রতিপালক", "lord", "rabb"],
+  ["রব", "প্রতিপালক", "প্রভু", "lord", "rabb"],
   ["শান্তি", "peace", "shanti"],
   ["আশা", "উম্মিদ", "hope", "asha"],
   ["ইমাম", "imam"],
   ["উট", "camel"],
-  ["গ্রাম", "village", "gram"],
+  ["গ্রাম", "জনপদ", "village", "town", "gram"],
   ["মুখ", "face", "mukh"],
   ["দুর্বল", "weak", "durbol"],
   ["রক্ত", "blood", "rokto"],
@@ -2611,9 +2627,16 @@ function expandQueryUncached(q) {
   const group = SYNONYM_GROUPS.find((g) =>
     g.some((w) => variants.includes(normalizeSearch(w))));
   if (!group) return { terms: [q], note: "" };
-  const others = group.filter((w) => w !== q.trim());
+  // Same-script synonyms only (v3.51.1): expanding বুক to chest/breast
+  // pulled in ayahs where chest means সিন্দুক (2:248) or breasted means
+  // something else — a different word in another language must never
+  // widen results. Cross-language marking inside a found ayah still
+  // works through the word-by-word cards (crossHighlight).
+  const qs = scriptOf(q);
+  const others = group.filter((w) => w !== q.trim() && scriptOf(w) === qs);
   return { terms: [q, ...others],
-    note: `“${q.trim()}” = ${others.join(" / ")} হিসেবেও খোঁজা হয়েছে` };
+    note: others.length
+      ? `“${q.trim()}” = ${others.join(" / ")} হিসেবেও খোঁজা হয়েছে` : "" };
 }
 /* Light normalization: script/diacritic cleanup only, spelling kept.
    Used to rank exact-spelling matches before phonetic ones. */
@@ -2629,32 +2652,29 @@ function normalizeExact(s) {
     .replace(/[’‘`]/g, "'").replace(/[\u09E6-\u09EF]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d))
     .toLowerCase().replace(/\s+/g, " ").trim();
 }
-/* Phonetic normalization: Bengali letters that sound the same are folded
-   to one form, on BOTH the query and the indexed text, so any spelling
-   people type still finds the ayah — রোযা=রোজা, যল=জল, নামায=নামাজ,
-   যান্নাত=জান্নাত, বাতাশ=বাতাস, সিঙ্গা=শিঙ্গা, কোরান=কোরআন, ইমান=ঈমান.
-   Folds: জ/য/য়/ইয়, শ/ষ/স, ণ/ন, ঞ/ন, ঈ/ই, ঊ/উ, ঐ/ওই, ঔ/ওউ, ঋ/রি,
-   ড়/ঢ়/র, ক্ষ/খ, জ্ঞ/গ্গ, ্য-ফলা/ে, ভ/ব, ং/ঙ, ঃ ও ঁ বাদ,
-   হসন্ত বাদ (যুক্তাক্ষর ভাঙা বানানেও মিলবে). Exact-spelling matches are
-   ranked first (normalizeExact), phonetic-only matches after. */
+/* Search normalization: only folds that cannot merge two different
+   Bengali words (v3.51.1). The old phonetic folds merged distinct
+   words and returned false ayahs — হয়=হজ (য়→জ), শোনা=সোনা (শ→স),
+   আশা=আসা, ভরসা=বরষা (ভ→ব), দিন=দীন (ঈ→ই), ঘোড়া=ঘোরা (ড়→র),
+   ন্যায়=নেয় (্য-ফলা→ে), কর্ণ=করণ (ণ→ন). Those folds are gone;
+   common misspellings people actually type (বাতাশ, যান্নাত, রোযা,
+   সিঙ্গা, ইমান, কোরান) live in SYNONYM_GROUPS instead, where they
+   can only widen to the one word they mean. Remaining folds:
+   ক্ষ/খ, জ্ঞ/গ্গ, ইয়/য়, ঐ/ওই, ঔ/ওউ, ঋ/রি, ং/ঙ. হসন্তও থাকে:
+   তুলে দিলে কর্ণ=করণ, অন্তর=অন্ত্র হয়ে যেত. Exact-spelling
+   matches are ranked first (normalizeExact). */
 function normalizeSearch(s) {
   return normalizeExact(s)
     .replace(/ক্ষ/g, "খ").replace(/জ্ঞ/g, "গ্গ")
-    .replace(/্যা/g, "ে").replace(/্য/g, "ে")
-    .replace(/ইয়/g, "য়")
+    .replace(/ই(?:য়|\u09DF)/g, "\u09DF")
     .replace(/ঐ/g, "ওই").replace(/ঔ/g, "ওউ")
     .replace(/ৈ/g, "োই").replace(/ৌ/g, "োউ")
     .replace(/ঋ/g, "রি").replace(/ৃ/g, "রি")
-    .replace(/য়/g, "য").replace(/য\u09BC/g, "য")
-    .replace(/ড়/g, "র").replace(/ড\u09BC/g, "র")
-    .replace(/ঢ়/g, "র").replace(/ঢ\u09BC/g, "র")
-    .replace(/য/g, "জ").replace(/[শষ]/g, "স")
-    .replace(/ণ/g, "ন").replace(/ঞ/g, "ন")
-    .replace(/ঈ/g, "ই").replace(/ী/g, "ি")
-    .replace(/ঊ/g, "উ").replace(/ূ/g, "ু")
-    .replace(/ভ/g, "ব")
-    .replace(/ং/g, "ঙ").replace(/ঃ/g, "").replace(/ঁ/g, "")
-    .replace(/\u09BC/g, "").replace(/্/g, "");
+    // য় is its own sound, never জ: হয় ≠ হজ, পায় ≠ পা.
+    .replace(/য\u09BC/g, "\u09DF")
+    .replace(/ড\u09BC/g, "\u09DC").replace(/ঢ\u09BC/g, "\u09DD")
+    .replace(/ং/g, "ঙ")
+    .replace(/\u09BC/g, "");
 }
 /* Highlight every occurrence of the query in text, matching through the
    same normalization (Arabic diacritics, Bengali spelling variants), so
@@ -2708,7 +2728,7 @@ function arStrip(n) {
   if (s.length > 3 && s.startsWith("ال")) s = s.slice(2);
   return s;
 }
-const EN_SUFFIX = ["s", "es", "ed", "d", "ing", "er", "ers", "est", "ly", "ness", "ment", "ments"];
+const EN_SUFFIX = ["s", "es", "ed", "d", "er", "ers", "est", "ly", "ness", "ment", "ments"]; // no "ing": even→evening, star→staring, land→landing are different words
 function hlWordMatch(nWord, nTerm) {
   if (!nWord || !nTerm || nWord.includes(" ") || nTerm.includes(" ")) return false;
   const script = hlScript(nTerm);
@@ -2725,23 +2745,56 @@ function hlWordMatch(nWord, nTerm) {
     // Inflection: সিন্দুকের/নামাজের/বুকের mark for সিন্দুক/নামাজ/বুক, and
     // the reverse for an inflected query. A short stem with a long
     // suffix is a different word (মন in মনোযোগ, দিন in দিনমজুর).
-    const BN_SUFFIX = ["ের", "ে", "এ", "কে", "রা", "দের", "িদের", "েদের", "দেরকে", "তে", "েতে", "জ", "গুলো", "গুলোর", "গুলোকে", "গুলোতে", "টি", "টা", "টিকে", "টির", "টিতে", "টার", "টাকে", "খানা", "খানার", "খানাকে", "ি", "র", "সমুহ", "সমুহে", "সমুহের", "গন", "গনের"]; // normalized forms (ূ→ু, ণ→ন, য়→জ)
+    const BN_SUFFIX = ["ের", "ে", "এ", "কে", "রা", "দের", "িদের", "েদের", "দেরকে", "তে", "েতে", "\u09DF", "\u09DFের", "\u09DFকে", "গুলো", "গুলোর", "গুলোকে", "গুলোতে", "টি", "টা", "টিকে", "টির", "টিতে", "টার", "টাকে", "খানা", "খানার", "খানাকে", "ি", "র", "সমূহ", "সমূহে", "সমূহের", "গণ", "গণের", "রই", "কেই", "তেই", "েরই", "দেরই", "গুলোরই", "সমূহেরই", "টিরই", "টারই"]; 
     const suf = (long, short) => {
       if (!long.startsWith(short)) return false;
       const rest = long.slice(short.length);
       // হাত + ি = হাতি (elephant) is a different word: the ি suffix
       // only counts on a longer stem (নামাজি, সালাতি).
       if (rest === "ি") return short.length >= 4;
+      // Emphatic clitics: আল্লাহই/আল্লাহরই/বুকই/হাতও are the same word;
+      // on a two-letter stem they make another word (পাই, পাও, রবি).
+      if (rest === "ই" || rest === "ও") {
+        // খোদাই (carving) is not খোদা + ই; বড়াই is not বড় + ই.
+        if (long === "খোদাই" || long === "বড়াই") return false;
+        return short.length >= 3;
+      }
+      // Two-letter stems: মা+টি = মাটি (soil), মা+রা = মারা, পা+য় =
+      // পায় (gets), পা+র = পার are different words, not inflections
+      // of মা/পা (v3.51.1). Those endings need a longer stem; মাকে,
+      // রবের, রবে, পাগুলো, পাসমূহ still count.
+      if (short.length < 3 && ["টি", "টা", "টিকে", "টির", "টিতে", "টার",
+          "টাকে", "রা", "\u09DF", "র", "তে", "েতে", "খানা", "খানার",
+          "খানাকে"].includes(rest)) return false;
+      // Derived forms of the same word (ঈমানদার, ধৈর্যশীল, জ্ঞানী,
+      // পবিত্রতা) count; any other ending is a different word —
+      // মিথ্যারোপ is not মিথ্যা, হাওয়ারী is not হাওয়া (v3.51.1).
+      // Single-letter rests keep partial typing working
+      // (জান্না→জান্নাত, আল্লা→আল্লাহ, সিন্দু→সিন্দুক).
       return BN_SUFFIX.includes(rest) ||
-        (short.length >= 5 && long.length - short.length <= 3);
+        (short.length >= 5 && ["ত", "হ", "ক", "দার", "শীল", "বান",
+          "মান", "ময়", "তা", "ত্ব", "িত", "ী", "কারী", "কার"].includes(rest));
     };
     if (nTerm.length >= 2 && suf(nWord, nTerm)) return true;
-    return nWord.length >= 3 && suf(nTerm, nWord);
+    // Reverse (inflected query, bare word in text): পায়ের must not
+    // match পায় (gets) — a word ending in য় is a verb form, not the
+    // bare stem পা.
+    return nWord.length >= 3 && !nWord.endsWith("\u09DF") &&
+      suf(nTerm, nWord);
   }
   // English: exact or a real suffix (prayers, prayer for pray) — never
-  // chestnut/signal/dark for chest/sign/ark.
-  const suf = (long, short) => long.startsWith(short) &&
-    EN_SUFFIX.includes(long.slice(short.length));
+  // chestnut/signal/dark for chest/sign/ark. Short stems take only a
+  // plural ending: roman-Bengali terms must not suffix-match English
+  // words (hat→haters, bon→bones, har→hard, fol→fold, ma→mad, go→god).
+  const suf = (long, short) => {
+    if (!long.startsWith(short)) return false;
+    const rest = long.slice(short.length);
+    if (short.length < 4) return rest === "s" ||
+      (rest === "es" && /[sxz]$/.test(short)); // bon→bones, tir→tires are not plurals of those stems
+    // -es is a plural only after s/x/z/ch/sh: shap→shapes is not.
+    if (rest === "es" && !/(s|x|z|ch|sh)$/.test(short)) return false;
+    return EN_SUFFIX.includes(rest);
+  };
   return suf(nWord, nTerm) || suf(nTerm, nWord);
 }
 function hlTokens(raw) {
@@ -2751,11 +2804,88 @@ function hlTokens(raw) {
   while ((m = re.exec(raw))) toks.push({ text: m[0], start: m.index, end: m.index + m[0].length, norm: hlNorm(m[0]) });
   return toks;
 }
-function highlightText(text, q) {
+/* Pronunciation tokens (v3.51.1): the Bengali pronunciation writes one
+   Arabic word with hyphens/apostrophes (আসা-বি'আহুম, দ্বা'ঈ-ফা,
+   ফাদ্বলাম). Splitting on those marks made আসা and দ্বারা match
+   fragments of unrelated Arabic words. A pronunciation word is the
+   whole whitespace token with its internal marks removed, so আসা no
+   longer matches আসাবিআহুম, while রাব্বুকা/আলহামদু still find their
+   ayahs exactly. */
+function pronTokens(raw) {
+  const toks = [];
+  const re = /\S+/g;
+  let m;
+  while ((m = re.exec(String(raw || "")))) {
+    const clean = m[0].replace(/[-'’‘`‘,.;:!?()\[\]{}"“”]/g, "");
+    if (!clean) continue;
+    toks.push({ text: m[0], start: m.index, end: m.index + m[0].length,
+      norm: hlNorm(clean), exactNorm: normalizeExact(clean) });
+  }
+  return toks;
+}
+function searchFieldTokens(text, fi) {
+  return fi === 2 ? pronTokens(text) : hlTokens(text);
+}
+/* Whole-word search matching (v3.51.1): search used substring matching,
+   so বুক matched রব্বুকা/বুকমুন in pronunciation, অন্তর্ভুক্ত and চাবুক
+   in translation — ৪০৫ বার, ৩৯৬ আয়াত, almost all false; short words
+   (মন, হাত, দিন, কান, পা, মা, রব) were far worse. Now a term matches
+   only a whole word (inflection allowed via hlWordMatch, the same rule
+   highlighting uses, so what is found is what is marked). No prefix
+   matching either: দ্বার prefix-matched দ্বারা, নিশি matched নিষিদ্ধ,
+   মাতা matched মাতাল — partial typing simply finds the word once it
+   is typed whole, which is the zero-false trade Mamun asked for. */
+function searchTermMatch(nWord, nTerm) {
+  return hlWordMatch(nWord, nTerm);
+}
+function termSeqsOf(terms) {
+  return (terms || [])
+    .map((t) => hlTokens(String(t)).map((x) => x.norm))
+    .filter((s) => s.length && s.join("").length >= 2);
+}
+function tokensMatchSeqs(toks, seqs) {
+  return seqs.some((seq) => {
+    for (let i = 0; i + seq.length <= toks.length; i++)
+      if (seq.every((p, k) => searchTermMatch(toks[i + k].norm, p))) return true;
+    return false;
+  });
+}
+function textMatchesTerms(text, seqs) {
+  return !!seqs.length && tokensMatchSeqs(hlTokens(String(text || "")), seqs);
+}
+/* Exact-spelling check on raw tokens, for ranking only: জান্নাত ranks
+   before যান্নাত-style phonetic-only matches. */
+/* Prefilter stem: an inflected query (বুকটিকে, শিঙ্গায়, prayers) must
+   still candidate-match fields holding the bare word (বুক, শিঙ্গা,
+   prayer), so strip a known inflection ending before the substring
+   prefilter; whole-word verification then decides. */
+function prefilterStem(nTerm) {
+  for (const suf of ["গুলোকে", "গুলোতে", "সমূহের", "সমূহে", "টিকে", "টিতে",
+      "দেরকে", "গুলোর", "সমূহ", "গুলো", "টির", "টার", "টাকে", "দের", "েদের",
+      "িদের", "ের", "কে", "তে", "েতে", "টি", "টা", "রা", "\u09DF", "জ", "ে",
+      "ing", "ers", "er", "ed", "es", "s", "هم", "ها", "كم", "نا", "ي"])
+    if (nTerm.length - suf.length >= 2 && nTerm.endsWith(suf))
+      return nTerm.slice(0, -suf.length);
+  return nTerm;
+}
+function tokensExactMatch(toks, eqSeqs) {
+  return eqSeqs.some((seq) => {
+    for (let i = 0; i + seq.length <= toks.length; i++)
+      if (seq.every((p, k) => {
+        const t = toks[i + k];
+        if (t.exactNorm === undefined) t.exactNorm = normalizeExact(t.text);
+        const w = t.exactNorm;
+        return w === p || (w.startsWith(p) && w.length - p.length <= 4) ||
+          (p.startsWith(w) && p.length - w.length <= 4);
+      })) return true;
+    return false;
+  });
+}
+function highlightText(text, q, pron) {
   const raw = String(text ?? "");
   const terms = [...new Set((Array.isArray(q) ? q : [q]).map(hlNorm).filter(Boolean))];
   if (!terms.length) return esc(raw);
-  const toks = hlTokens(raw);
+  const toks = pron ? pronTokens(raw) : hlTokens(raw);
   const marked = new Array(toks.length).fill(false);
   for (const term of terms) {
     const parts = term.split(" ").filter(Boolean);
@@ -2817,13 +2947,50 @@ function exactTerms(q, terms) {
     .map(normalizeExact).filter((t) => t.length >= 2);
 }
 function localSearch(q, terms) {
-  const nqs = (terms || [q]).map(normalizeSearch).filter((t) => t.length >= 2);
-  if (!nqs.length) return [];
-  const eqs = exactTerms(q, terms);
+  const seqs = termSeqsOf(terms || [q]);
+  if (!seqs.length) return [];
+  const eqSeqs = exactTerms(q, terms)
+    .map((t) => t.split(/[\s-]+/).filter(Boolean)).filter((s) => s.length);
+  // Candidate prefilter: the stem must start a word (Arabic prefixes
+  // و/ف/ب/ل/ك/ال allowed), not merely occur inside one — substring
+  // prefiltering made short queries (মা, রব) tokenize nearly every
+  // ayah. Whole-word verification below still decides every hit.
+  const candRes = seqs.map((seq) => {
+    const stem = prefilterStem(seq[0])
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const script = hlScript(seq[0]);
+    if (script === "ar")
+      return new RegExp("(^|[^\u0600-\u06FF])(?:[وفبلك]?ال|[وفبلك])?" + stem);
+    if (script === "bn")
+      return new RegExp("(^|[^\u0980-\u09FF])" + stem);
+    return new RegExp("(^|[^a-z'])" + stem);
+  });
   const out = [];
   for (const e of (fullIndex || buildLocalIndex())) {
-    if (!e.norm.some((f) => nqs.some((nq) => f.includes(nq)))) continue;
-    e.exact = e.normExact.some((f) => eqs.some((t) => f.includes(t)));
+    // Substring prefilter only to find candidates fast; a candidate
+    // counts only when a whole word in that field matches (v3.51.1).
+    let matched = false, exact = false;
+    for (let fi = 0; fi < e.fields.length; fi++) {
+      // Standard translations (fields 5/6) never match (v3.51.1): the
+      // literal layer is complete, and a word present only in the
+      // standard translation (বুক = earth's chest, 16:14) is invisible
+      // in the result and the ayah — it looks exactly like a false hit.
+      if (fi === 5 || fi === 6) continue;
+      // Pronunciation homographs: মা in pronunciation is Arabic ما,
+      // not mother. For a known Bengali word (synonym group), the
+      // pronunciation field must not match; typing an Arabic word's
+      // pronunciation (রাব্বুকা) still searches it.
+      if (fi === 2 && scriptOf(q) === "bn" && (terms || []).length > 1) continue;
+      if (!candRes.some((re) => re.test(e.norm[fi]))) continue;
+      if (!e._tok) e._tok = [];
+      if (!e._tok[fi]) e._tok[fi] = searchFieldTokens(e.fields[fi], fi);
+      if (tokensMatchSeqs(e._tok[fi], seqs)) {
+        matched = true;
+        if (!exact && tokensExactMatch(e._tok[fi], eqSeqs)) exact = true;
+      }
+    }
+    if (!matched) continue;
+    e.exact = exact;
     out.push(e);
   }
   out.sort((a, b) => (b.exact - a.exact) || (a.sn - b.sn) || (a.an - b.an));
@@ -3025,7 +3192,8 @@ function applySearchHighlight(q, ayahN) {
     }
     ayahEl.querySelectorAll(".arabic,.pron,.literal,.general,.w-ar,.w-bn,.w-en")
       .forEach((el) => {
-        el.innerHTML = terms ? highlightText(el.textContent, terms) : esc(el.textContent);
+        el.innerHTML = terms ? highlightText(el.textContent, terms,
+          el.classList.contains("pron")) : esc(el.textContent);
       });
     ayahEl.querySelectorAll(".word").forEach((el, i) =>
       el.classList.toggle("hit-word", matched.includes(i)));
@@ -3043,8 +3211,9 @@ function inSurahSearch(q) {
   const { terms, note } = expandQuery(q.trim());
   const lemma = resolveLemmaSearch(q.trim());
   const lemmaInSurah = lemma ? lemma.occ.filter((o) => o.sn === currentSurah) : [];
-  const nterms = terms.map(normalizeSearch);
-  const eterms = exactTerms(q, terms);
+  const seqs = termSeqsOf(terms);
+  const eqSeqs = exactTerms(q, terms)
+    .map((t) => t.split(/[\s-]+/).filter(Boolean)).filter((s) => s.length);
   const hits = lemma
     ? Object.values(currentData)
         .filter((d) => lemma.byAyah.has(`${currentSurah}:${d.ayahN}`))
@@ -3052,8 +3221,19 @@ function inSurahSearch(q) {
           _lemmaForms: lemma.byAyah.get(`${currentSurah}:${d.ayahN}`) }))
         .sort((a, b) => a.ayahN - b.ayahN)
     : Object.values(currentData)
-        .filter((d) => nterms.some((t) => normalizeSearch(d.searchText).includes(t)))
-        .map((d) => ({ ...d, exact: eterms.some((t) => normalizeExact(d.searchText).includes(t)) }))
+        // Whole-word only, same fields/rules as home search (v3.51.1):
+        // বুক must not match রব্বুকা in pronunciation, nor a word that
+        // exists only in the standard translation, inside a surah either.
+        .map((d) => {
+          const toks = (d.searchFields || []).map((f, fi) =>
+            (fi === 5 || fi === 6 ||
+              (fi === 2 && scriptOf(q) === "bn" && terms.length > 1))
+              ? [] : searchFieldTokens(f, fi));
+          return { ...d,
+            _hit: toks.some((t) => tokensMatchSeqs(t, seqs)),
+            exact: toks.some((t) => tokensExactMatch(t, eqSeqs)) };
+        })
+        .filter((d) => d._hit)
         .sort((a, b) => (b.exact - a.exact) || (a.ayahN - b.ayahN));
   box.classList.remove("hidden");
   if (!hits.length) {
@@ -3062,7 +3242,7 @@ function inSurahSearch(q) {
   }
   const s = surahs.find((x) => x.n === currentSurah);
   const spellNote = !note && !lemma && !hits.some((d) => d.exact)
-    ? `<p class="search-count">বানান মিলিয়ে খোঁজা হয়েছে — জ/য, শ/স, ণ/ন, ঈ/ই-এর মতো একই শব্দের বানান একই ধরা হয়েছে</p>` : "";
+    ? `<p class="search-count">শব্দটির কাছাকাছি বানান ও রূপ মিলিয়ে খোঁজা হয়েছে</p>` : "";
   const lemmaNote = lemma
     ? `“${q.trim()}” (${lemma.lemmas.join("، ")}) শব্দের সব রূপ খোঁজা হয়েছে` : note;
   // Occurrence numbers within this surah (v3.42.15), same badge as home.
