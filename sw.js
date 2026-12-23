@@ -1,9 +1,9 @@
-// আক্ষরিক কোরআন service worker — v3.42.21
+// আক্ষরিক কোরআন service worker — v3.42.18
 // Cache-first app shell (v3.42.12): offline open is instant from cache —
 // network-first made every script wait for the network to fail, leaving a
 // blank green screen on desktop. Updates arrive via the version banner +
 // a new worker precaching the new shell. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.42.21-rollback1"; // rollback 2026-12-23: fresh cache so installed v3.51.2 drops its shell on next open
+const CACHE = "akkhorik-quran-v3.42.18";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
 const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
