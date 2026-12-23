@@ -2180,4 +2180,7 @@ html.dark .search-more{color:#f3d97b;background:#0a0a0a}
 
 .word{cursor:pointer}
 .word.playing-word{outline:2.5px solid var(--gold,#d4af37);outline-offset:1px}
+/* Search-matched word card (v3.42.19 cross-language highlight) */
+.word.hit-word{outline:2.5px solid #c9920e;outline-offset:1px;background:#fff3c4}
+html.dark .word.hit-word{background:#3a2c00;outline-color:#d4af37}
 .word:active{transform:scale(.97)}

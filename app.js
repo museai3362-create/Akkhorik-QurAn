@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.18"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.19"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1295,6 +1295,9 @@ function ensureFullIndex() {
                 (words || []).map((w) => w[3]).join(" "),
               ];
               entries.push({ key, sn: n, an: num, lit: lit || null, arabic: uthmani || indopak || "",
+                // Word cards [arabic, bengali, english] for cross-language
+                // search highlight (chest -> সিন্দুক -> التابوت).
+                words: (words || []).map((w) => [w[1] || w[0] || "", w[2] || "", w[3] || ""]),
                 fields, norm: fields.map(normalizeSearch),
                 normExact: fields.map(normalizeExact) });
             }
@@ -1522,10 +1525,12 @@ function renderSearchHits(box, q, terms, note, local, partial, lemma) {
       // never a truncated snippet, whichever field matched.
       const snippet = e.lit ? e.lit.literal : (e.fields[5] || e.fields[0] || "");
       const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
+      const hlTerms = crossHighlight(q,
+        lemma ? [...terms, ...(e._lemmaForms || [])] : terms, e.words || []).terms;
       return `<button class="search-hit" data-hit="${sn}:${an}">${numBadge(e._nums)}
         <span class="ayah-ref">সূরা ${sur ? esc(sur.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, lemma ? [...terms, ...(e._lemmaForms || [])] : terms)}</span>
-        <span class="hit-snippet">${highlightText(snippet, terms)}</span>
+        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(arabic, hlTerms)}</span>
+        <span class="hit-snippet">${highlightText(snippet, hlTerms)}</span>
       </button>`;
     }).join("");
     const moreHtml = local.length > shownLocal.length
@@ -1721,7 +1726,13 @@ function ayahHtml(surah, verse) {
   const arabicDisplay = verse.text_indopak_nastaleeq || verse.text_uthmani || "";
   const arabicCopy = verse.text_uthmani || arabicDisplay;
 
+  const apiWords = (verse.words || []).filter((w) => w.char_type_name === "word");
+  const wordCards = lit
+    ? (apiWords.length ? splitWordCards(lit.words, apiWords, verse.enWords)
+        : lit.words.map(([ar, bn], i) => [ar, bn, "", i + 1]))
+    : apiWordCards(apiWords, verse.enWords);
   currentData[ayahN] = {
+    wordCards,
     fields: {
       bismillah: surah.bismillah || surahN === 1,
       arabic: arabicCopy,
@@ -1764,17 +1775,13 @@ function ayahHtml(surah, verse) {
   } else if (enGeneral) {
     body += `<div class="label">সাধারণ অনুবাদ (English) — Saheeh International</div><p class="general en-text" lang="en">${esc(enGeneral)}</p>`;
   }
-  const apiWords = (verse.words || []).filter((w) => w.char_type_name === "word");
   if (lit) {
     // One card per single Arabic word (grouped literal entries split),
     // each with its own meaning and word-audio position.
-    body += wordsHtml(apiWords.length
-      ? splitWordCards(lit.words, apiWords, verse.enWords)
-      : lit.words.map(([ar, bn], i) => [ar, bn, "", i + 1]),
-      surahN, ayahN);
+    body += wordsHtml(wordCards, surahN, ayahN);
     if (lit.note) body += `<div class="note"><b>নোট:</b> ${esc(lit.note)}</div>`;
   } else {
-    body += wordsHtml(apiWordCards(apiWords, verse.enWords), surahN, ayahN);
+    body += wordsHtml(wordCards, surahN, ayahN);
     body += `<p class="pending">এই আয়াতের আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে যোগ করা হবে। উপরেরটা সাধারণ অনুবাদ।</p>`;
   }
   return `<article class="ayah${marked ? " marked" : ""}" id="ayah-${ayahN}">
@@ -2698,6 +2705,7 @@ function buildLocalIndex() {
       lit.words.map((w) => w[1]).join(" "), lit.words.map((w) => w[0]).join(" ")];
     const [sn, an] = key.split(":").map(Number);
     return { key, sn, an, lit, arabic: lit.words.map((w) => w[0]).join(" "),
+      words: lit.words.map((w) => [w[0], w[1], w[2] || ""]),
       fields, norm: fields.map(normalizeSearch),
       normExact: fields.map(normalizeExact) };
   });
@@ -2724,6 +2732,65 @@ function localSearch(q, terms) {
   out.sort((a, b) => (b.exact - a.exact) || (a.sn - b.sn) || (a.an - b.an));
   return out;
 }
+/* Cross-language search highlight (v3.42.19): whatever language was
+   searched, the corresponding word is highlighted in Arabic, Bengali
+   AND English. The word-by-word cards are the bridge: a card matched in
+   any language (Arabic form / Bengali meaning / English meaning, via
+   synonyms or lemma forms) contributes its Arabic word + Bengali tokens
+   + English tokens as highlight terms, so e.g. searching "chest" marks
+   التَّابُوت and সিন্দুক too, and সালাত marks الصَّلَاة and "prayer".
+   A few gloss-vs-translation divergences (wbw "ark" vs Saheeh "chest")
+   are bridged by a highlight-only equivalence list — it never widens
+   search results, only what gets marked inside a found ayah. */
+const HL_EQUIV = [
+  ["chest", "ark", "সিন্দুক", "التابوت", "تابوت"],
+  ["ship", "ark", "নৌকা", "জাহাজ", "الفلك", "فلك"],
+  ["throne", "আরশ", "সিংহাসন", "العرش", "عرش"],
+  ["spirit", "রূহ", "الروح", "روح"],
+  ["soul", "self", "আত্মা", "মন", "النفس", "نفس"],
+  ["trumpet", "শিঙ্গা", "الصور", "صور"],
+  ["scale", "balance", "দাঁড়িপাল্লা", "الميزان", "ميزان"],
+  ["path", "রাস্তা", "পথ", "الصراط", "صراط"],
+];
+const HL_STOP = new Set(("the of to in is that and for with from will was are were has have had not but who whom this those these upon into over under than then when what which their they them you your our his her its all any one own very can shall may do does did be been being am an as at by or if so no he she we it me him us my also indeed surely " +
+  "সেই এই ওই এবং ও যে তা তাঁর তার আমি তুমি সে হয় হলো করে থেকে জন্য মধ্যে উপর কাছে দ্বারা না নয় আছে ছিল হবে এক সব কোনো যা যার তাদের আমাদের তোমাদের তিনি তাঁকে তাকে এটা ওটা আর কিন্তু যদি তাহলে যেন মতো করে করা করেন করো").split(" "));
+function hlEquivTerms(q) {
+  const nq = normalizeSearch(String(q || "").trim());
+  const out = [];
+  for (const g of HL_EQUIV)
+    if (g.some((w) => normalizeSearch(w) === nq)) out.push(...g);
+  return out;
+}
+function cardHlTokens(card) {
+  const [ar, bn, en] = card;
+  const toks = [];
+  if (ar) toks.push(String(ar).trim());
+  for (const t of String(bn || "").split(/[^\u0980-\u09FF]+/))
+    if (t.length >= 2 && !HL_STOP.has(t)) toks.push(t);
+  for (const t of String(en || "").toLowerCase().split(/[^a-z']+/))
+    if (t.length >= 3 && !HL_STOP.has(t)) toks.push(t);
+  return toks;
+}
+/* Cards whose Arabic / Bengali / English matches the query (expanded
+   terms + lemma forms + highlight equivalences). Returns matched card
+   indices and the cross-language highlight terms from those cards. */
+function crossHighlight(q, terms, cards) {
+  const queryTerms = [...new Set([...(terms || []), ...hlEquivTerms(q)]
+    .map((t) => String(t).trim()).filter((t) => normalizeSearch(t).length >= 2))];
+  const nTerms = queryTerms.map(normalizeSearch);
+  const matched = [], extra = [];
+  (cards || []).forEach((card, i) => {
+    const [ar, bn, en] = card;
+    const nAr = normalizeSearch(ar || ""), nBn = normalizeSearch(bn || "");
+    const enToks = String(en || "").toLowerCase().split(/[^a-z']+/).filter(Boolean);
+    const hit = nTerms.some((nt) =>
+      (nAr && (nAr.includes(nt) || nt.includes(nAr))) ||
+      (nBn && nBn.includes(nt)) ||
+      enToks.some((t) => t === nt || (t.length >= 3 && nt.length >= 3 && (t.startsWith(nt) || nt.startsWith(t)))));
+    if (hit) { matched.push(i); extra.push(...cardHlTokens(card)); }
+  });
+  return { matched, terms: [...new Set([...queryTerms, ...extra])] };
+}
 /* Search-term highlight inside the reader: wrap matches in <mark> in the
    rendered ayah text only. Copy/share read currentData fields, never the
    DOM, so no markup can leak; playback highlight is a class on the ayah
@@ -2731,19 +2798,35 @@ function localSearch(q, terms) {
 function applySearchHighlight(q, ayahN) {
   const root = ayahN ? document.getElementById("ayah-" + ayahN) : $("ayahList");
   if (!root) return;
-  let query = normalizeSearch(q || "").length >= 2 ? expandQuery(q).terms : "";
-  const lemma = query ? resolveLemmaSearch(String(q).trim()) : null;
-  if (lemma) {
-    // Highlight the actual matched form (e.g. صَلَاتِهِمْ) in this surah.
-    const forms = lemma.occ
-      .filter((o) => o.sn === currentSurah && (!ayahN || o.an === ayahN))
-      .map((o) => o.form);
-    if (forms.length) query = [...query, ...forms];
+  const baseTerms = normalizeSearch(q || "").length >= 2 ? expandQuery(q).terms : null;
+  const lemma = baseTerms ? resolveLemmaSearch(String(q).trim()) : null;
+  const ayahEls = ayahN ? [root] : [...root.querySelectorAll(".ayah")];
+  // Bismillah banner sits outside ayah cards.
+  root.querySelectorAll(":scope > .bismillah").forEach((el) => {
+    el.innerHTML = baseTerms ? highlightText(el.textContent, baseTerms) : esc(el.textContent);
+  });
+  for (const ayahEl of ayahEls) {
+    const an = Number(String(ayahEl.id || "").replace("ayah-", ""));
+    let terms = baseTerms ? [...baseTerms] : null;
+    let matched = [];
+    if (terms) {
+      if (lemma) {
+        // Highlight the actual matched form (e.g. صَلَاتِهِمْ) in this ayah.
+        terms.push(...lemma.occ
+          .filter((o) => o.sn === currentSurah && o.an === an)
+          .map((o) => o.form));
+      }
+      const cards = (currentData[an] || {}).wordCards || [];
+      const cross = crossHighlight(q, terms, cards);
+      terms = cross.terms; matched = cross.matched;
+    }
+    ayahEl.querySelectorAll(".arabic,.pron,.literal,.general,.w-ar,.w-bn,.w-en")
+      .forEach((el) => {
+        el.innerHTML = terms ? highlightText(el.textContent, terms) : esc(el.textContent);
+      });
+    ayahEl.querySelectorAll(".word").forEach((el, i) =>
+      el.classList.toggle("hit-word", matched.includes(i)));
   }
-  root.querySelectorAll(".arabic,.bismillah,.pron,.literal,.general,.w-ar,.w-bn,.w-en")
-    .forEach((el) => {
-      el.innerHTML = query ? highlightText(el.textContent, query) : esc(el.textContent);
-    });
 }
 function inSurahSearch(q) {
   const box = $("surahSearchResults");
@@ -2809,10 +2892,12 @@ function inSurahSearch(q) {
       // garbled with tofu boxes (QA bug 4).
       // Full ayah always (v3.42.12): full Bengali translation, no snippet cut.
       const snip = d.fields.bn || d.fields.en || "";
+      const hlTerms = crossHighlight(q,
+        lemma ? [...terms, ...(d._lemmaForms || [])] : terms, d.wordCards || []).terms;
       return `<button class="search-hit" data-surah-hit="${d.ayahN}">${numBadge(d._nums)}
         <span class="ayah-ref">সূরা ${s ? s.bn : ""} ${bnNum(currentSurah)}:${bnNum(d.ayahN)}</span>
-        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, lemma ? [...terms, ...(d._lemmaForms || [])] : terms)}</span>
-        <span class="hit-snippet" dir="auto">${highlightText(snip, terms)}</span>
+        <span class="hit-ar" lang="ar" dir="rtl">${highlightText(d.fields.arabic, hlTerms)}</span>
+        <span class="hit-snippet" dir="auto">${highlightText(snip, hlTerms)}</span>
       </button>`;
     }).join("");
   applyActiveHit(box);
