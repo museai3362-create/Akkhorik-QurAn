@@ -1,0 +1,407 @@
+== 20:1
+AR: طه
+WBW: طه=ত্বা-হা (Ta Ha) [tta-ha]
+STD_BN: ত্ব-হা-।
+STD_EN: Ṭā, Hā.1
+
+== 20:2
+AR: مَآ أَنزَلْنَا عَلَيْكَ ٱلْقُرْءَانَ لِتَشْقَىٰٓ
+WBW: مَآ=না (Not) [mā] | أَنزَلْنَا=আমরা অবতীর্ণ করেছি (We (have) sent down) [anzalnā] | عَلَيْكَ=তোমার উপর (to you) [ʿalayka] | ٱلْقُرْءَانَ=(এই) কুরআন (the Quran) [l-qur'āna] | لِتَشْقَىٰٓ=তোমাকে কষ্ট দেওয়ার জন্যে (that you be distressed) [litashqā]
+STD_BN: তোমাকে ক্লেশ দেয়ার জন্য আমি তোমার প্রতি কুরআন নাযিল করিনি।
+STD_EN: We have not sent down to you the Qur’ān that you be distressed
+
+== 20:3
+AR: إِلَّا تَذْكِرَةً لِّمَن يَخْشَىٰ
+WBW: إِلَّا=কিন্তু ((But)) [illā] | تَذْكِرَةًۭ=উপদেশ ((as) a reminder) [tadhkiratan] | لِّمَن=( তার ) জন্যে যে (for (those) who) [liman] | يَخْشَىٰ=ভয় করে (fear) [yakhshā]
+STD_BN: বরং তা (নাযিল করেছি) কেবল সতর্কবাণী হিসেবে যে (আল্লাহকে) ভয় করে তার জন্য।
+STD_EN: But only as a reminder for those who fear [Allāh] -
+
+== 20:4
+AR: تَنزِيلًا مِّمَّنْ خَلَقَ ٱلْأَرْضَ وَٱلسَّمَـٰوَٰتِ ٱلْعُلَى
+WBW: تَنزِيلًۭا=অবতীর্ণ করা ( হয়েছে ) (A revelation) [tanzīlan] | مِّمَّنْ=তাঁর পক্ষ হ'তে (from (He) Who) [mimman] | خَلَقَ=( যিনি ) সৃষ্টি করেছেন (created) [khalaqa] | ٱلْأَرْضَ=পৃথিবীকে (the earth) [l-arḍa] | وَٱلسَّمَـٰوَٰتِ=ও আকাশমণ্ডলীকে (and the heavens) [wal-samāwāti] | ٱلْعُلَى=( যা ) সমুচ্চ ([the] high) [l-ʿulā]
+STD_BN: যিনি পৃথিবী ও সুউচ্চ আকাশ সৃষ্টি করেছেন তাঁর নিকট হতে তা নাযিল হয়েছে।
+STD_EN: A revelation from He who created the earth and highest heavens,
+
+== 20:5
+AR: ٱلرَّحْمَـٰنُ عَلَى ٱلْعَرْشِ ٱسْتَوَىٰ
+WBW: ٱلرَّحْمَـٰنُ=( তিনিই ) দয়াময় (The Most Gracious) [al-raḥmānu] | عَلَى=যিনি উপর (over) [ʿalā] | ٱلْعَرْشِ=আরশের (the Throne) [l-ʿarshi] | ٱسْتَوَىٰ=সমাসীন হয়েছেন (is established) [is'tawā]
+STD_BN: ‘আরশে দয়াময় সমুন্নত আছেন।
+STD_EN: The Most Merciful [who is] above the Throne established.1
+
+== 20:6
+AR: لَهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ وَمَا بَيْنَهُمَا وَمَا تَحْتَ ٱلثَّرَىٰ
+WBW: لَهُۥ=তাঁরই ( মালিকানায় ) (To Him (belongs)) [lahu] | مَا=যা কিছু (whatever) [mā] | فِى=মধ্যে আছে ((is) in) [fī] | ٱلسَّمَـٰوَٰتِ=আকাশমণ্ডলীর (the heavens) [l-samāwāti] | وَمَا=ও যা কিছু (and whatever) [wamā] | فِى=মধ্যে আছে ((is) in) [fī] | ٱلْأَرْضِ=পৃথিবীর (the earth) [l-arḍi] | وَمَا=এবং যা কিছু ( আছে ) (and whatever) [wamā] | بَيْنَهُمَا=উভয়ের মাঝে ((is) between them) [baynahumā] | وَمَا=এবং যা কিছু ( আছে ) (and whatever) [wamā] | تَحْتَ=নিচে ((is) under) [taḥta] | ٱلثَّرَىٰ=সিক্ত মাটির (the soil) [l-tharā]
+STD_BN: যা আকাশসমূহে আছে, যা যমীনে আছে, যা এ দু’য়ের মাঝে আছে আর যা ভূগর্ভে আছে সব তাঁরই।
+STD_EN: To Him belongs what is in the heavens and what is on the earth and what is between them and what is under the soil.
+
+== 20:7
+AR: وَإِن تَجْهَرْ بِٱلْقَوْلِ فَإِنَّهُۥ يَعْلَمُ ٱلسِّرَّ وَأَخْفَى
+WBW: وَإِن=এবং যদি (And if) [wa-in] | تَجْهَرْ=উঁচু গলায় বলো (you speak aloud) [tajhar] | بِٱلْقَوْلِ=কথাকে ( তাও তিনি শুনেন ) (the word) [bil-qawli] | فَإِنَّهُۥ=তবে নিশ্চয়ই তিনি (then indeed, He) [fa-innahu] | يَعْلَمُ=জানেন (knows) [yaʿlamu] | ٱلسِّرَّ=গুপ্ত (the secret) [l-sira] | وَأَخْفَى=এবং অব্যক্ত ( কথাও ) (and the more hidden) [wa-akhfā]
+STD_BN: যদি তুমি উচ্চকণ্ঠে কথা বল (তাহলে জেনে রেখ) তিনি গুপ্ত ও তদপেক্ষাও গুপ্ত বিষয় জানেন।
+STD_EN: And if you speak aloud - then indeed, He knows the secret and what is [even] more hidden.
+
+== 20:8
+AR: ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ۖ لَهُ ٱلْأَسْمَآءُ ٱلْحُسْنَىٰ
+WBW: ٱللَّهُ=আল্লাহ ( এমন সত্ত্বা যে ) (Allah ) [al-lahu] | لَآ=নেই ((there is) no) [lā] | إِلَـٰهَ=কোন ইলাহ (god) [ilāha] | إِلَّا=ছাড়া (except) [illā] | هُوَ ۖ=তিনি (Him) [huwa] | لَهُ=তাঁরই আছে (To Him (belong)) [lahu] | ٱلْأَسْمَآءُ=নামসমূহ (the Names) [l-asmāu] | ٱلْحُسْنَىٰ=সুন্দর (the Most Beautiful) [l-ḥus'nā]
+STD_BN: আল্লাহ, তিনি ব্যতীত সত্যিকারের কোন ইলাহ নেই, সুন্দর নামসমূহ তাঁরই।
+STD_EN: Allāh - there is no deity except Him. To Him belong the best names.
+
+== 20:9
+AR: وَهَلْ أَتَىٰكَ حَدِيثُ مُوسَىٰٓ
+WBW: وَهَلْ=আর কি (And has) [wahal] | أَتَىٰكَ=তোমার কাছে এসেছে (come to you) [atāka] | حَدِيثُ=বৃত্তান্ত (the narration) [ḥadīthu] | مُوسَىٰٓ=মূসার ((of) Musa) [mūsā]
+STD_BN: মূসার কাহিনী তোমার কাছে পৌঁছেছে কি?
+STD_EN: And has the story of Moses reached you? -
+
+== 20:10
+AR: إِذْ رَءَا نَارًا فَقَالَ لِأَهْلِهِ ٱمْكُثُوٓا۟ إِنِّىٓ ءَانَسْتُ نَارًا لَّعَلِّىٓ ءَاتِيكُم مِّنْهَا بِقَبَسٍ أَوْ أَجِدُ عَلَى ٱلنَّارِ هُدًى
+WBW: إِذْ=যখন (When) [idh] | رَءَا=সে দেখেছিলো (he saw) [raā] | نَارًۭا=আগুন (a fire) [nāran] | فَقَالَ=তখন বলেছিলো (then he said) [faqāla] | لِأَهْلِهِ=তার পরিবারবর্গকে (to his family) [li-ahlihi] | ٱمْكُثُوٓا۟="তোমরা থাকো ( অপেক্ষা করো ) (Stay here) [um'kuthū] | إِنِّىٓ=নিশ্চয়ই আমি (indeed, I) [innī] | ءَانَسْتُ=দেখেছি ([I] perceived) [ānastu] | نَارًۭا=আগুন (a fire) [nāran] | لَّعَلِّىٓ=সম্ভবতঃ আমি (perhaps I (can)) [laʿallī] | ءَاتِيكُم=তোমাদের কাছে আমি আসবো (bring you) [ātīkum] | مِّنْهَا=তা থেকে (therefrom) [min'hā] | بِقَبَسٍ=( কিছু ) অঙ্গার নিয়ে (a burning brand) [biqabasin] | أَوْ=অথবা (or) [aw] | أَجِدُ=আমি পাবো (I find) [ajidu] | عَلَى=কাছে (at) [ʿalā] | ٱلنَّارِ=আগুনের (the fire) [l-nāri] | هُدًۭى=পথের" (guidance) [hudan]
+STD_BN: যখন সে আগুন দেখল (মাদ্ইয়ান থেকে মিসর যাবার পথে), তখন সে তার পরিবারবর্গকে বলল, ‘তোমরা এখানে অবস্থান কর, আমি আগুন দেখেছি, সম্ভবতঃ আমি তাত্থেকে তোমাদের জন্য কিছু জ্বলন্ত আগুন আনতে পারব কিংবা আগুনের নিকট পথের সন্ধান পাব।
+STD_EN: When he saw a fire and said to his family, "Stay here; indeed, I have perceived a fire; perhaps I can bring you a torch or find at the fire some guidance."
+
+== 20:11
+AR: فَلَمَّآ أَتَىٰهَا نُودِىَ يَـٰمُوسَىٰٓ
+WBW: فَلَمَّآ=অতঃপর যখন (Then when) [falammā] | أَتَىٰهَا=তার কাছে আসলো (he came to it) [atāhā] | نُودِىَ=তাকে ডাকা হলো (he was called) [nūdiya] | يَـٰمُوسَىٰٓ="( বলা হলো ) হে মূসা (O Musa) [yāmūsā]
+STD_BN: তারপর যখন যে আগুনের কাছে আসল, তাকে ডাক দেয়া হল, ‘হে মূসা!
+STD_EN: And when he came to it, he was called, "O Moses,
+
+== 20:12
+AR: إِنِّىٓ أَنَا۠ رَبُّكَ فَٱخْلَعْ نَعْلَيْكَ ۖ إِنَّكَ بِٱلْوَادِ ٱلْمُقَدَّسِ طُوًى
+WBW: إِنِّىٓ=নিশ্চয়ই আমি (Indeed, [I]) [innī] | أَنَا۠=আমিই (I Am) [anā] | رَبُّكَ=তোমার রব (your Lord) [rabbuka] | فَٱخْلَعْ=অতএব খুলে ফেলো তুমি (so remove) [fa-ikh'laʿ] | نَعْلَيْكَ ۖ=তোমার জুতা জোড়া (your shoes) [naʿlayka] | إِنَّكَ=তুমি নিশ্চয়ই (Indeed, you) [innaka] | بِٱلْوَادِ=উপত্যকার মধ্যে ((are) in the valley) [bil-wādi] | ٱلْمُقَدَّسِ=পবিত্র (the sacred) [l-muqadasi] | طُوًۭى=( যার নাম ) তুওয়া ((of) Tuwa) [ṭuwan]
+STD_BN: বাস্তবিকই আমি তোমার প্রতিপালক, কাজেই তোমার জুতা খুলে ফেল, তুমি পবিত্র তুওয়া উপত্যকায় আছ।
+STD_EN: Indeed, I am your Lord, so remove your sandals. Indeed, you are in the blessed valley of Ṭuwā.
+
+== 20:13
+AR: وَأَنَا ٱخْتَرْتُكَ فَٱسْتَمِعْ لِمَا يُوحَىٰٓ
+WBW: وَأَنَا=এবং আমি (And I) [wa-anā] | ٱخْتَرْتُكَ=তোমাকে বেছে নিয়েছি ((have) chosen you) [ikh'tartuka] | فَٱسْتَمِعْ=সুতরাং তুমি মনোযোগসহ শুনো (so listen) [fa-is'tamiʿ] | لِمَا=তাই যা কিছু (to what) [limā] | يُوحَىٰٓ=ওহী করা হয় (is revealed) [yūḥā]
+STD_BN: আমি তোমাকে বেছে নিয়েছি, কাজেই তুমি মনোযোগ দিয়ে শুনো যা তোমার প্রতি ওয়াহী করা হচ্ছে।
+STD_EN: And I have chosen you, so listen to what is revealed [to you].
+
+== 20:14
+AR: إِنَّنِىٓ أَنَا ٱللَّهُ لَآ إِلَـٰهَ إِلَّآ أَنَا۠ فَٱعْبُدْنِى وَأَقِمِ ٱلصَّلَوٰةَ لِذِكْرِىٓ
+WBW: إِنَّنِىٓ=আমি নিশ্চয়ই (Indeed, [I]) [innanī] | أَنَا=আমিই (I Am) [anā] | ٱللَّهُ=আল্লাহ (Allah) [l-lahu] | لَآ=নেই ((There is) no) [lā] | إِلَـٰهَ=কোন ইলাহ (god) [ilāha] | إِلَّآ=ছাড়া (but) [illā] | أَنَا۠=আমি (I) [anā] | فَٱعْبُدْنِى=সুতরাং আমারই  ইবাদত করো (so worship Me) [fa-uʿ'bud'nī] | وَأَقِمِ=এবং প্রতিষ্ঠিত করো (and establish) [wa-aqimi] | ٱلصَّلَوٰةَ=সালাত (the prayer) [l-ṣalata] | لِذِكْرِىٓ=আমার স্মরণের জন্যে (for My remembrance) [lidhik'rī]
+STD_BN: প্রকৃতই আমি আল্লাহ, আমি ছাড়া সত্যিকারের কোন ইলাহ নেই, কাজেই আমার ‘ইবাদাত কর, আর আমাকে স্মরণ করার উদ্দেশ্যে নামায কায়িম কর।’
+STD_EN: Indeed, I am Allāh. There is no deity except Me, so worship Me and establish prayer for My remembrance.
+
+== 20:15
+AR: إِنَّ ٱلسَّاعَةَ ءَاتِيَةٌ أَكَادُ أُخْفِيهَا لِتُجْزَىٰ كُلُّ نَفْسٍۭ بِمَا تَسْعَىٰ
+WBW: إِنَّ=নিশ্চয়ই (Indeed) [inna] | ٱلسَّاعَةَ=ক্বিয়ামাত (the Hour) [l-sāʿata] | ءَاتِيَةٌ=আসবেই ((will be) coming) [ātiyatun] | أَكَادُ=রাখতে চাই আমি (I almost) [akādu] | أُخْفِيهَا=তা গোপন ([I] hide it) [ukh'fīhā] | لِتُجْزَىٰ=যেন প্রতিফল পায় (that may be recompensed) [lituj'zā] | كُلُّ=প্রত্যেক (every) [kullu] | نَفْسٍۭ=ব্যক্তি (soul) [nafsin] | بِمَا=ঐ বিষয়ের যা (for what) [bimā] | تَسْعَىٰ=সে চেষ্টা সাধনা করে (it strives) [tasʿā]
+STD_BN: কিয়ামাত আসবেই, আমি তা গোপন রাখতে চাই, যাতে প্রত্যেক ব্যক্তি স্বীয় চেষ্টা-সাধনা অনুপাতে ফল লাভ করতে পারে।
+STD_EN: Indeed, the Hour is coming - I almost conceal it1 - so that every soul may be recompensed according to that for which it strives.
+
+== 20:16
+AR: فَلَا يَصُدَّنَّكَ عَنْهَا مَن لَّا يُؤْمِنُ بِهَا وَٱتَّبَعَ هَوَىٰهُ فَتَرْدَىٰ
+WBW: فَلَا=সুতরাং না (So (do) not) [falā] | يَصُدَّنَّكَ=তোমাকে নিবৃত্ত করে ( যেন ) ((let) avert you) [yaṣuddannaka] | عَنْهَا=তা থেকে (from it) [ʿanhā] | مَن=সেই ব্যক্তি (যে ) ((one) who) [man] | لَّا=না ((does) not) [lā] | يُؤْمِنُ=ঈমান আনে (believe) [yu'minu] | بِهَا=তার উপর (in it) [bihā] | وَٱتَّبَعَ=এবং অনুসরণ করেছে (and follows) [wa-ittabaʿa] | هَوَىٰهُ=তার প্রবৃত্তির (his desires) [hawāhu] | فَتَرْدَىٰ=তাহ'লে তুমি ধ্বংস হবে (lest you perish) [fatardā]
+STD_BN: কাজেই ক্বিয়ামতে যে বিশ্বাস করে না এবং স্বীয় প্রবৃত্তির অনুসরণ করে, সে যেন তোমাকে তাত্থেকে কোনক্রমেই বিচ্যুত করতে না পারে, তাহলে তুমি ধ্বংস হয়ে যাবে।
+STD_EN: So do not let one avert you from it1 who does not believe in it and follows his desire, for you [then] would perish.
+
+== 20:17
+AR: وَمَا تِلْكَ بِيَمِينِكَ يَـٰمُوسَىٰ
+WBW: وَمَا=এবং ( আল্লাহ বললেন ) কি (And what) [wamā] | تِلْكَ=ওটা ((is) that) [til'ka] | بِيَمِينِكَ=তোমার ডান হাতের মধ্যে (in your right hand) [biyamīnika] | يَـٰمُوسَىٰ=হে মূসা" (O Musa) [yāmūsā]
+STD_BN: ‘হে মূসা! তোমার ডান হাতে ওটা কী?’
+STD_EN: And what is that in your right hand, O Moses?"
+
+== 20:18
+AR: قَالَ هِىَ عَصَاىَ أَتَوَكَّؤُا۟ عَلَيْهَا وَأَهُشُّ بِهَا عَلَىٰ غَنَمِى وَلِىَ فِيهَا مَـَٔارِبُ أُخْرَىٰ
+WBW: قَالَ=সে বললো (He said) [qāla] | هِىَ="তা (It) [hiya] | عَصَاىَ=আমার লাঠি ((is) my staff) [ʿaṣāya] | أَتَوَكَّؤُا۟=ভর দিই আমি (I lean) [atawakka-u] | عَلَيْهَا=তার উপর (upon it) [ʿalayhā] | وَأَهُشُّ=এবং পাতা পাড়ি আমি (and I bring down leaves) [wa-ahushu] | بِهَا=তা দিয়ে (with it) [bihā] | عَلَىٰ=উপর (for) [ʿalā] | غَنَمِى=আমার ছাগল ( পালের ) (my sheep) [ghanamī] | وَلِىَ=এবং আমার আছে (and for me) [waliya] | فِيهَا=তা দ্বারা (in it) [fīhā] | مَـَٔارِبُ=প্রয়োজনসমূহ ((are) uses) [maāribu] | أُخْرَىٰ=আরও ( কিছু )" (other) [ukh'rā]
+STD_BN: সে বলল, ‘এটা আমার লাঠি, আমি ওতে ভর দেই, এর সাহায্যে আমি আমার মেষপালের জন্য গাছের পাতা ঝেড়ে দেই আর এতে আমার আরো অনেক কাজ হয়।’
+STD_EN: He said, "It is my staff; I lean upon it, and I bring down leaves for my sheep and I have therein other uses."
+
+== 20:19
+AR: قَالَ أَلْقِهَا يَـٰمُوسَىٰ
+WBW: قَالَ=( আল্লাহ ) বললেন (He said) [qāla] | أَلْقِهَا="তা নিক্ষেপ করো (Throw it down) [alqihā] | يَـٰمُوسَىٰ=হে মূসা" (O Musa) [yāmūsā]
+STD_BN: আল্লাহ বললেন, ‘হে মূসা! ওটা নিক্ষেপ কর।’
+STD_EN: [Allāh] said, "Throw it down, O Moses."
+
+== 20:20
+AR: فَأَلْقَىٰهَا فَإِذَا هِىَ حَيَّةٌ تَسْعَىٰ
+WBW: فَأَلْقَىٰهَا=অতঃপর তা সে নিক্ষেপ করলো (So he threw it down) [fa-alqāhā] | فَإِذَا=সঙ্গে সঙ্গে (and behold) [fa-idhā] | هِىَ=তা ( হলো ) (It) [hiya] | حَيَّةٌۭ=সাপ ((was) a snake) [ḥayyatun] | تَسْعَىٰ=( যা ) ছুটোছুটি করতে লাগলো (moving swiftly) [tasʿā]
+STD_BN: তখন সে তা নিক্ষেপ করল, অমনি তা সাপ হয়ে ছুটোছুটি করতে লাগল।
+STD_EN: So he threw it down, and thereupon it was a snake, moving swiftly.
+
+== 20:21
+AR: قَالَ خُذْهَا وَلَا تَخَفْ ۖ سَنُعِيدُهَا سِيرَتَهَا ٱلْأُولَىٰ
+WBW: قَالَ=তিনি বললেন (He said) [qāla] | خُذْهَا="তা ধরো (Seize it) [khudh'hā] | وَلَا=এবং না (and (do) not) [walā] | تَخَفْ ۖ=ভয় করো তুমি (fear) [takhaf] | سَنُعِيدُهَا=অচিরেই তা ফিরিয়ে দিবো আমরা (We will return it) [sanuʿīduhā] | سِيرَتَهَا=তার অবস্থায় ((to) its state) [sīratahā] | ٱلْأُولَىٰ=পূর্বের (the former) [l-ūlā]
+STD_BN: আল্লাহ বললেন, ‘ওটাকে ধর, ভয় পেও না, আমি সেটাকে এক্ষুনি তার আগের রূপে ফিরিয়ে দেব।
+STD_EN: [Allāh] said, "Seize it and fear not; We will return it to its former condition.
+
+== 20:22
+AR: وَٱضْمُمْ يَدَكَ إِلَىٰ جَنَاحِكَ تَخْرُجْ بَيْضَآءَ مِنْ غَيْرِ سُوٓءٍ ءَايَةً أُخْرَىٰ
+WBW: وَٱضْمُمْ=এবং চেপে ধরো (And draw near) [wa-uḍ'mum] | يَدَكَ=তোমার হাত (your hand) [yadaka] | إِلَىٰ=মধ্যে (to) [ilā] | جَنَاحِكَ=তোমার বগলের (your side) [janāḥika] | تَخْرُجْ=বের হবে তা (it will come out) [takhruj] | بَيْضَآءَ=উজ্জ্বল (white) [bayḍāa] | مِنْ=কোন (without any) [min] | غَيْرِ=ছাড়াই (without any) [ghayri] | سُوٓءٍ=দোষ (disease) [sūin] | ءَايَةً=নিদর্শন ((as) a sign) [āyatan] | أُخْرَىٰ=অপর ( একটি ) (another) [ukh'rā]
+STD_BN: আর তোমার হাত বগলে দিয়ে টান, তা ক্ষতিকর নয় এমন শুভ্রোজ্জ্বল হয়ে বের হয়ে আসবে- অন্য আরেকটি নিদর্শন হিসেবে।
+STD_EN: And draw in your hand to your side; it will come out white without disease - another sign,
+
+== 20:23
+AR: لِنُرِيَكَ مِنْ ءَايَـٰتِنَا ٱلْكُبْرَى
+WBW: لِنُرِيَكَ=তোমাকে যেন আমরা দেখাই (That We may show you) [linuriyaka] | مِنْ=মধ্য হ'তে (of) [min] | ءَايَـٰتِنَا=আমাদের নিদর্শনাবলীর (Our Signs) [āyātinā] | ٱلْكُبْرَى=বড় বড় ( কয়েকটি ) (the Greatest) [l-kub'rā]
+STD_BN: যাতে আমি তোমাকে আমার বড় বড় নিদর্শনগুলোর কিছু দেখাতে পারি।
+STD_EN: That We may show you [some] of Our greater signs.
+
+== 20:24
+AR: ٱذْهَبْ إِلَىٰ فِرْعَوْنَ إِنَّهُۥ طَغَىٰ
+WBW: ٱذْهَبْ=তুমি যাও (Go) [idh'hab] | إِلَىٰ=কাছে (to) [ilā] | فِرْعَوْنَ=ফিরআউনের (Firaun) [fir'ʿawna] | إِنَّهُۥ=সে নিশ্চয়ই (Indeed, he) [innahu] | طَغَىٰ=সীমালঙ্ঘন করেছে" ((has) transgressed) [ṭaghā]
+STD_BN: ফেরাউনের কাছে যাও, বাস্তবিকই সে সীমালঙ্ঘন করেছে।’
+STD_EN: Go to Pharaoh. Indeed, he has transgressed [i.e., tyrannized]."
+
+== 20:25
+AR: قَالَ رَبِّ ٱشْرَحْ لِى صَدْرِى
+WBW: قَالَ=( মূসা ) বললো (He said) [qāla] | رَبِّ="হে আমার রব (My Lord) [rabbi] | ٱشْرَحْ=প্রশস্ত করো (Expand) [ish'raḥ] | لِى=আমার জন্যে (for me) [lī] | صَدْرِى=আমার বক্ষ (my breast) [ṣadrī]
+STD_BN: মূসা বলল, ‘হে আমার প্রতিপালক! আমার জন্য আমার বক্ষকে প্রশস্ত করে দাও
+STD_EN: [Moses] said, "My Lord, expand [i.e., relax] for me my breast [with assurance]
+
+== 20:26
+AR: وَيَسِّرْ لِىٓ أَمْرِى
+WBW: وَيَسِّرْ=এবং সহজ করো (And ease) [wayassir] | لِىٓ=আমার জন্যে (for me) [lī] | أَمْرِى=আমার কাজ (my task) [amrī]
+STD_BN: আর আমার জন্য আমার কাজকে সহজ করে দাও।
+STD_EN: And ease for me my task
+
+== 20:27
+AR: وَٱحْلُلْ عُقْدَةً مِّن لِّسَانِى
+WBW: وَٱحْلُلْ=এবং খুলে দাও (And untie) [wa-uḥ'lul] | عُقْدَةًۭ=গিরা (জড়তা) ((the) knot) [ʿuq'datan] | مِّن=থেকে (from) [min] | لِّسَانِى=আমার জিহবার (my tongue) [lisānī]
+STD_BN: আমার জিহ্বার জড়তা দূর করে দাও।
+STD_EN: And untie the knot from my tongue
+
+== 20:28
+AR: يَفْقَهُوا۟ قَوْلِى
+WBW: يَفْقَهُوا۟=তারা বুঝে ( যেন ) (That they may understand) [yafqahū] | قَوْلِى=আমার কথা (my speech) [qawlī]
+STD_BN: যাতে তারা আমার কথা বুঝতে পারে।
+STD_EN: That they may understand my speech.
+
+== 20:29
+AR: وَٱجْعَل لِّى وَزِيرًا مِّنْ أَهْلِى
+WBW: وَٱجْعَل=এবং বানিয়ে দাও (And appoint) [wa-ij'ʿal] | لِّى=আমার জন্যে (for me) [lī] | وَزِيرًۭا=একজন সাহায্যকারী (a minister) [wazīran] | مِّنْ=মধ্য হ'তে (from) [min] | أَهْلِى=আমার পরিবারের (my family) [ahlī]
+STD_BN: আর আমার পরিবার হতে আমার জন্য একজন সাহায্যকারী বানিয়ে দাও।
+STD_EN: And appoint for me a minister [i.e., assistant] from my family -
+
+== 20:30
+AR: هَـٰرُونَ أَخِى
+WBW: هَـٰرُونَ=হারুনকে (Harun) [hārūna] | أَخِى=( যে ) আমার ভাই (my brother) [akhī]
+STD_BN: আমার ভাই হারূনকে।
+STD_EN: Aaron, my brother.
+
+== 20:31
+AR: ٱشْدُدْ بِهِۦٓ أَزْرِى
+WBW: ٱشْدُدْ=সুদৃঢ় করো (Reinforce) [ush'dud] | بِهِۦٓ=তাকে দিয়ে (through him) [bihi] | أَزْرِى=আমার শক্তি (my strength) [azrī]
+STD_BN: তার দ্বারা আমার শক্তি বৃদ্ধি কর।
+STD_EN: Increase through him my strength
+
+== 20:32
+AR: وَأَشْرِكْهُ فِىٓ أَمْرِى
+WBW: وَأَشْرِكْهُ=এবং তাকে শরীক করো (And make him share) [wa-ashrik'hu] | فِىٓ=ক্ষেত্রে ([in]) [fī] | أَمْرِى=আমার কাজের (my task) [amrī]
+STD_BN: আমার কাজে তাকে অংশীদার কর।
+STD_EN: And let him share my task
+
+== 20:33
+AR: كَىْ نُسَبِّحَكَ كَثِيرًا
+WBW: كَىْ=যেন (That) [kay] | نُسَبِّحَكَ=তোমার মহিমা ঘোষণা করতে পারি আমরা (we may glorify You) [nusabbiḥaka] | كَثِيرًۭا=অধিক (পরিমাণে) (much) [kathīran]
+STD_BN: যাতে আমরা বেশি বেশি করে তোমার পবিত্রতা ও মহিমা ঘোষণা করতে পারি।
+STD_EN: That we may exalt You much
+
+== 20:34
+AR: وَنَذْكُرَكَ كَثِيرًا
+WBW: وَنَذْكُرَكَ=এবং তোমাকে (যেন) স্মরণ করতে পারি আমরা (And [we] remember You) [wanadhkuraka] | كَثِيرًا=অধিক (much) [kathīran]
+STD_BN: আর তোমাকে অধিক স্মরণ করতে পারি।
+STD_EN: And remember You much.
+
+== 20:35
+AR: إِنَّكَ كُنتَ بِنَا بَصِيرًا
+WBW: إِنَّكَ=নিশ্চয়ই তুমি (Indeed, [You]) [innaka] | كُنتَ=আছো (You are) [kunta] | بِنَا=আমাদের উপর (of us) [binā] | بَصِيرًۭا=দৃষ্টিবান" (All-Seer) [baṣīran]
+STD_BN: তুমি তো আমাদের অবস্থা সবই দেখছ।’
+STD_EN: Indeed, You are of us ever Seeing."
+
+== 20:36
+AR: قَالَ قَدْ أُوتِيتَ سُؤْلَكَ يَـٰمُوسَىٰ
+WBW: قَالَ=তিনি বললেন (He said) [qāla] | قَدْ="নিশ্চয়ই (Verily) [qad] | أُوتِيتَ=তোমাকে দেয়া হলো (you are granted) [ūtīta] | سُؤْلَكَ=তোমার চাওয়া (your request) [su'laka] | يَـٰمُوسَىٰ=হে মূসা (O Musa) [yāmūsā]
+STD_BN: তিনি (আল্লাহ) বললেন, ‘হে মূসা! তোমার প্রার্থনা গৃহীত হল।
+STD_EN: [Allāh] said, "You have been granted your request, O Moses.
+
+== 20:37
+AR: وَلَقَدْ مَنَنَّا عَلَيْكَ مَرَّةً أُخْرَىٰٓ
+WBW: وَلَقَدْ=এবং নিশ্চয়ই (And indeed) [walaqad] | مَنَنَّا=আমরা অনুগ্রহ করেছিলাম (We conferred a favor) [manannā] | عَلَيْكَ=তোমার উপর (on you) [ʿalayka] | مَرَّةً=একবার (another time) [marratan] | أُخْرَىٰٓ=আরও (another time) [ukh'rā]
+STD_BN: আমি তো তোমার উপর আরো একবার অনুগ্রহ করেছিলাম।
+STD_EN: And We had already conferred favor upon you another time,
+
+== 20:38
+AR: إِذْ أَوْحَيْنَآ إِلَىٰٓ أُمِّكَ مَا يُوحَىٰٓ
+WBW: إِذْ=(স্মরণ করো) যখন (When) [idh] | أَوْحَيْنَآ=আমরা ইঙ্গিত করেছিলাম (We inspired) [awḥaynā] | إِلَىٰٓ=প্রতি (to) [ilā] | أُمِّكَ=তোমার মার (your mother) [ummika] | مَا=(এভাবে) যা (what) [mā] | يُوحَىٰٓ=ওহী করা হয়। (is inspired) [yūḥā]
+STD_BN: যখন আমি তোমার মায়ের প্রতি ইঙ্গিত করেছিলাম যা ওয়াহীযোগে জানানো হয়েছিল-
+STD_EN: When We inspired to your mother what We inspired,
+
+== 20:39
+AR: أَنِ ٱقْذِفِيهِ فِى ٱلتَّابُوتِ فَٱقْذِفِيهِ فِى ٱلْيَمِّ فَلْيُلْقِهِ ٱلْيَمُّ بِٱلسَّاحِلِ يَأْخُذْهُ عَدُوٌّ لِّى وَعَدُوٌّ لَّهُۥ ۚ وَأَلْقَيْتُ عَلَيْكَ مَحَبَّةً مِّنِّى وَلِتُصْنَعَ عَلَىٰ عَيْنِىٓ
+WBW: أَنِ="যে (That) [ani] | ٱقْذِفِيهِ=তাকে নিক্ষেপ করো (অর্থাৎ রেখে দাও) (cast him) [iq'dhifīhi] | فِى=মধ্যে (in) [fī] | ٱلتَّابُوتِ=সিন্দুকের (the chest) [l-tābūti] | فَٱقْذِفِيهِ=অতঃপর তা নিক্ষেপ করো (অর্থাৎ ভাসিয়ে দাও) (then cast it) [fa-iq'dhifīhi] | فِى=মধ্যে (in) [fī] | ٱلْيَمِّ=নদীর (the river) [l-yami] | فَلْيُلْقِهِ=অতঃপর তা ঠেলে দিবে (then let cast it) [falyul'qihi] | ٱلْيَمُّ=নদী (the river) [l-yamu] | بِٱلسَّاحِلِ=তীরের দিকে (on the bank) [bil-sāḥili] | يَأْخُذْهُ=তা তুলে নিবে (will take him) [yakhudh'hu] | عَدُوٌّۭ=শত্রু (an enemy) [ʿaduwwun] | لِّى=আমার (to Me) [lī] | وَعَدُوٌّۭ=ও শত্রু (and an enemy) [waʿaduwwun] | لَّهُۥ ۚ=তার" (to him) [lahu] | وَأَلْقَيْتُ=এবং আমি ঢেলে দিয়েছিলাম (And I cast) [wa-alqaytu] | عَلَيْكَ=তোমার উপর (over you) [ʿalayka] | مَحَبَّةًۭ=ভালবাসা (love) [maḥabbatan] | مِّنِّى=আমার পক্ষ হ'তে (from Me) [minnī] | وَلِتُصْنَعَ=এবং তুমি লালিতপালিত হও যেন (and that you may be brought up) [walituṣ'naʿa] | عَلَىٰ=সামনে (under) [ʿalā] | عَيْنِىٓ=আমার চোখের (My eye) [ʿaynī]
+STD_BN: যে তুমি মূসাকে সিন্দুকের মধ্যে রাখ। তারপর তা দরিয়ায় ভাসিয়ে দাও। অতঃপর দরিয়া তাকে পাড়ে ঠেলে দেবে। তাকে আমার শত্রু ও তার শত্রু উঠিয়ে নেবে। আমি আমার নিকট হতে তোমার প্রতি ভালবাসা ঢেলে দিয়েছিলাম, যাতে তুমি আমার দৃষ্টির সম্মুখে প্রতিপালিত হও।’
+STD_EN: [Saying], 'Cast him into the chest and cast it into the river, and the river will throw it onto the bank; there will take him an enemy to Me and an enemy to him.' And I bestowed upon you love from Me1 that you would be brought up under My eye [i.e., observation and care].
+
+== 20:40
+AR: إِذْ تَمْشِىٓ أُخْتُكَ فَتَقُولُ هَلْ أَدُلُّكُمْ عَلَىٰ مَن يَكْفُلُهُۥ ۖ فَرَجَعْنَـٰكَ إِلَىٰٓ أُمِّكَ كَىْ تَقَرَّ عَيْنُهَا وَلَا تَحْزَنَ ۚ وَقَتَلْتَ نَفْسًا فَنَجَّيْنَـٰكَ مِنَ ٱلْغَمِّ وَفَتَنَّـٰكَ فُتُونًا ۚ فَلَبِثْتَ سِنِينَ فِىٓ أَهْلِ مَدْيَنَ ثُمَّ جِئْتَ عَلَىٰ قَدَرٍ يَـٰمُوسَىٰ
+WBW: إِذْ=(স্মরণ করো) যখন (When) [idh] | تَمْشِىٓ=চলেছিলো (was going) [tamshī] | أُخْتُكَ=তোমার বোন (your sister) [ukh'tuka] | فَتَقُولُ=অতঃপর বলেছিলো (and she said) [fataqūlu] | هَلْ="কি (Shall) [hal] | أَدُلُّكُمْ=তোমাদের খোঁজ দিবো (I show you) [adullukum] | عَلَىٰ=এ বিষয়ে (যে) ([to]) [ʿalā] | مَن=কে ((one) who) [man] | يَكْفُلُهُۥ ۖ=তাকে লালন-পালন করতে পারে" (will nurse and rear him) [yakfuluhu] | فَرَجَعْنَـٰكَ=তখন তোমাকে আমরা ফিরিয়ে দিলাম (So We returned you) [farajaʿnāka] | إِلَىٰٓ=কাছে (to) [ilā] | أُمِّكَ=তোমার মায়ের (your mother) [ummika] | كَىْ=যেন (that) [kay] | تَقَرَّ=জুড়ায় (may be cooled) [taqarra] | عَيْنُهَا=তার চোখ (her eyes) [ʿaynuhā] | وَلَا=এবং না (and not) [walā] | تَحْزَنَ ۚ=দুঃখ পায় (she grieves) [taḥzana] | وَقَتَلْتَ=এবং (স্মরণ করো) তুমি হত্যা করেছিলে (And you killed) [waqatalta] | نَفْسًۭا=এক ব্যক্তিকে (a man) [nafsan] | فَنَجَّيْنَـٰكَ=অতঃপর তোমাকে আমরা মুক্তি দিয়েছিলাম (but We saved you) [fanajjaynāka] | مِنَ=হ'তে (from) [mina] | ٱلْغَمِّ=মানসিক কষ্ট (the distress) [l-ghami] | وَفَتَنَّـٰكَ=এবং তোমাকে আমরা পরীক্ষা করেছি (and We tried you) [wafatannāka] | فُتُونًۭا ۚ=(কঠিন) পরীক্ষা ((with) a trial) [futūnan] | فَلَبِثْتَ=অতঃপর তুমি অবস্থান করেছিলে (Then you remained) [falabith'ta] | سِنِينَ=(কয়েক) বছর ((some) years) [sinīna] | فِىٓ=মধ্যে (with) [fī] | أَهْلِ=অধিবাসীদের ((the) people) [ahli] | مَدْيَنَ=মা'দয়ানের ((of) Madyan) [madyana] | ثُمَّ=এরপর (Then) [thumma] | جِئْتَ=তুমি এসেছো (you came) [ji'ta] | عَلَىٰ=উপর (at) [ʿalā] | قَدَرٍۢ=নির্ধারিত সময়ের (the decreed (time)) [qadarin] | يَـٰمُوسَىٰ=হে মূসা (O Musa) [yāmūsā]
+STD_BN: যখন তোমার বোন গিয়ে বলল, ‘তোমাদেরকে কি বলে দেব কে এই শিশুর তত্ত্বাবধান ও প্রতিপালনের ভার নেবে?’ এভাবে আমি তোমাকে তোমার মায়ের কাছে ফিরিয়ে আনলাম যাতে তার চোখ জুড়ায় আর সে দুঃখ না পায়। আর তুমি এক লোককে হত্যা করেছিলে, অতঃপর আমি তোমাকে মনোবেদনা থেকে মুক্তি দিয়েছি। আমি তোমাকে অনেক পরীক্ষা করেছি। অতঃপর তুমি কয়েক বছর মাদ্ইয়ানবাসীদের মধ্যে অবস্থান করলে, এরপর হে মূসা! তুমি নির্ধারিত সময়ে এসে হাযির হয়েছ।
+STD_EN: [And We favored you] when your sister went and said, 'Shall I direct you to someone who will be responsible for him?' So We restored you to your mother that she might be content and not grieve. And you killed someone,1 but We saved you from retaliation and tried you with a [severe] trial. And you remained [some] years among the people of Madyan. Then you came [here] at the decreed time, O Moses.
+
+== 20:41
+AR: وَٱصْطَنَعْتُكَ لِنَفْسِى
+WBW: وَٱصْطَنَعْتُكَ=এবং তোমাকে আমি প্রস্তুত করেছি (And I (have) chosen you) [wa-iṣ'ṭanaʿtuka] | لِنَفْسِى=আমার নিজের (কাজের) জন্যে (for Myself) [linafsī]
+STD_BN: আমি তোমাকে আমার নিজের জন্য তৈরি করেছি।
+STD_EN: And I produced you for Myself.1
+
+== 20:42
+AR: ٱذْهَبْ أَنتَ وَأَخُوكَ بِـَٔايَـٰتِى وَلَا تَنِيَا فِى ذِكْرِى
+WBW: ٱذْهَبْ=যাও (Go) [idh'hab] | أَنتَ=তুমি (you) [anta] | وَأَخُوكَ=ও তোমার ভাই (and your brother) [wa-akhūka] | بِـَٔايَـٰتِى=নিয়ে আমার নির্দেশনাবলী (with My Signs) [biāyātī] | وَلَا=এবং না (and (do) not) [walā] | تَنِيَا=তোমরা দু'জনে আসল্য করো (slacken) [taniyā] | فِى=ক্ষেত্রে (in) [fī] | ذِكْرِى=আমার স্মরণের (My remembrance) [dhik'rī]
+STD_BN: তুমি আর তোমার ভাই আমার নিদর্শন নিয়ে যাও আর তোমরা আমাকে স্মরণ করার বিষয়ে শৈথিল্য করো না।
+STD_EN: Go, you and your brother, with My signs and do not slacken in My remembrance.
+
+== 20:43
+AR: ٱذْهَبَآ إِلَىٰ فِرْعَوْنَ إِنَّهُۥ طَغَىٰ
+WBW: ٱذْهَبَآ=দু'জনে যাও (Go, both of you) [idh'habā] | إِلَىٰ=নিকট (to) [ilā] | فِرْعَوْنَ=ফিরআউনের (Firaun) [fir'ʿawna] | إِنَّهُۥ=সে নিশ্চয়ই (Indeed, he) [innahu] | طَغَىٰ=সীমালঙ্ঘন করেছে ((has) transgressed) [ṭaghā]
+STD_BN: তোমরা দু’জন ফেরাউনের নিকট যাও, বস্তুতঃ সে সীমালঙ্ঘন করেছে।
+STD_EN: Go, both of you, to Pharaoh. Indeed, he has transgressed.
+
+== 20:44
+AR: فَقُولَا لَهُۥ قَوْلًا لَّيِّنًا لَّعَلَّهُۥ يَتَذَكَّرُ أَوْ يَخْشَىٰ
+WBW: فَقُولَا=অতঃপর দু'জনে বলবে (And speak) [faqūlā] | لَهُۥ=তার সাথে (to him) [lahu] | قَوْلًۭا=কথা (a word) [qawlan] | لَّيِّنًۭا=নম্রভাবে (gentle) [layyinan] | لَّعَلَّهُۥ=সে সম্ভবতঃ (perhaps he) [laʿallahu] | يَتَذَكَّرُ=উপদেশ গ্রহণ করবে (may take heed) [yatadhakkaru] | أَوْ=অথবা (or) [aw] | يَخْشَىٰ=ভয় করবে" (fear) [yakhshā]
+STD_BN: তার সঙ্গে তোমরা নম্রভাবে কথা বলবে, হয়তো সে উপদেশ গ্রহণ করবে কিংবা (আল্লাহর) ভয় করবে।’
+STD_EN: And speak to him with gentle speech that perhaps he may be reminded or fear [Allāh]."
+
+== 20:45
+AR: قَالَا رَبَّنَآ إِنَّنَا نَخَافُ أَن يَفْرُطَ عَلَيْنَآ أَوْ أَن يَطْغَىٰ
+WBW: قَالَا=তারা (দু'জনে) বললো (They said) [qālā] | رَبَّنَآ="হে আমাদের রব (Our Lord) [rabbanā] | إِنَّنَا=নিশ্চয়ই আমরা (Indeed, we) [innanā] | نَخَافُ=আশংকা করি আমরা (fear) [nakhāfu] | أَن=যে (that) [an] | يَفْرُطَ=ফিরআউন দুর্ব্যবহার করবে (he will hasten) [yafruṭa] | عَلَيْنَآ=আমাদের সাথে (against us) [ʿalaynā] | أَوْ=অথবা (or) [aw] | أَن=যে (that) [an] | يَطْغَىٰ=সে সীমালংঘন করবে" (he will transgress) [yaṭghā]
+STD_BN: তারা বলল, ‘হে আমাদের প্রতিপালক! আমাদের ভয় হচ্ছে সে আমাদের প্রতি হঠাৎ উত্তেজিত হয়ে উঠবে কিংবা আমাদের প্রতি আচরণে বাড়াবাড়ি করবে।’
+STD_EN: They said, "Our Lord, indeed we are afraid that he will hasten [punishment] against us or that he will transgress."
+
+== 20:46
+AR: قَالَ لَا تَخَافَآ ۖ إِنَّنِى مَعَكُمَآ أَسْمَعُ وَأَرَىٰ
+WBW: قَالَ=তিনি বললেন (He said) [qāla] | لَا="না ((Do) not) [lā] | تَخَافَآ ۖ=তোমরা দু'জনে ভয় করো (fear) [takhāfā] | إِنَّنِى=আমি নিশ্চয়ই (Indeed, I Am) [innanī] | مَعَكُمَآ=তোমাদের দু'জনের সাথে (আছি) (with you both) [maʿakumā] | أَسْمَعُ=আমি শুনি (সবকিছু) (I hear) [asmaʿu] | وَأَرَىٰ=ও আমি দেখি (সবকিছু) (and I see) [wa-arā]
+STD_BN: তিনি বললেন, ‘তোমরা ভয় করো না, আমি তোমাদের সাথেই আছি, আমি (সব কিছু) শুনি আর দেখি।
+STD_EN: [Allāh] said, "Fear not. Indeed, I am with you both; I hear and I see.
+
+== 20:47
+AR: فَأْتِيَاهُ فَقُولَآ إِنَّا رَسُولَا رَبِّكَ فَأَرْسِلْ مَعَنَا بَنِىٓ إِسْرَٰٓءِيلَ وَلَا تُعَذِّبْهُمْ ۖ قَدْ جِئْنَـٰكَ بِـَٔايَةٍ مِّن رَّبِّكَ ۖ وَٱلسَّلَـٰمُ عَلَىٰ مَنِ ٱتَّبَعَ ٱلْهُدَىٰٓ
+WBW: فَأْتِيَاهُ=সুতরাং তার কাছে দু'জনে যাও (So go to him) [fatiyāhu] | فَقُولَآ=অতঃপর দু'জনে বলো (and say) [faqūlā] | إِنَّا="নিশ্চয়ই আমরা (Indeed, we) [innā] | رَسُولَا=দুই রাসূল (both (are) Messengers) [rasūlā] | رَبِّكَ=তোমার রবের ((of) your Lord) [rabbika] | فَأَرْسِلْ=সুতরাং পাঠাও (so send) [fa-arsil] | مَعَنَا=আমাদের সাথে (with us) [maʿanā] | بَنِىٓ=বনী ((the) Children of Israel) [banī] | إِسْرَٰٓءِيلَ=ইসরাঈলকে ((the) Children of Israel) [is'rāīla] | وَلَا=এবং না (and (do) not) [walā] | تُعَذِّبْهُمْ ۖ=তাদেরকে শাস্তি দিও (torment them) [tuʿadhib'hum] | قَدْ=নিশ্চয়ই (Verily) [qad] | جِئْنَـٰكَ=তোমার কাছে আমরা এসেছি (we came to you) [ji'nāka] | بِـَٔايَةٍۢ=নিয়ে নিদর্শন (with a Sign) [biāyatin] | مِّن=পক্ষ হ'তে (from) [min] | رَّبِّكَ ۖ=তোমার রবের (your Lord) [rabbika] | وَٱلسَّلَـٰمُ=এবং শান্তি (And peace) [wal-salāmu] | عَلَىٰ=উপর (on) [ʿalā] | مَنِ=(তার) যে ((one) who) [mani] | ٱتَّبَعَ=অনুসরণ করে (follows) [ittabaʿa] | ٱلْهُدَىٰٓ=সঠিক পথের (the Guidance) [l-hudā]
+STD_BN: কাজেই তোমরা দু’জন তার কাছে এসো আর বল- আমরা তোমার প্রতিপালকের রসূল, কাজেই বানী ইসরাঈলকে আমাদের সঙ্গে পাঠিয়ে দাও, তাদের প্রতি উৎপীড়ন করো না। তোমার প্রতিপালকের নিদর্শনসহই আমরা তোমার কাছে এসেছি, আর শান্তি বর্ষিত হোক তাদের প্রতি যারা সৎ পথ অনুসরণ করে।
+STD_EN: So go to him and say, 'Indeed, we are messengers of your Lord, so send with us the Children of Israel and do not torment them. We have come to you with a sign from your Lord. And peace1 will be upon he who follows the guidance.
+
+== 20:48
+AR: إِنَّا قَدْ أُوحِىَ إِلَيْنَآ أَنَّ ٱلْعَذَابَ عَلَىٰ مَن كَذَّبَ وَتَوَلَّىٰ
+WBW: إِنَّا=আমরা নিশ্চয়ই (এমন যে) (Indeed, we) [innā] | قَدْ=নিশ্চয়ই (verily) [qad] | أُوحِىَ=ওহী করা হয়েছে (it has been revealed) [ūḥiya] | إِلَيْنَآ=প্রতি আমাদের (to us) [ilaynā] | أَنَّ=যে (that) [anna] | ٱلْعَذَابَ=শাস্তি (the punishment) [l-ʿadhāba] | عَلَىٰ=উপর ((will be) on) [ʿalā] | مَن=(তার) যে ((one) who) [man] | كَذَّبَ=মিথ্যারোপ করবে (denies) [kadhaba] | وَتَوَلَّىٰ=ও মুখ ফিরাবে (অমান্য করবে)" (and turns away) [watawallā]
+STD_BN: আমাদের কাছে ওয়াহী করা হয়েছে যে শাস্তি (অপেক্ষা করছে) তার জন্য যে (সত্য) প্রত্যাখ্যান করে আর মুখ ফিরিয়ে নেয়।’
+STD_EN: Indeed, it has been revealed to us that the punishment will be upon whoever denies and turns away.'"
+
+== 20:49
+AR: قَالَ فَمَن رَّبُّكُمَا يَـٰمُوسَىٰ
+WBW: قَالَ=(ফিরআউন) বললো (He said) [qāla] | فَمَن="তাহ'লে কে (Then who) [faman] | رَّبُّكُمَا=তোমাদের দু'জনের রব ((is) your Lord) [rabbukumā] | يَـٰمُوسَىٰ=হে মূসা" (O Musa) [yāmūsā]
+STD_BN: ফেরাউন বলল, ‘হে মূসা! কে তোমাদের প্রতিপালক?’
+STD_EN: [Pharaoh] said, "So who is the Lord of you two, O Moses?"
+
+== 20:50
+AR: قَالَ رَبُّنَا ٱلَّذِىٓ أَعْطَىٰ كُلَّ شَىْءٍ خَلْقَهُۥ ثُمَّ هَدَىٰ
+WBW: قَالَ=মূসা বললো (He said) [qāla] | رَبُّنَا="আমাদের রব (Our Lord) [rabbunā] | ٱلَّذِىٓ=(তিনি) যিনি ((is) the One Who) [alladhī] | أَعْطَىٰ=দিয়েছেন (gave) [aʿṭā] | كُلَّ=প্রত্যেক ((to) every) [kulla] | شَىْءٍ=বস্তুকে (thing) [shayin] | خَلْقَهُۥ=তার সৃষ্টি কাঠামো (its form) [khalqahu] | ثُمَّ=এরপর (then) [thumma] | هَدَىٰ=পথ দেখিয়েছেন" (He guided (it)) [hadā]
+STD_BN: মূসা বলল, ‘আমাদের প্রতিপালক তিনি যিনি সকল (সৃষ্ট) বস্তুকে আকৃতি দান করেছেন, অতঃপর পথ প্রদর্শন করেছেন।’
+STD_EN: He said, "Our Lord is He who gave each thing its form and then guided [it]."
+
+== 20:51
+AR: قَالَ فَمَا بَالُ ٱلْقُرُونِ ٱلْأُولَىٰ
+WBW: قَالَ=সে বললো (He said) [qāla] | فَمَا="তাহ'লে কি (হবে) (Then what) [famā] | بَالُ=অবস্থা ((is the) case) [bālu] | ٱلْقُرُونِ=শত শত বছরের বংশধরদের ((of) the generations) [l-qurūni] | ٱلْأُولَىٰ=পূর্বের" ((of) the former) [l-ūlā]
+STD_BN: ফেরাউন বলল, ‘তাহলে আগের যুগের লোকেদের অবস্থা কী?’
+STD_EN: [Pharaoh] said, "Then what is the case of the former generations?"
+
+== 20:52
+AR: قَالَ عِلْمُهَا عِندَ رَبِّى فِى كِتَـٰبٍ ۖ لَّا يَضِلُّ رَبِّى وَلَا يَنسَى
+WBW: قَالَ=সে বললো (He said) [qāla] | عِلْمُهَا="তার জ্ঞান (Its knowledge) [ʿil'muhā] | عِندَ=নিকট (আছে) ((is) with) [ʿinda] | رَبِّى=আমার রবের (my Lord) [rabbī] | فِى=মধ্যে (in) [fī] | كِتَـٰبٍۢ ۖ=একটি কিতাবের (সংরক্ষিত) (a Record) [kitābin] | لَّا=না (Not) [lā] | يَضِلُّ=ভুল করেন (errs) [yaḍillu] | رَبِّى=আমার রব (my Lord) [rabbī] | وَلَا=আর না (and not) [walā] | يَنسَى=ভুলে যান" (forgets) [yansā]
+STD_BN: মূসা বলল, ‘তার জ্ঞান আমার প্রতিপালকের কাছে (রক্ষিত) কিতাবে আছে, আমার প্রতিপালক ভুল করেন না, ভুলেও যান না।’
+STD_EN: [Moses] said, "The knowledge thereof is with my Lord in a record. My Lord neither errs nor forgets."
+
+== 20:53
+AR: ٱلَّذِى جَعَلَ لَكُمُ ٱلْأَرْضَ مَهْدًا وَسَلَكَ لَكُمْ فِيهَا سُبُلًا وَأَنزَلَ مِنَ ٱلسَّمَآءِ مَآءً فَأَخْرَجْنَا بِهِۦٓ أَزْوَٰجًا مِّن نَّبَاتٍ شَتَّىٰ
+WBW: ٱلَّذِى=যিনি (The One Who) [alladhī] | جَعَلَ=করেছেন (made) [jaʿala] | لَكُمُ=জন্যে তোমাদের (for you) [lakumu] | ٱلْأَرْضَ=পৃথিবীকে (the earth) [l-arḍa] | مَهْدًۭا=বিছানা ((as) a bed) [mahdan] | وَسَلَكَ=ও চালিয়ে দিয়েছেন (and inserted) [wasalaka] | لَكُمْ=তোমাদের জন্য (for you) [lakum] | فِيهَا=তার মধ্যে (therein) [fīhā] | سُبُلًۭا=পথসমূহ (ways) [subulan] | وَأَنزَلَ=এবং বর্ষণ করেছেন (and sent down) [wa-anzala] | مِنَ=থেকে (from) [mina] | ٱلسَّمَآءِ=আকাশ (the sky) [l-samāi] | مَآءًۭ=পানি (water) [māan] | فَأَخْرَجْنَا=(আল্লাহ বলেন) অতঃপর আমরা বের করেছি (then We (have) brought forth) [fa-akhrajnā] | بِهِۦٓ=তা দিয়ে (with it) [bihi] | أَزْوَٰجًۭا=জোড়া জোড়া (pairs) [azwājan] | مِّن=থেকে (of) [min] | نَّبَاتٍۢ=উদ্ভিদ (plants) [nabātin] | شَتَّىٰ=বিভিন্ন (diverse) [shattā]
+STD_BN: যিনি তোমাদের জন্য যমীনকে করেছেন বিছানা, আর তাতে তোমাদের জন্য ক’রে দিয়েছেন চলার পথ। আর আকাশ থেকে তিনি পানি বর্ষণ করেন আর তা দিয়ে আমি বিভিন্ন লতা-যুগল উদগত করি যার প্রত্যেকটি অন্যটি থেকে আলাদা।
+STD_EN: [It is He] who has made for you the earth as a bed [spread out] and inserted therein for you roadways and sent down from the sky, rain and produced thereby categories of various plants.
+
+== 20:54
+AR: كُلُوا۟ وَٱرْعَوْا۟ أَنْعَـٰمَكُمْ ۗ إِنَّ فِى ذَٰلِكَ لَـَٔايَـٰتٍ لِّأُو۟لِى ٱلنُّهَىٰ
+WBW: كُلُوا۟=তোমরা খাও (Eat) [kulū] | وَٱرْعَوْا۟=ও তোমরা চড়াও (and pasture) [wa-ir'ʿaw] | أَنْعَـٰمَكُمْ ۗ=তোমাদের গবাদি পশুগুলোকে (your cattle) [anʿāmakum] | إِنَّ=নিশ্চয়ই (Indeed) [inna] | فِى=মধ্যে (রয়েছে) (in) [fī] | ذَٰلِكَ=এর (that) [dhālika] | لَـَٔايَـٰتٍۢ=অবশ্যই নিদর্শনাবলী (surely (are) Signs) [laāyātin] | لِّأُو۟لِى=সম্পন্নদেরদের জন্যে (for possessors) [li-ulī] | ٱلنُّهَىٰ=বিবেক ((of) intelligence) [l-nuhā]
+STD_BN: তোমরা খাও আর তোমাদের গবাদি পশু চরাও, এতে বিবেকবানদের জন্য বহু নিদর্শন আছে।
+STD_EN: Eat [therefrom] and pasture your livestock. Indeed in that are signs for those of intelligence.
+
+== 20:55
+AR: ۞ مِنْهَا خَلَقْنَـٰكُمْ وَفِيهَا نُعِيدُكُمْ وَمِنْهَا نُخْرِجُكُمْ تَارَةً أُخْرَىٰ
+WBW: ۞ مِنْهَا=তা (অর্থাৎ মাটি) হ'তে (From it) [min'hā] | خَلَقْنَـٰكُمْ=তোমাদের আমরা সৃষ্টি করেছি (We created you) [khalaqnākum] | وَفِيهَا=ও তার মধ্যে (and in it) [wafīhā] | نُعِيدُكُمْ=তোমাদের ফিরিয়ে আনবো আমরা (We will return you) [nuʿīdukum] | وَمِنْهَا=এবং তার মধ্য হ'তে (and from it) [wamin'hā] | نُخْرِجُكُمْ=তোমাদের বের করবো আমরা (We will bring you out) [nukh'rijukum] | تَارَةً=একবার (time) [tāratan] | أُخْرَىٰ=আরও (another) [ukh'rā]
+STD_BN: মাটি থেকে আমি তোমাদেরকে সৃষ্টি করেছি, তাতেই আমি তোমাদেরকে ফিরিয়ে নেব, আর তাত্থেকে তোমাদেরকে আবার বের করব।
+STD_EN: From it [i.e., the earth] We created you, and into it We will return you, and from it We will extract you another time.
+
+== 20:56
+AR: وَلَقَدْ أَرَيْنَـٰهُ ءَايَـٰتِنَا كُلَّهَا فَكَذَّبَ وَأَبَىٰ
+WBW: وَلَقَدْ=এবং নিশ্চয়ই (And verily) [walaqad] | أَرَيْنَـٰهُ=(ফিরআউনকে) তাকে আমরা দেখিয়েছি (We showed him) [araynāhu] | ءَايَـٰتِنَا=আমাদের নিদর্শনাবলী (Our Signs) [āyātinā] | كُلَّهَا=তা সবই (all of them) [kullahā] | فَكَذَّبَ=কিন্তু সে মিথ্যারোপ করেছে (but he denied) [fakadhaba] | وَأَبَىٰ=ও অমান্য করেছে (and refused) [wa-abā]
+STD_BN: আমি তাকে (অর্থাৎ ফেরাউনকে) আমার যাবতীয় নিদর্শন দেখিয়েছিলাম কিন্তু সে মিথ্যে মনে ক’রে প্রত্যাখ্যান করেছে ও অমান্য করেছে।
+STD_EN: And We certainly showed him [i.e., Pharaoh] Our signs - all of them - but he denied and refused.
+
+== 20:57
+AR: قَالَ أَجِئْتَنَا لِتُخْرِجَنَا مِنْ أَرْضِنَا بِسِحْرِكَ يَـٰمُوسَىٰ
+WBW: قَالَ=(ফিরআউন) বললো (He said) [qāla] | أَجِئْتَنَا="আমাদের কাছে তুমি এসেছ কি (Have you come to us) [aji'tanā] | لِتُخْرِجَنَا=আমাদের তুমি বের করার জন্যে (to drive us out) [litukh'rijanā] | مِنْ=থেকে (of) [min] | أَرْضِنَا=আমাদের দেশ (our land) [arḍinā] | بِسِحْرِكَ=তোমার জাদুর বলে (with your magic) [bisiḥ'rika] | يَـٰمُوسَىٰ=হে মূসা (O Musa) [yāmūsā]
+STD_BN: সে বলল, ‘হে মূসা! তুমি কি তোমার যাদুর বলে আমাদেরকে আমাদের দেশ থেকে বের করে দেয়ার জন্য এসেছ?
+STD_EN: He said, "Have you come to us to drive us out of our land with your magic, O Moses?
+
+== 20:58
+AR: فَلَنَأْتِيَنَّكَ بِسِحْرٍ مِّثْلِهِۦ فَٱجْعَلْ بَيْنَنَا وَبَيْنَكَ مَوْعِدًا لَّا نُخْلِفُهُۥ نَحْنُ وَلَآ أَنتَ مَكَانًا سُوًى
+WBW: فَلَنَأْتِيَنَّكَ=সুতরাং আমরা তোমার কাছে অবশ্যই আসবো (Then we will surely produce for you) [falanatiyannaka] | بِسِحْرٍۢ=জাদু নিয়ে (magic) [bisiḥ'rin] | مِّثْلِهِۦ=তার অনুরূপ (like it) [mith'lihi] | فَٱجْعَلْ=অতএব স্থির করো (So make) [fa-ij'ʿal] | بَيْنَنَا=আমাদের মাঝে (between us) [baynanā] | وَبَيْنَكَ=ও তোমার মাঝে (and between you) [wabaynaka] | مَوْعِدًۭا=নির্দিষ্ট সময় (an appointment) [mawʿidan] | لَّا=না (not) [lā] | نُخْلِفُهُۥ=তা আমরা ব্যতিক্রম করবো (we will fail it) [nukh'lifuhu] | نَحْنُ=(না) আমরা ([we]) [naḥnu] | وَلَآ=আর না (and not) [walā] | أَنتَ=তুমি (you) [anta] | مَكَانًۭا=প্রান্তর ((in) a place) [makānan] | سُوًۭى=সমতল" (even) [suwan]
+STD_BN: তাহলে আমরাও অবশ্য অবশ্যই তোমার কাছে অনুরূপ যাদু হাযির করব, কাজেই একটা মধ্যবর্তী স্থানে আমাদের ও তোমাদের মিলিত হওয়ার জন্য একটা নির্দিষ্ট সময় নির্ধারণ কর যার খেলাফ আমরাও করব না, আর তুমিও করবে না।’
+STD_EN: Then we will surely bring you magic like it, so make between us and you an appointment, which we will not fail to keep and neither will you, in a place assigned."1
+
+== 20:59
+AR: قَالَ مَوْعِدُكُمْ يَوْمُ ٱلزِّينَةِ وَأَن يُحْشَرَ ٱلنَّاسُ ضُحًى
+WBW: قَالَ=(মূসা) বললো (He said) [qāla] | مَوْعِدُكُمْ="নির্দিষ্ট সময় তোমাদের (Your appointment) [mawʿidukum] | يَوْمُ=দিন ((is on the) day) [yawmu] | ٱلزِّينَةِ=উৎসবের ((of) the festival) [l-zīnati] | وَأَن=এবং (এও) যে (and that) [wa-an] | يُحْشَرَ=জমায়েত হবে (will be assembled) [yuḥ'shara] | ٱلنَّاسُ=জনতা (the people) [l-nāsu] | ضُحًۭى=সূর্যোদয়ের সাথে" ((at) forenoon) [ḍuḥan]
+STD_BN: মূসা বলল, ‘তোমাদের (সঙ্গে) ওয়া‘দার নির্ধারিত সময় হল উৎসবের দিন আর দুপুরের আগেই মানুষ যেন পৌঁছে যায়।’
+STD_EN: [Moses] said, "Your appointment is on the day of the festival when the people assemble at mid-morning."1
+
+== 20:60
+AR: فَتَوَلَّىٰ فِرْعَوْنُ فَجَمَعَ كَيْدَهُۥ ثُمَّ أَتَىٰ
+WBW: فَتَوَلَّىٰ=অতঃপর চলে গেলো (Then went away) [fatawallā] | فِرْعَوْنُ=ফিরআউন (Firaun) [fir'ʿawnu] | فَجَمَعَ=অতঃপর একত্র করলো (and put together) [fajamaʿa] | كَيْدَهُۥ=তার কলাকৌশল (his plan) [kaydahu] | ثُمَّ=এরপর (then) [thumma] | أَتَىٰ=আসলো (came) [atā]
+STD_BN: তখন ফেরাউন উঠে গেল, অতঃপর তার কলা-কৌশল একত্র করল, তারপর ফিরে এল।
+STD_EN: So Pharaoh went away, put together his plan, and then came [to Moses].
+
+== 20:61
+AR: قَالَ لَهُم مُّوسَىٰ وَيْلَكُمْ لَا تَفْتَرُوا۟ عَلَى ٱللَّهِ كَذِبًا فَيُسْحِتَكُم بِعَذَابٍ ۖ وَقَدْ خَابَ مَنِ ٱفْتَرَىٰ
+WBW: قَالَ=বললো (Said) [qāla] | لَهُم=তাদেরকে (to them) [lahum] | مُّوسَىٰ=মূসা (Musa) [mūsā] | وَيْلَكُمْ="তোমাদের জন্যে দুর্ভোগ (Woe to you) [waylakum] | لَا=না ((Do) not) [lā] | تَفْتَرُوا۟=তোমরা আরোপ করো (invent) [taftarū] | عَلَى=প্রতি (against) [ʿalā] | ٱللَّهِ=আল্লাহর (Allah) [l-lahi] | كَذِبًۭا=মিথ্যা (a lie) [kadhiban] | فَيُسْحِتَكُم=তাহ'লে তোমাদের  ধ্বংস করে দিবেন (lest He will destroy you) [fayus'ḥitakum] | بِعَذَابٍۢ ۖ=শাস্তি দিয়ে (with a punishment) [biʿadhābin] | وَقَدْ=এবং নিশ্চয়ই (And verily) [waqad] | خَابَ=ব্যর্থ হয়েছে (he failed) [khāba] | مَنِ=(সে) যে (who) [mani] | ٱفْتَرَىٰ=মিথ্যা রচনা করেছে" (invented) [if'tarā]
+STD_BN: মূসা তাদেরকে বলল, ‘হায় তোমাদের দুর্ভাগ্য! তোমরা আল্লাহর প্রতি মিথ্যে আরোপ করো না, করলে তিনি তোমাদেরকে ভয়ানক শাস্তি দ্বারা ধ্বংস করে দেবেন। যে মিথ্যে আরোপ করে সে-ই ব্যর্থ হয়।’
+STD_EN: Moses said to them [i.e., the magicians summoned by Pharaoh], "Woe to you! Do not invent a lie against Allāh or He will exterminate you with a punishment; and he has failed who invents [such falsehood]."
+
+== 20:62
+AR: فَتَنَـٰزَعُوٓا۟ أَمْرَهُم بَيْنَهُمْ وَأَسَرُّوا۟ ٱلنَّجْوَىٰ
+WBW: فَتَنَـٰزَعُوٓا۟=অতঃপর তারা মতবিরোধ করলো (Then they disputed) [fatanāzaʿū] | أَمْرَهُم=কাজে তাদের ((in) their affair) [amrahum] | بَيْنَهُمْ=মাঝে তাদের (among them) [baynahum] | وَأَسَرُّوا۟=এবং গোপনে করলো (and they kept secret) [wa-asarrū] | ٱلنَّجْوَىٰ=পরামর্শ (the private conversation) [l-najwā]
+STD_BN: তখন তারা তাদের কাজ-কর্ম নিয়ে নিজেদের মধ্যে বাদানুবাদ করল আর তারা গোপনে পরামর্শ করল।
+STD_EN: So they disputed over their affair among themselves and concealed their private conversation.
+
+== 20:63
+AR: قَالُوٓا۟ إِنْ هَـٰذَٰنِ لَسَـٰحِرَٰنِ يُرِيدَانِ أَن يُخْرِجَاكُم مِّنْ أَرْضِكُم بِسِحْرِهِمَا وَيَذْهَبَا بِطَرِيقَتِكُمُ ٱلْمُثْلَىٰ
+WBW: قَالُوٓا۟=(অবশেষে কিছু লোক) বললো (They said) [qālū] | إِنْ="নিশ্চয়ই (Indeed) [in] | هَـٰذَٰنِ=এ দু'জন (these two) [hādhāni] | لَسَـٰحِرَٰنِ=অবশ্যই দুই জাদুকর ([two] magicians) [lasāḥirāni] | يُرِيدَانِ=দু'জনে চায় (they intend) [yurīdāni] | أَن=যে (that) [an] | يُخْرِجَاكُم=দু'জনে বের করে দিবে তোমাদেরকে (they drive you out) [yukh'rijākum] | مِّنْ=থেকে (of) [min] | أَرْضِكُم=তোমাদের দেশ (your land) [arḍikum] | بِسِحْرِهِمَا=জাদুর বলে তাদের দু'জনের (with their magic) [bisiḥ'rihimā] | وَيَذْهَبَا=এবং দু'জনে যাবে (নসাৎ করবে) (and do away) [wayadhhabā] | بِطَرِيقَتِكُمُ=নিয়ে তোমাদের জীবন ব্যবস্থাকে (with your way) [biṭarīqatikumu] | ٱلْمُثْلَىٰ=(যা হলো) আদর্শ (the exemplary) [l-muth'lā]
+STD_BN: তারা বলল, ‘এ দু’জন নিশ্চিতই যাদুকর, তারা তাদের যাদুর বলে তোমাদেরকে তোমাদের দেশ থেকে বের করে দিতে চায় আর তোমাদের উৎকৃষ্ট জীবন পদ্ধতি মুছে ফেলতে চায়।
+STD_EN: They said, "Indeed, these are two magicians who want to drive you out of your land with their magic and do away with your most exemplary way [i.e., religion or tradition].
+
+== 20:64
+AR: فَأَجْمِعُوا۟ كَيْدَكُمْ ثُمَّ ٱئْتُوا۟ صَفًّا ۚ وَقَدْ أَفْلَحَ ٱلْيَوْمَ مَنِ ٱسْتَعْلَىٰ
+WBW: فَأَجْمِعُوا۟=সুতরাং তোমরা একত্র করো (So put together) [fa-ajmiʿū] | كَيْدَكُمْ=কলাকৌশল তোমাদের (your plan) [kaydakum] | ثُمَّ=এরপর (then) [thumma] | ٱئْتُوا۟=আসো (come) [i'tū] | صَفًّۭا ۚ=সারি বেঁধে (একত্রিত হয়ে) ((in) a line) [ṣaffan] | وَقَدْ=এবং নিশ্চয়ই (And verily) [waqad] | أَفْلَحَ=সফল হবে ((will be) successful) [aflaḥa] | ٱلْيَوْمَ=আজ (today) [l-yawma] | مَنِ=যে (who) [mani] | ٱسْتَعْلَىٰ=প্রাধান্য বিস্তার করবে" (overcomes) [is'taʿlā]
+STD_BN: কাজেই তোমরা তোমাদের কলা-কৌশল একত্রিত কর, অতঃপর সারিবদ্ধ হয়ে হাজির হয়ে যাও। আজ যে বিজয় লাভ করবে, সে-ই (বরাবর) সফল হবে।’
+STD_EN: So resolve upon your plan and then come [forward] in line. And he has succeeded today who overcomes."
+
+== 20:65
+AR: قَالُوا۟ يَـٰمُوسَىٰٓ إِمَّآ أَن تُلْقِىَ وَإِمَّآ أَن نَّكُونَ أَوَّلَ مَنْ أَلْقَىٰ
+WBW: قَالُوا۟=(জাদুকররা) বললো (They said) [qālū] | يَـٰمُوسَىٰٓ="হে মূসা (O Musa) [yāmūsā] | إِمَّآ=হয় (Either) [immā] | أَن=যে ([that]) [an] | تُلْقِىَ=তুমি নিক্ষেপ করবে (you throw) [tul'qiya] | وَإِمَّآ=আর (না) হয় (or) [wa-immā] | أَن=যে ([that]) [an] | نَّكُونَ=আমরা হবো (we will be) [nakūna] | أَوَّلَ=প্রথম (the first) [awwala] | مَنْ=যে (who) [man] | أَلْقَىٰ=নিক্ষেপ করবে" (throws) [alqā]
+STD_BN: তারা বলল, ‘হে মূসা! তুমিই (প্রথমে) নিক্ষেপ করবে, না আমরাই প্রথমে নিক্ষেপ করব?’
+STD_EN: They said, "O Moses, either you throw or we will be the first to throw."
+
+== 20:66
+AR: قَالَ بَلْ أَلْقُوا۟ ۖ فَإِذَا حِبَالُهُمْ وَعِصِيُّهُمْ يُخَيَّلُ إِلَيْهِ مِن سِحْرِهِمْ أَنَّهَا تَسْعَىٰ
+WBW: قَالَ=(মূসা) বললো (He said) [qāla] | بَلْ="বরং (Nay) [bal] | أَلْقُوا۟ ۖ=তোমরা নিক্ষেপ করো" (you throw) [alqū] | فَإِذَا=অতঃপর তখন (Then behold) [fa-idhā] | حِبَالُهُمْ=তাদের দড়াদড়ি (Their ropes) [ḥibāluhum] | وَعِصِيُّهُمْ=ও তাদের লাঠিসোটাগুলো (and their staffs) [waʿiṣiyyuhum] | يُخَيَّلُ=মনে হলো (seemed) [yukhayyalu] | إِلَيْهِ=তার দিকে (to him) [ilayhi] | مِن=কারণে (by) [min] | سِحْرِهِمْ=তাদের জাদুর (their magic) [siḥ'rihim] | أَنَّهَا=তা যে (that they) [annahā] | تَسْعَىٰ=ছুটোছুটি ((were) moving) [tasʿā]
+STD_BN: মূসা বলল, ‘বরং তোমরাই নিক্ষেপ কর।’ তখন তাদের যাদুর কারণে মূসার মনে হল যে, তাদের রশি আর লাঠিগুলো ছুটোছুটি করছে।
+STD_EN: He said, "Rather, you throw." And suddenly their ropes and staffs seemed to him from their magic that they were moving [like snakes].
+
+== 20:67
+AR: فَأَوْجَسَ فِى نَفْسِهِۦ خِيفَةً مُّوسَىٰ
+WBW: فَأَوْجَسَ=অতঃপর অনুভব করলো (So sensed) [fa-awjasa] | فِى=মধ্যে (in) [fī] | نَفْسِهِۦ=তার নিজের (himself) [nafsihi] | خِيفَةًۭ=ভয় (a fear) [khīfatan] | مُّوسَىٰ=মূসা (নিজেও) (Musa) [mūsā]
+STD_BN: তখন মূসা তার মনে ভীতি অনুভব করল।
+STD_EN: And he sensed within himself apprehension, did Moses.
+
+== 20:68
+AR: قُلْنَا لَا تَخَفْ إِنَّكَ أَنتَ ٱلْأَعْلَىٰ
+WBW: قُلْنَا=আমরা বললাম (We said) [qul'nā] | لَا="না ((Do) not) [lā] | تَخَفْ=ভয় করো (fear) [takhaf] | إِنَّكَ=তুমি নিশ্চয়ই (Indeed, you) [innaka] | أَنتَ=তুমিই (you) [anta] | ٱلْأَعْلَىٰ=বিজয়ী (হবে) ((will be) superior) [l-aʿlā]
+STD_BN: আমি বললাম, ‘ভয় করো না, তুমিই বিজয়ী হবে।’
+STD_EN: We [i.e., Allāh] said, "Fear not. Indeed, it is you who are superior.

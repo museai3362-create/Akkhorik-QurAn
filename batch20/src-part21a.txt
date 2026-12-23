@@ -1,0 +1,335 @@
+== 21:1
+AR: ٱقْتَرَبَ لِلنَّاسِ حِسَابُهُمْ وَهُمْ فِى غَفْلَةٍ مُّعْرِضُونَ
+WBW: ٱقْتَرَبَ=নিকটে এসেছে ((Has) approached) [iq'taraba] | لِلنَّاسِ=জন্যে মানুষের (for [the] mankind) [lilnnāsi] | حِسَابُهُمْ=তাদের হিসাব (নেয়ার সময়) (their account) [ḥisābuhum] | وَهُمْ=অথচ তারা (while they) [wahum] | فِى=মধ্যে ((are) in) [fī] | غَفْلَةٍۢ=উদাসীনতার (heedlessness) [ghaflatin] | مُّعْرِضُونَ=পড়ে আছে বিমুখ হয়ে (turning away) [muʿ'riḍūna]
+STD_BN: মানুষের হিসাব গ্রহণের কাল ক্রমশঃ ঘনিয়ে আসছে কিন্তু তারা গাফলতিতে মুখ ফিরিয়ে রেখেছে।
+STD_EN: [The time of] their account has approached for the people, while they are in heedlessness turning away.
+
+== 21:2
+AR: مَا يَأْتِيهِم مِّن ذِكْرٍ مِّن رَّبِّهِم مُّحْدَثٍ إِلَّا ٱسْتَمَعُوهُ وَهُمْ يَلْعَبُونَ
+WBW: مَا=না (Not) [mā] | يَأْتِيهِم=তাদের কাছে আসে (comes to them) [yatīhim] | مِّن=কোন (of) [min] | ذِكْرٍۢ=উপদেশ (a Reminder) [dhik'rin] | مِّن=পক্ষ হ'তে (from) [min] | رَّبِّهِم=তাদের রবের (their Lord) [rabbihim] | مُّحْدَثٍ=নতুন (anew) [muḥ'dathin] | إِلَّا=এ ছাড়া যে (except) [illā] | ٱسْتَمَعُوهُ=তা তারা শুনে (they listen to it) [is'tamaʿūhu] | وَهُمْ=এমতাবস্হায় যে তারা (while they) [wahum] | يَلْعَبُونَ=খেলায় মেতে থাকে ((are at) play) [yalʿabūna]
+STD_BN: তাদের কাছে তাদের প্রতিপালকের পক্ষ হতে যখনই কোন নতুন উপদেশ আসে, তখন তারা তা হাসি-তামাশার বস্তু মনে করেই শোনে।
+STD_EN: No mention [i.e., revelation] comes to them anew from their Lord except that they listen to it while they are at play
+
+== 21:3
+AR: لَاهِيَةً قُلُوبُهُمْ ۗ وَأَسَرُّوا۟ ٱلنَّجْوَى ٱلَّذِينَ ظَلَمُوا۟ هَلْ هَـٰذَآ إِلَّا بَشَرٌ مِّثْلُكُمْ ۖ أَفَتَأْتُونَ ٱلسِّحْرَ وَأَنتُمْ تُبْصِرُونَ
+WBW: لَاهِيَةًۭ=অমনোযোগী থাকে (Distracted) [lāhiyatan] | قُلُوبُهُمْ ۗ=তাদের অন্তরগুলো (their hearts) [qulūbuhum] | وَأَسَرُّوا۟=এবং তারা গোপনে করে (And they conceal) [wa-asarrū] | ٱلنَّجْوَى=পরামর্শ (the private conversation) [l-najwā] | ٱلَّذِينَ=যারা (those who) [alladhīna] | ظَلَمُوا۟=সীমালঙ্ঘন করেছে ([they] wronged) [ẓalamū] | هَلْ="(তারা বলে) নয় কি (Is) [hal] | هَـٰذَآ=এই (ব্যক্তি) (this) [hādhā] | إِلَّا=এছাড়া (except) [illā] | بَشَرٌۭ=একজন মানুষ (a human being) [basharun] | مِّثْلُكُمْ ۖ=তোমাদেরই মতো (like you) [mith'lukum] | أَفَتَأْتُونَ=তবে কি তোমরা এসে পড়বে (So would you approach) [afatatūna] | ٱلسِّحْرَ=জাদুর (খপ্পরে) (the magic) [l-siḥ'ra] | وَأَنتُمْ=অথচ তোমরা (while you) [wa-antum] | تُبْصِرُونَ=দেখছো" (see (it)) [tub'ṣirūna]
+STD_BN: তাদের অন্তর থাকে খেলায় মগ্ন। যালিমরা গোপনে পরামর্শ করে- এটা তোমাদেরই মত মানুষ ছাড়া কি অন্য কিছু? তোমরা কি দেখে-শুনে যাদুর কবলে পড়বে?
+STD_EN: With their hearts distracted. And those who do wrong conceal their private conversation, [saying], "Is this [Prophet] except a human being like you? So would you approach magic while you are aware [of it]?"
+
+== 21:4
+AR: قَالَ رَبِّى يَعْلَمُ ٱلْقَوْلَ فِى ٱلسَّمَآءِ وَٱلْأَرْضِ ۖ وَهُوَ ٱلسَّمِيعُ ٱلْعَلِيمُ
+WBW: قَالَ=(নাবী) বললো (He said) [qāla] | رَبِّى="আমার রব (My Lord) [rabbī] | يَعْلَمُ=জানেন (knows) [yaʿlamu] | ٱلْقَوْلَ=(সেই সব) কথা (the word) [l-qawla] | فِى=(যা হয়) মধ্যে (in) [fī] | ٱلسَّمَآءِ=আকাশমন্ডলীর (the heavens) [l-samāi] | وَٱلْأَرْضِ ۖ=ও পৃথিবীর (and the earth) [wal-arḍi] | وَهُوَ=এবং তিনিই (And He) [wahuwa] | ٱلسَّمِيعُ=সবকিছু শুনেন ((is) the All-Hearer) [l-samīʿu] | ٱلْعَلِيمُ=সবকিছু জানেন" (the All-Knower) [l-ʿalīmu]
+STD_BN: বল, ‘আমার প্রতিপালক আসমান ও যমীনে (উচ্চারিত প্রতিটি) কথাই জানেন, আর তিনি সব কিছু শোনেন, সব কিছু জানেন।’
+STD_EN: He [the Prophet (ﷺ)] said, "My Lord knows whatever is said throughout the heaven and earth, and He is the Hearing, the Knowing."
+
+== 21:5
+AR: بَلْ قَالُوٓا۟ أَضْغَـٰثُ أَحْلَـٰمٍۭ بَلِ ٱفْتَرَىٰهُ بَلْ هُوَ شَاعِرٌ فَلْيَأْتِنَا بِـَٔايَةٍ كَمَآ أُرْسِلَ ٱلْأَوَّلُونَ
+WBW: بَلْ=বরং (Nay) [bal] | قَالُوٓا۟=তারা বলে (they say) [qālū] | أَضْغَـٰثُ="(এসব) অলীক (Muddled) [aḍghāthu] | أَحْلَـٰمٍۭ=স্বপ্নসমূহ (dreams) [aḥlāmin] | بَلِ=বরং (nay) [bali] | ٱفْتَرَىٰهُ=তা সে উদ্ভাবন করেছে (he (has) invented it) [if'tarāhu] | بَلْ=বরং (nay) [bal] | هُوَ=সে (he) [huwa] | شَاعِرٌۭ=একজন কবি ((is) a poet) [shāʿirun] | فَلْيَأْتِنَا=তাহ'লে আসুক আমাদের কাছে (So let him bring us) [falyatinā] | بِـَٔايَةٍۢ=কোন নিদর্শন (a sign) [biāyatin] | كَمَآ=যেমন (like what) [kamā] | أُرْسِلَ=পাঠানো হয়েছিলো (was sent) [ur'sila] | ٱلْأَوَّلُونَ=পূর্ববর্তীগণকে (নিদর্শনসহ)" ((to) the former) [l-awalūna]
+STD_BN: তারা এও বলে, ‘এসব অলীক স্বপ্ন, না হয় সে মিথ্যে উদ্ভাবন করেছে, না হয় সে একজন কবি। কাজেই সে আমাদের কাছে এমন নিদর্শন নিয়ে আসুক যেমন পূর্ববর্তী (নবী)-গণের কাছে পাঠানো হয়েছিল।
+STD_EN: But they say, "[The revelation is but] a mixture of false dreams; rather, he has invented it; rather, he is a poet. So let him bring us a sign just as the previous [messengers] were sent [with miracles]."
+
+== 21:6
+AR: مَآ ءَامَنَتْ قَبْلَهُم مِّن قَرْيَةٍ أَهْلَكْنَـٰهَآ ۖ أَفَهُمْ يُؤْمِنُونَ
+WBW: مَآ=নি (Not) [mā] | ءَامَنَتْ=ঈমান আনে (believed) [āmanat] | قَبْلَهُم=তাদের পূর্বে (before them) [qablahum] | مِّن=কোন (any) [min] | قَرْيَةٍ=জনবসতিই (town) [qaryatin] | أَهْلَكْنَـٰهَآ ۖ=যাকে আমরা ধ্বংস করেছি (which We destroyed) [ahlaknāhā] | أَفَهُمْ=তবে কি এরা (so will they) [afahum] | يُؤْمِنُونَ=ঈমান আনবে (এখন) (believe) [yu'minūna]
+STD_BN: তাদের পূর্বে আমি যে সমস্ত জনপদ ধ্বংস করেছি তাদের একটিও ঈমান আনেনি, তাহলে এরা কি ঈমান আনবে?
+STD_EN: Not a [single] city which We destroyed believed before them,1 so will they believe?
+
+== 21:7
+AR: وَمَآ أَرْسَلْنَا قَبْلَكَ إِلَّا رِجَالًا نُّوحِىٓ إِلَيْهِمْ ۖ فَسْـَٔلُوٓا۟ أَهْلَ ٱلذِّكْرِ إِن كُنتُمْ لَا تَعْلَمُونَ
+WBW: وَمَآ=এবং না (হে নবী) (And not) [wamā] | أَرْسَلْنَا=আমরা পাঠিয়েছি (We sent) [arsalnā] | قَبْلَكَ=তোমার পূর্বে (কোন রাসূলকে) (before you) [qablaka] | إِلَّا=এ ছাড়া যে (except) [illā] | رِجَالًۭا=(সে ছিলো) পুরুষ (men) [rijālan] | نُّوحِىٓ=ওহী করতাম আমরা (We revealed) [nūḥī] | إِلَيْهِمْ ۖ=তাদের কাছে (to them) [ilayhim] | فَسْـَٔلُوٓا۟=অতএব জিজ্ঞেস করো (So ask) [fasalū] | أَهْلَ=অধিকারীদের ((the) people) [ahla] | ٱلذِّكْرِ=জ্ঞানের ((of) the Reminder) [l-dhik'ri] | إِن=যদি (if) [in] | كُنتُمْ=তোমরা (you) [kuntum] | لَا=না ((do) not) [lā] | تَعْلَمُونَ=জানো (know) [taʿlamūna]
+STD_BN: তোমার পূর্বে যে সব রসূল পাঠিয়েছিলাম যাদের প্রতি আমি ওয়াহী করতাম তারা মানুষই ছিল, তোমরা যদি না জান তবে (অবতীর্ণ) কিতাবের জ্ঞান যাদের আছে তাদেরকে জিজ্ঞেস কর।
+STD_EN: And We sent not before you, [O Muḥammad], except men to whom We revealed [the message], so ask the people of the message [i.e., former scriptures] if you do not know.
+
+== 21:8
+AR: وَمَا جَعَلْنَـٰهُمْ جَسَدًا لَّا يَأْكُلُونَ ٱلطَّعَامَ وَمَا كَانُوا۟ خَـٰلِدِينَ
+WBW: وَمَا=এবং নি (And not) [wamā] | جَعَلْنَـٰهُمْ=তাদের আমরা বানাই (We made them) [jaʿalnāhum] | جَسَدًۭا=(এমন) দেহ বিশিষ্ট (bodies) [jasadan] | لَّا=যে না (not) [lā] | يَأْكُلُونَ=তারা খেতো (eating) [yakulūna] | ٱلطَّعَامَ=খাবার (the food) [l-ṭaʿāma] | وَمَا=আর না (and not) [wamā] | كَانُوا۟=তারা ছিলো (they were) [kānū] | خَـٰلِدِينَ=চিরস্থায়ী (immortals) [khālidīna]
+STD_BN: তাদেরকে এমন দেহবিশিষ্ট করিনি যে তারা খাদ্য খেত না আর তারা ছিল না চিরস্থায়ী।
+STD_EN: And We did not make them [i.e., the prophets] forms not eating food,1 nor were they immortal [on earth].
+
+== 21:9
+AR: ثُمَّ صَدَقْنَـٰهُمُ ٱلْوَعْدَ فَأَنجَيْنَـٰهُمْ وَمَن نَّشَآءُ وَأَهْلَكْنَا ٱلْمُسْرِفِينَ
+WBW: ثُمَّ=এরপর (Then) [thumma] | صَدَقْنَـٰهُمُ=তাদের প্রতি আমরা সত্য করে দেখালাম (We fulfilled (for) them) [ṣadaqnāhumu] | ٱلْوَعْدَ=প্রতিশ্রুতি (the promise) [l-waʿda] | فَأَنجَيْنَـٰهُمْ=অতঃপর তাদেরকে আমরা রক্ষা করেছি (and We saved them) [fa-anjaynāhum] | وَمَن=ও যাদেরকে (and whom) [waman] | نَّشَآءُ=চেয়েছি আমরা (We willed) [nashāu] | وَأَهْلَكْنَا=এবং আমরা ধ্বংস করেছি (and We destroyed) [wa-ahlaknā] | ٱلْمُسْرِفِينَ=সীমালঙ্ঘনকারীদেরকে (the transgressors) [l-mus'rifīna]
+STD_BN: অতঃপর আমি তাদেরকে দেয়া আমার ওয়া‘দা সত্যে পরিণত করলাম। ফলতঃ আমি তাদেরকে এবং আরো যাদেরকে চাইলাম রক্ষা করলাম আর সীমালঙ্ঘনকারীদেরকে ধ্বংস করে দিলাম।
+STD_EN: Then1 We fulfilled for them the promise, and We saved them and whom We willed and destroyed the transgressors.
+
+== 21:10
+AR: لَقَدْ أَنزَلْنَآ إِلَيْكُمْ كِتَـٰبًا فِيهِ ذِكْرُكُمْ ۖ أَفَلَا تَعْقِلُونَ
+WBW: لَقَدْ=নিশ্চয়ই (Indeed) [laqad] | أَنزَلْنَآ=আমরা অবতীর্ণ করেছি (We (have) sent down) [anzalnā] | إِلَيْكُمْ=তোমাদের প্রতি (to you) [ilaykum] | كِتَـٰبًۭا=কিতাব (a Book) [kitāban] | فِيهِ=তার মধ্যে (রয়েছে) (in it) [fīhi] | ذِكْرُكُمْ ۖ=তোমাদেরই বর্ণনা ((is) your mention) [dhik'rukum] | أَفَلَا=তবে কি না (Then will not) [afalā] | تَعْقِلُونَ=তোমরা বুঝবে (you use reason) [taʿqilūna]
+STD_BN: আমি তোমাদের প্রতি নাযিল করেছি এক কিতাব যাতে তোমাদের জন্য আছে উপদেশ, তোমরা কি তবুও বুঝবে না?
+STD_EN: We have certainly sent down to you a Book [i.e., the Qur’ān] in which is your mention.1 Then will you not reason?
+
+== 21:11
+AR: وَكَمْ قَصَمْنَا مِن قَرْيَةٍ كَانَتْ ظَالِمَةً وَأَنشَأْنَا بَعْدَهَا قَوْمًا ءَاخَرِينَ
+WBW: وَكَمْ=এবং কত (And how many) [wakam] | قَصَمْنَا=আমরা ধ্বংস করেছি (We (have) shattered) [qaṣamnā] | مِن=থেকে (of) [min] | قَرْيَةٍۢ=জনবসতি (a town) [qaryatin] | كَانَتْ=যা ছিল ((that) was) [kānat] | ظَالِمَةًۭ=সীমালঙ্ঘনকারী (unjust) [ẓālimatan] | وَأَنشَأْنَا=এবং আমরা সৃষ্টি করেছি (and We produced) [wa-anshanā] | بَعْدَهَا=পরে তার (after them) [baʿdahā] | قَوْمًا=জাতি (another people) [qawman] | ءَاخَرِينَ=অপর (another people) [ākharīna]
+STD_BN: কত জনপদ ছিল যেগুলোকে আমি পুরোপুরি ধ্বংস করে দিয়েছি যার অধিবাসীরা ছিল যালিম। তাদের পরে আমি অন্য জাতি সৃষ্টি করেছি।
+STD_EN: And how many a city which was unjust1 have We shattered and produced after it another people.
+
+== 21:12
+AR: فَلَمَّآ أَحَسُّوا۟ بَأْسَنَآ إِذَا هُم مِّنْهَا يَرْكُضُونَ
+WBW: فَلَمَّآ=অতঃপর যখন (Then when) [falammā] | أَحَسُّوا۟=তারা অনুভবব করলো (they perceived) [aḥassū] | بَأْسَنَآ=আমাদের শাস্তি (Our torment) [basanā] | إِذَا=তখন (behold) [idhā] | هُم=তারা (they) [hum] | مِّنْهَا=তা থেকে (from it) [min'hā] | يَرْكُضُونَ=পালাতে লাগলো (were fleeing) [yarkuḍūna]
+STD_BN: তারা যখন আমার শাস্তি (’র আগমন) অনুভব করল, তখন তারা তাত্থেকে পালিয়ে যেতে (চেষ্টা) করল।
+STD_EN: And when they [i.e., its inhabitants] perceived Our punishment, at once they fled from it.
+
+== 21:13
+AR: لَا تَرْكُضُوا۟ وَٱرْجِعُوٓا۟ إِلَىٰ مَآ أُتْرِفْتُمْ فِيهِ وَمَسَـٰكِنِكُمْ لَعَلَّكُمْ تُسْـَٔلُونَ
+WBW: لَا=(বলা হলো) না (Flee not) [lā] | تَرْكُضُوا۟=তোমরা পালাবে (Flee not) [tarkuḍū] | وَٱرْجِعُوٓا۟=বরং তোমরা ফিরে যাও (but return) [wa-ir'jiʿū] | إِلَىٰ=দিকে (to) [ilā] | مَآ=তার (what) [mā] | أُتْرِفْتُمْ=তোমাদের সম্ভোগ দেয়া হয়েছিলো (you were given luxury) [ut'rif'tum] | فِيهِ=যার মধ্যে (in it) [fīhi] | وَمَسَـٰكِنِكُمْ=ও ঘরবাড়িগুলোতে তোমাদের (and to your homes) [wamasākinikum] | لَعَلَّكُمْ=যাতে তোমাদের (so that you may) [laʿallakum] | تُسْـَٔلُونَ=জিজ্ঞাসাবাদ করা যেতে পারে (be questioned) [tus'alūna]
+STD_BN: (ফেরেশতারা তাদেরকে ঠাট্টা করে বলেছিল) পালিয়ে যেয়ো না, ফিরে এসো তোমরা যে ভোগ-বিলাসে মত্ত ছিলে তার দিকে আর তোমাদের আবাসগুলোতে, যাতে তোমাদেরকে জিজ্ঞাসাবাদ করা যায় (‘আযাবের রূপটা কেমন দেখলে?)।
+STD_EN: [Some angels said], "Do not flee but return to where you were given luxury and to your homes - perhaps you will be questioned."1
+
+== 21:14
+AR: قَالُوا۟ يَـٰوَيْلَنَآ إِنَّا كُنَّا ظَـٰلِمِينَ
+WBW: قَالُوا۟=তারা বলেছিলো (They said) [qālū] | يَـٰوَيْلَنَآ="হায় আমাদের দুর্ভোগ (O woe to us) [yāwaylanā] | إِنَّا=নিশ্চয়ই আমরা (Indeed, [we]) [innā] | كُنَّا=ছিলাম (we were) [kunnā] | ظَـٰلِمِينَ=অত্যাচারী" (wrongdoers) [ẓālimīna]
+STD_BN: তারা বলল, ‘হায় আমাদের দুর্ভাগ্য! আমরা সত্যিই অন্যায়কারী ছিলাম।’
+STD_EN: They said, "O woe to us! Indeed, we were wrongdoers."
+
+== 21:15
+AR: فَمَا زَالَت تِّلْكَ دَعْوَىٰهُمْ حَتَّىٰ جَعَلْنَـٰهُمْ حَصِيدًا خَـٰمِدِينَ
+WBW: فَمَا=অতঃপর (Then not) [famā] | زَالَت=চলতে থাকে (ceased) [zālat] | تِّلْكَ=এই ([this]) [til'ka] | دَعْوَىٰهُمْ=তাদের আর্তনাদ (their cry) [daʿwāhum] | حَتَّىٰ=যতক্ষণ না (until) [ḥattā] | جَعَلْنَـٰهُمْ=তাদেরকে আমরা পরিণত করি (We made them) [jaʿalnāhum] | حَصِيدًا=কাটা শস্য (reaped) [ḥaṣīdan] | خَـٰمِدِينَ=নেভানো আগুনের মতো (extinct) [khāmidīna]
+STD_BN: তাদের এ আর্তনাদ বন্ধ হয়নি যতক্ষণ না আমি তাদেরকে করেছিলাম কাটা শস্য ও নিভানো আগুনের মত।
+STD_EN: And that declaration of theirs did not cease until We made them [as] a harvest [mowed down], extinguished [like a fire].
+
+== 21:16
+AR: وَمَا خَلَقْنَا ٱلسَّمَآءَ وَٱلْأَرْضَ وَمَا بَيْنَهُمَا لَـٰعِبِينَ
+WBW: وَمَا=এবং না (And not) [wamā] | خَلَقْنَا=আমরা সৃষ্টি করেছি (We created) [khalaqnā] | ٱلسَّمَآءَ=আকাশ (the heavens) [l-samāa] | وَٱلْأَرْضَ=ও পৃথিবীকে (and the earth) [wal-arḍa] | وَمَا=আর যা কিছু (and what) [wamā] | بَيْنَهُمَا=উভয়ের মাঝে ((is) between them) [baynahumā] | لَـٰعِبِينَ=খেলার ছলে ((for) playing) [lāʿibīna]
+STD_BN: আসমান, যমীন আর এ দু’য়ের মধ্যে যা কিছু আছে তা আমি খেলতে খেলতে বানাইনি।
+STD_EN: And We did not create the heaven and earth and that between them in play.
+
+== 21:17
+AR: لَوْ أَرَدْنَآ أَن نَّتَّخِذَ لَهْوًا لَّٱتَّخَذْنَـٰهُ مِن لَّدُنَّآ إِن كُنَّا فَـٰعِلِينَ
+WBW: لَوْ=যদি (If) [law] | أَرَدْنَآ=আমরা চাইতাম (We intended) [aradnā] | أَن=যে (that) [an] | نَّتَّخِذَ=আমরা গ্রহণ করবো (We take) [nattakhidha] | لَهْوًۭا=(এসব সৃষ্টি) খেলা রূপে (a pastime) [lahwan] | لَّٱتَّخَذْنَـٰهُ=অবশ্যই তা আমরা (খেলা হিসেবে) নিতাম (surely We (could have) taken it) [la-ittakhadhnāhu] | مِن=থেকে (from) [min] | لَّدُنَّآ=আমাদের কাছ (সীমাবদ্ধ রেখে) (Us) [ladunnā] | إِن=যদি (if) [in] | كُنَّا=আমরা হতাম (We were) [kunnā] | فَـٰعِلِينَ=(খেলা) করার (doers) [fāʿilīna]
+STD_BN: আমি যদি খেলাধূলার বস্তু বানাতে চাইতাম তাহলে আমার কাছে যা আছে তা নিয়েই তা করতাম, যদি আমাকে করতে হত!
+STD_EN: Had We intended to take a diversion,1 We could have taken it from [what is] with Us - if [indeed] We were to do so.
+
+== 21:18
+AR: بَلْ نَقْذِفُ بِٱلْحَقِّ عَلَى ٱلْبَـٰطِلِ فَيَدْمَغُهُۥ فَإِذَا هُوَ زَاهِقٌ ۚ وَلَكُمُ ٱلْوَيْلُ مِمَّا تَصِفُونَ
+WBW: بَلْ=(ব্যাপার তা নয়) বরং (Nay) [bal] | نَقْذِفُ=আঘাত হানি আমরা (We hurl) [naqdhifu] | بِٱلْحَقِّ=দিয়ে সত্য (the truth) [bil-ḥaqi] | عَلَى=উপর (against) [ʿalā] | ٱلْبَـٰطِلِ=মিথ্যার ([the] falsehood) [l-bāṭili] | فَيَدْمَغُهُۥ=ফলে তাকে চূর্ণবিচূর্ণ করে দেয় (and it breaks its head) [fayadmaghuhu] | فَإِذَا=অতঃপর তখন (behold) [fa-idhā] | هُوَ=তা (it (is)) [huwa] | زَاهِقٌۭ ۚ=নিশ্চিহ্ন হয়ে যায় (vanishing) [zāhiqun] | وَلَكُمُ=আর তোমাদের জন্যে আছে (And for you) [walakumu] | ٱلْوَيْلُ=দুর্ভোগ ((is) destruction) [l-waylu] | مِمَّا=সে কারণে যা (for what) [mimmā] | تَصِفُونَ=তোমরা রচনা করছো (you ascribe) [taṣifūna]
+STD_BN: বরং আমি সত্যকে মিথ্যের উপর নিক্ষেপ করি, অতঃপর তা মিথ্যের মস্তক চূর্ণ-বিচূর্ণ করে দেয়, তৎক্ষণাৎ মিথ্যে নিশ্চিহ্ন হয়ে যায়। তোমরা (আল্লাহ সম্পর্কে অযথা বহু মিথ্যে কথা বানিয়ে নিয়ে) যা বলছ এ কারণে তোমাদের জন্য দুর্ভোগ।
+STD_EN: Rather, We dash the truth upon falsehood, and it destroys it,1 and thereupon it departs. And for you is destruction from that which you describe.2
+
+== 21:19
+AR: وَلَهُۥ مَن فِى ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضِ ۚ وَمَنْ عِندَهُۥ لَا يَسْتَكْبِرُونَ عَنْ عِبَادَتِهِۦ وَلَا يَسْتَحْسِرُونَ
+WBW: وَلَهُۥ=এবং তাঁরই (রয়েছে) (And to Him (belongs)) [walahu] | مَن=যা কিছু (whoever) [man] | فِى=মধ্যে আছে ((is) in) [fī] | ٱلسَّمَـٰوَٰتِ=আকাশমন্ডলীর (the heavens) [l-samāwāti] | وَٱلْأَرْضِ ۚ=এবং পৃথিবীর (and the earth) [wal-arḍi] | وَمَنْ=এবং যারা আছে (And (those) who) [waman] | عِندَهُۥ=তাঁর কাছে ((are) near Him) [ʿindahu] | لَا=না (not) [lā] | يَسْتَكْبِرُونَ=তারা অহংকার বশে বিরত থাকে (they are arrogant) [yastakbirūna] | عَنْ=থেকে (to) [ʿan] | عِبَادَتِهِۦ=তাঁর ইবাদাত (worship Him) [ʿibādatihi] | وَلَا=আর না (and not) [walā] | يَسْتَحْسِرُونَ=তারা পরিশ্রান্ত হয় (they tire) [yastaḥsirūna]
+STD_BN: আসমান ও যমীনে যারা আছে তারা তাঁরই মালিকানাধীন, আর যারা তাঁর সন্নিকটে আছে তারা গর্বভরে তাঁর ‘ইবাদাত থেকে বিমুখ হয় না, আর তারা (কক্ষনো তাঁর ‘ইবাদাত করার ব্যাপারে) ক্লান্তিবোধ করে না।
+STD_EN: To Him belongs whoever is in the heavens and the earth. And those near Him [i.e., the angels] are not prevented by arrogance from His worship, nor do they tire.
+
+== 21:20
+AR: يُسَبِّحُونَ ٱلَّيْلَ وَٱلنَّهَارَ لَا يَفْتُرُونَ
+WBW: يُسَبِّحُونَ=তারা পবিত্রতা ঘোষণা করে (They glorify (Him)) [yusabbiḥūna] | ٱلَّيْلَ=রাতে ([the] night) [al-layla] | وَٱلنَّهَارَ=ও দিনে (and [the] day) [wal-nahāra] | لَا=না (not) [lā] | يَفْتُرُونَ=তারা থামে (they slacken) [yafturūna]
+STD_BN: তারা রাত-দিন তাঁর পবিত্রতা ঘোষণা করতে থাকে, তারা কক্ষনো শিথিলতা করে না বা আগ্রহ হারায় না।
+STD_EN: They exalt [Him] night and day [and] do not slacken.
+
+== 21:21
+AR: أَمِ ٱتَّخَذُوٓا۟ ءَالِهَةً مِّنَ ٱلْأَرْضِ هُمْ يُنشِرُونَ
+WBW: أَمِ=কি (Or) [ami] | ٱتَّخَذُوٓا۟=তারা বানিয়ে নিয়েছে ((have) they taken) [ittakhadhū] | ءَالِهَةًۭ=(অন্যান্যদেরকে) দেবতারূপে (gods) [ālihatan] | مِّنَ=মধ্য হ'তে (from) [mina] | ٱلْأَرْضِ=পৃথিবীর (the earth) [l-arḍi] | هُمْ=তারা (they) [hum] | يُنشِرُونَ=মৃতকে উঠাতে পারে (কি) (raise (the dead)) [yunshirūna]
+STD_BN: তারা (অর্থাৎ মুশরিকরা) মাটি থেকে (তৈরী) যে সব দেবতা গ্রহণ করেছে তারা কি (মৃতদেরকে) জীবিত করতে সক্ষম?
+STD_EN: Or have they [i.e., men] taken for themselves gods from the earth who resurrect [the dead]?
+
+== 21:22
+AR: لَوْ كَانَ فِيهِمَآ ءَالِهَةٌ إِلَّا ٱللَّهُ لَفَسَدَتَا ۚ فَسُبْحَـٰنَ ٱللَّهِ رَبِّ ٱلْعَرْشِ عَمَّا يَصِفُونَ
+WBW: لَوْ=যদি (If) [law] | كَانَ=হতো ((there) were) [kāna] | فِيهِمَآ=তাদের উভয়ের মধ্যে (in both of them) [fīhimā] | ءَالِهَةٌ=(আরো অনেক) ইলাহ (gods) [ālihatun] | إِلَّا=ছাড়া (besides) [illā] | ٱللَّهُ=আল্লাহ (Allah) [l-lahu] | لَفَسَدَتَا ۚ=অবশ্যই উভয়ই ধ্বংস হতো (surely they (would) have been ruined) [lafasadatā] | فَسُبْحَـٰنَ=অতএব পবিত্র (So glorified) [fasub'ḥāna] | ٱللَّهِ=আল্লাহ্‌ ((is) Allah) [l-lahi] | رَبِّ=রব (Lord) [rabbi] | ٱلْعَرْشِ=আরশের ((of) the Throne) [l-ʿarshi] | عَمَّا=তা হ'তে যা ((above) what) [ʿammā] | يَصِفُونَ=তারা বর্ণনা করে (they attribute) [yaṣifūna]
+STD_BN: আসমান ও যমীনে যদি আল্লাহ ছাড়া আরো অনেক ইলাহ থাকত তবে (আসমান ও যমীন) উভয়ই ধ্বংস হয়ে যেত। কাজেই আরশের অধিপতি আল্লাহ মহান ও পবিত্র সে সব থেকে যা তারা তাঁর প্রতি আরোপ করে।
+STD_EN: Had there been within them [i.e., the heavens and earth] gods besides Allāh, they both would have been ruined. So exalted is Allāh, Lord of the Throne, above what they describe.
+
+== 21:23
+AR: لَا يُسْـَٔلُ عَمَّا يَفْعَلُ وَهُمْ يُسْـَٔلُونَ
+WBW: لَا=না (Not) [lā] | يُسْـَٔلُ=তাঁকে জিজ্ঞেস করা হবে (He (can) be questioned) [yus'alu] | عَمَّا=ঐ বিষয়ে যা (about what) [ʿammā] | يَفْعَلُ=তিনি করেন (He does) [yafʿalu] | وَهُمْ=বরং তারা (but they) [wahum] | يُسْـَٔلُونَ=জিজ্ঞাসিত হবে (will be questioned) [yus'alūna]
+STD_BN: তিনি যা করেন সে ব্যাপারে তিনি জিজ্ঞাসিত হবেন না, বরং তারা জিজ্ঞাসিত হবে (তাদের কাজের ব্যাপারে)।
+STD_EN: He is not questioned about what He does, but they will be questioned.
+
+== 21:24
+AR: أَمِ ٱتَّخَذُوا۟ مِن دُونِهِۦٓ ءَالِهَةً ۖ قُلْ هَاتُوا۟ بُرْهَـٰنَكُمْ ۖ هَـٰذَا ذِكْرُ مَن مَّعِىَ وَذِكْرُ مَن قَبْلِى ۗ بَلْ أَكْثَرُهُمْ لَا يَعْلَمُونَ ٱلْحَقَّ ۖ فَهُم مُّعْرِضُونَ
+WBW: أَمِ=কি (Or) [ami] | ٱتَّخَذُوا۟=তারা গ্রহণ করেছে ((have) they taken) [ittakhadhū] | مِن=মধ্য হতে (besides Him) [min] | دُونِهِۦٓ=তাঁকে ছাড়া (besides Him) [dūnihi] | ءَالِهَةًۭ ۖ=(অন্যান্যদেরকে) ইলাহরূপে (gods) [ālihatan] | قُلْ=(হে নাবী) বলো (Say) [qul] | هَاتُوا۟="পেশ করো (Bring) [hātū] | بُرْهَـٰنَكُمْ ۖ=তোমাদের প্রমাণ (your proof) [bur'hānakum] | هَـٰذَا=এটা (This) [hādhā] | ذِكْرُ=উপদেশ (কিতাব) ((is) a Reminder) [dhik'ru] | مَن=(তাদের জন্য) যারা ((for those) who) [man] | مَّعِىَ=আমার সাথে (আছে) ((are) with me) [maʿiya] | وَذِكْرُ=উপদেশ (কিতাব) (and a Reminder) [wadhik'ru] | مَن=(তাদেরও) যারা ((for those) who) [man] | قَبْلِى ۗ=আমার পূর্বে (ছিলো)" ((were) before me) [qablī] | بَلْ=বরং (But) [bal] | أَكْثَرُهُمْ=অধিকাংশই তাদের (most of them) [aktharuhum] | لَا=না ((do) not) [lā] | يَعْلَمُونَ=জানে (know) [yaʿlamūna] | ٱلْحَقَّ ۖ=প্রকৃত সত্যকে (the truth) [l-ḥaqa] | فَهُم=ফলে তারা (so they) [fahum] | مُّعْرِضُونَ=মুখ ফিরিয়ে নেয় ((are) averse) [muʿ'riḍūna]
+STD_BN: নাকি তারা তাঁকে বাদ দিয়ে অনেক ইলাহ গ্রহণ করেছে? বল, ‘তোমরা তোমাদের প্রমাণ এনে হাযির কর। (আল্লাহ ছাড়া কোন ইলাহ নেই) এটাই আমার সাথে যারা আছে তাদের কথা আর আমার পূর্বে যারা ছিল তাদেরও কথা, কিন্তু তাদের (অর্থাৎ সত্য প্রত্যাখ্যানকারীদের) অধিকাংশই প্রকৃত সত্য জানে না, যার জন্য তারা মুখ ফিরিয়ে নেয়।
+STD_EN: Or have they taken gods besides Him? Say, [O Muḥammad], "Produce your proof. This [Qur’ān] is the message for those with me and the message of those before me."1 But most of them do not know the truth, so they are turning away.
+
+== 21:25
+AR: وَمَآ أَرْسَلْنَا مِن قَبْلِكَ مِن رَّسُولٍ إِلَّا نُوحِىٓ إِلَيْهِ أَنَّهُۥ لَآ إِلَـٰهَ إِلَّآ أَنَا۠ فَٱعْبُدُونِ
+WBW: وَمَآ=এবং না (And not) [wamā] | أَرْسَلْنَا=আমরা পাঠিয়েছি (We sent) [arsalnā] | مِن=থেকে (before you) [min] | قَبْلِكَ=পূর্ব তোমার (before you) [qablika] | مِن=কোন (any) [min] | رَّسُولٍ=রাসূলকে (Messenger) [rasūlin] | إِلَّا=এ ছাড়া যে (but) [illā] | نُوحِىٓ=ওহী করেছি আমরা (We reveal(ed)) [nūḥī] | إِلَيْهِ=তার কাছে (to him) [ilayhi] | أَنَّهُۥ=এই যে (that [He]) [annahu] | لَآ="নেই ((There is) no) [lā] | إِلَـٰهَ=কোন ইলাহ (god) [ilāha] | إِلَّآ=ছাড়া (except) [illā] | أَنَا۠=আমি (Me) [anā] | فَٱعْبُدُونِ=সুতরাং তোমরা আমারই ইবাদাত করো" (so worship Me) [fa-uʿ'budūni]
+STD_BN: আমি তোমার পূর্বে এমন কোন রসূলই পাঠাইনি যার প্রতি আমি ওয়াহী করিনি যে, আমি ছাড়া সত্যিকারের কোন ইলাহ নেই। কাজেই তোমরা আমারই ‘ইবাদাত কর।
+STD_EN: And We sent not before you any messenger except We revealed to him that, "There is no deity except Me, so worship Me."
+
+== 21:26
+AR: وَقَالُوا۟ ٱتَّخَذَ ٱلرَّحْمَـٰنُ وَلَدًا ۗ سُبْحَـٰنَهُۥ ۚ بَلْ عِبَادٌ مُّكْرَمُونَ
+WBW: وَقَالُوا۟=এবং তারা বলে (And they say) [waqālū] | ٱتَّخَذَ="গ্রহণ করেছেন (Has taken) [ittakhadha] | ٱلرَّحْمَـٰنُ=দয়াময় (the Most Gracious) [l-raḥmānu] | وَلَدًۭا ۗ=সন্তান" (a son) [waladan] | سُبْحَـٰنَهُۥ ۚ=তিনি মহান পবিত্র (Glorified is He) [sub'ḥānahu] | بَلْ=বরং (Nay) [bal] | عِبَادٌۭ=(ফিরিশতারা) দাস ((they are) slaves) [ʿibādun] | مُّكْرَمُونَ=সম্মানিত (honored) [muk'ramūna]
+STD_BN: তারা বলে, ‘দয়াময় সন্তান গ্রহণ করেছেন’, তিনি এসব থেকে মহা পবিত্র। তারা হল তাঁর বান্দাহ যাদেরকে সম্মানে উন্নীত করা হয়েছে।
+STD_EN: And they say, "The Most Merciful has taken a son." Exalted is He! Rather, they1 are [but] honored servants.
+
+== 21:27
+AR: لَا يَسْبِقُونَهُۥ بِٱلْقَوْلِ وَهُم بِأَمْرِهِۦ يَعْمَلُونَ
+WBW: لَا=না (Not) [lā] | يَسْبِقُونَهُۥ=তাঁর আগে বাড়ে তারা (they (can) precede Him) [yasbiqūnahu] | بِٱلْقَوْلِ=কথার মাধ্যমে (in word) [bil-qawli] | وَهُم=এবং তারা (and they) [wahum] | بِأَمْرِهِۦ=তাঁর হুকুম অনুসারে (by His command) [bi-amrihi] | يَعْمَلُونَ=কাজ করে (act) [yaʿmalūna]
+STD_BN: তিনি কথা বলার আগেই তারা (অর্থাৎ সম্মানিত বান্দারা) কথা বলে না, তারা তাঁর নির্দেশেই কাজ করে।
+STD_EN: They cannot precede Him in word, and they act by His command.
+
+== 21:28
+AR: يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يَشْفَعُونَ إِلَّا لِمَنِ ٱرْتَضَىٰ وَهُم مِّنْ خَشْيَتِهِۦ مُشْفِقُونَ
+WBW: يَعْلَمُ=তিনি জানেন (He knows) [yaʿlamu] | مَا=যা (আছে) (what) [mā] | بَيْنَ=মাঝে ((is) before them) [bayna] | أَيْدِيهِمْ=তাদের হাতের (সামনে) ((is) before them) [aydīhim] | وَمَا=এবং যা (আছে) (and what) [wamā] | خَلْفَهُمْ=তাদের পিছনে ((is) behind them) [khalfahum] | وَلَا=এবং না (and not) [walā] | يَشْفَعُونَ=তারা সুপারিশ করে (they (can) intercede) [yashfaʿūna] | إِلَّا=এ ছাড়া (except) [illā] | لِمَنِ=জন্যে তাদের (যাদের প্রতি) (for whom) [limani] | ٱرْتَضَىٰ=(আল্লাহ্‌) সন্তুষ্ট হন (He approves) [ir'taḍā] | وَهُم=এবং তারা (And they) [wahum] | مِّنْ=কারণে (from) [min] | خَشْيَتِهِۦ=তাঁর ভয়ের (fear of Him) [khashyatihi] | مُشْفِقُونَ=ভীত সন্ত্রস্ত (stand in awe) [mush'fiqūna]
+STD_BN: তাদের সামনে আর পেছনে যা আছে তা তিনি জানেন। তিনি যাদের প্রতি খুবই সন্তুষ্ট তাদের ব্যাপারে ছাড়া তারা কোন সুপারিশ করে না। তারা তাঁর ভয় ও সম্মানে ভীত-সন্ত্রস্ত।
+STD_EN: He knows what is [presently] before them and what will be after them,1 and they cannot intercede except on behalf of one whom He approves. And they, from fear of Him, are apprehensive.
+
+== 21:29
+AR: ۞ وَمَن يَقُلْ مِنْهُمْ إِنِّىٓ إِلَـٰهٌ مِّن دُونِهِۦ فَذَٰلِكَ نَجْزِيهِ جَهَنَّمَ ۚ كَذَٰلِكَ نَجْزِى ٱلظَّـٰلِمِينَ
+WBW: ۞ وَمَن=এবং কেউ (And whoever) [waman] | يَقُلْ=(যদি) বলে (says) [yaqul] | مِنْهُمْ=তাদের মধ্য হ'তে (of them) [min'hum] | إِنِّىٓ="আমিও নিশ্চয়ই (Indeed, I am) [innī] | إِلَـٰهٌۭ=একজন ইলাহ (a god) [ilāhun] | مِّن=ছাড়া" (besides Him) [min] | دُونِهِۦ=তিনি" (besides Him) [dūnihi] | فَذَٰلِكَ=তবে এ কারণে (Then that) [fadhālika] | نَجْزِيهِ=তাকে শাস্তি দিবো আমরা (We will recompense) [najzīhi] | جَهَنَّمَ ۚ=জাহান্নামে ((with) Hell) [jahannama] | كَذَٰلِكَ=এরূপে (Thus) [kadhālika] | نَجْزِى=শাস্তি দিই আমরা (We recompense) [najzī] | ٱلظَّـٰلِمِينَ=সীমালঙ্ঘনকারীদেরকে (the wrongdoers) [l-ẓālimīna]
+STD_BN: তাদের মধ্যে যে বলবে যে, ‘তিনি ব্যতীত আমিই ইলাহ’, তাহলে আমি তাকে তার প্রতিফল দেব জাহান্নাম। যালিমদেরকে আমি এভাবেই পুরস্কার দিয়ে থাকি।
+STD_EN: And whoever of them should say, "Indeed, I am a god besides Him" - that one We would recompense with Hell. Thus do We recompense the wrongdoers.
+
+== 21:30
+AR: أَوَلَمْ يَرَ ٱلَّذِينَ كَفَرُوٓا۟ أَنَّ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ كَانَتَا رَتْقًا فَفَتَقْنَـٰهُمَا ۖ وَجَعَلْنَا مِنَ ٱلْمَآءِ كُلَّ شَىْءٍ حَىٍّ ۖ أَفَلَا يُؤْمِنُونَ
+WBW: أَوَلَمْ=কি নি (Do not) [awalam] | يَرَ=ভেবে দেখে (see) [yara] | ٱلَّذِينَ=(তারা) যারা (those who) [alladhīna] | كَفَرُوٓا۟=অস্বীকার করেছে (disbelieved) [kafarū] | أَنَّ=যে (that) [anna] | ٱلسَّمَـٰوَٰتِ=আকাশমন্ডলী (the heavens) [l-samāwāti] | وَٱلْأَرْضَ=ও পৃথিবী (and the earth) [wal-arḍa] | كَانَتَا=উভয়ে ছিলো (were) [kānatā] | رَتْقًۭا=মিলিত অবস্থায় (a joined entity) [ratqan] | فَفَتَقْنَـٰهُمَا ۖ=অতঃপর উভয়কে আমরা পৃথক করে দিয়েছি (then We parted them) [fafataqnāhumā] | وَجَعَلْنَا=এবং আমরা বানিয়েছি (and We made) [wajaʿalnā] | مِنَ=থেকে (from) [mina] | ٱلْمَآءِ=পানি ([the] water) [l-māi] | كُلَّ=প্রত্যেক (every) [kulla] | شَىْءٍ=বস্তু (living thing) [shayin] | حَىٍّ ۖ=জীবন্ত (living thing) [ḥayyin] | أَفَلَا=কি তবুও না (Then will not) [afalā] | يُؤْمِنُونَ=তারা বিশ্বাস করে (they believe) [yu'minūna]
+STD_BN: অবিশ্বাসীরা কি দেখে না যে, আকাশ আর যমীন এক সঙ্গে সংযুক্ত ছিল, অতঃপর আমি উভয়কে আলাদা করে দিলাম, আর প্রাণসম্পন্ন সব কিছু পানি থেকে সৃষ্টি করলাম। তবুও কি তারা ঈমান আনবে না?
+STD_EN: Have those who disbelieved not considered that the heavens and the earth were a joined entity, and then We separated them and made from water every living thing? Then will they not believe?
+
+== 21:31
+AR: وَجَعَلْنَا فِى ٱلْأَرْضِ رَوَٰسِىَ أَن تَمِيدَ بِهِمْ وَجَعَلْنَا فِيهَا فِجَاجًا سُبُلًا لَّعَلَّهُمْ يَهْتَدُونَ
+WBW: وَجَعَلْنَا=এবং আমরা বানিয়েছি (And We (have) placed) [wajaʿalnā] | فِى=মধ্যে (in) [fī] | ٱلْأَرْضِ=পৃথিবীর (the earth) [l-arḍi] | رَوَٰسِىَ=পর্বতসমূহ (firmly set mountains) [rawāsiya] | أَن=যেন (না) (lest) [an] | تَمِيدَ=তা ঢলে পড়ে (it (should) shake) [tamīda] | بِهِمْ=নিয়ে তাদের (with them) [bihim] | وَجَعَلْنَا=এবং আমরা বানিয়েছি (and We made) [wajaʿalnā] | فِيهَا=তার মধ্যে (therein) [fīhā] | فِجَاجًۭا=প্রশস্ত (broad passes) [fijājan] | سُبُلًۭا=রাস্তাসমূহ ((as) ways) [subulan] | لَّعَلَّهُمْ=যেন তারা (so that they may) [laʿallahum] | يَهْتَدُونَ=পথ পেতে পারে ((be) guided) [yahtadūna]
+STD_BN: আর পৃথিবীতে আমি স্থাপন করেছি সুদৃঢ় পর্বত যাতে পৃথিবী তাদেরকে নিয়ে নড়াচড়া না করে। আর তাতে সৃষ্টি করেছি প্রশস্ত পথ যাতে তারা পথ পেতে পারে।
+STD_EN: And We placed within the earth firmly set mountains, lest it should shift with them, and We made therein [mountain] passes [as] roads that they might be guided.
+
+== 21:32
+AR: وَجَعَلْنَا ٱلسَّمَآءَ سَقْفًا مَّحْفُوظًا ۖ وَهُمْ عَنْ ءَايَـٰتِهَا مُعْرِضُونَ
+WBW: وَجَعَلْنَا=এবং আমরা বানিয়েছি (And We made) [wajaʿalnā] | ٱلسَّمَآءَ=আকাশকে (the sky) [l-samāa] | سَقْفًۭا=ছাদস্বরূপ (a roof) [saqfan] | مَّحْفُوظًۭا ۖ=সুরক্ষিত (protected) [maḥfūẓan] | وَهُمْ=অথচ তারা (But they) [wahum] | عَنْ=থেকে (from) [ʿan] | ءَايَـٰتِهَا=তাঁর নিদর্শনাবলী (its Signs) [āyātihā] | مُعْرِضُونَ=মুখ ফিরিয়ে নিচ্ছে (turn away) [muʿ'riḍūna]
+STD_BN: আর আমি আকাশকে করেছি সুরক্ষিত ছাদ, কিন্তু এ সবের নিদর্শন থেকে তারা মুখ ফিরিয়ে নেয়।
+STD_EN: And We made the sky a protected ceiling, but they, from its signs,1 are turning away.
+
+== 21:33
+AR: وَهُوَ ٱلَّذِى خَلَقَ ٱلَّيْلَ وَٱلنَّهَارَ وَٱلشَّمْسَ وَٱلْقَمَرَ ۖ كُلٌّ فِى فَلَكٍ يَسْبَحُونَ
+WBW: وَهُوَ=এবং তিনিই (And He) [wahuwa] | ٱلَّذِى=যিনি ((is) the One Who) [alladhī] | خَلَقَ=সৃষ্টি করেছেন (created) [khalaqa] | ٱلَّيْلَ=রাতকে (the night) [al-layla] | وَٱلنَّهَارَ=ও দিনকে (and the day) [wal-nahāra] | وَٱلشَّمْسَ=এবং সূর্যকে (and the sun) [wal-shamsa] | وَٱلْقَمَرَ ۖ=ও চাঁদকে (and the moon) [wal-qamara] | كُلٌّۭ=সবই (each) [kullun] | فِى=উপর (in) [fī] | فَلَكٍۢ=কক্ষপথের (an orbit) [falakin] | يَسْبَحُونَ=বিচরণ করছে (floating) [yasbaḥūna]
+STD_BN: তিনিই সৃষ্টি করেছেন রাত ও দিন, সূর্য আর চন্দ্র, প্রত্যেকেই তার চক্রাকার পথে সাঁতার কাটছে।
+STD_EN: And it is He who created the night and the day and the sun and the moon; all [heavenly bodies] in an orbit are swimming.
+
+== 21:34
+AR: وَمَا جَعَلْنَا لِبَشَرٍ مِّن قَبْلِكَ ٱلْخُلْدَ ۖ أَفَإِي۟ن مِّتَّ فَهُمُ ٱلْخَـٰلِدُونَ
+WBW: وَمَا=এবং (হে নাবী) না (And not) [wamā] | جَعَلْنَا=আমরা বানিয়েছি (We made) [jaʿalnā] | لِبَشَرٍۢ=কোন মানুষের জন্যে (for any man) [libasharin] | مِّن=থেকে (before you) [min] | قَبْلِكَ=তোমার পূর্ব (before you) [qablika] | ٱلْخُلْدَ ۖ=অমরত্ব ([the] immortality) [l-khul'da] | أَفَإِي۟ن=কি তবে যদি (so if) [afa-in] | مِّتَّ=তুমি মৃতবরণ করো (you die) [mitta] | فَهُمُ=তারা তাহ'লে (then (would) they) [fahumu] | ٱلْخَـٰلِدُونَ=অমর হবে কি (live forever) [l-khālidūna]
+STD_BN: তোমার পূর্বেও আমি কোন মানুষকে চিরস্থায়ী করিনি। তুমি যদি মারা যাও, তাহলে তারা কি চিরস্থায়ী হবে?
+STD_EN: And We did not grant to any man before you eternity [on earth]; so if you die - would they be eternal?
+
+== 21:35
+AR: كُلُّ نَفْسٍ ذَآئِقَةُ ٱلْمَوْتِ ۗ وَنَبْلُوكُم بِٱلشَّرِّ وَٱلْخَيْرِ فِتْنَةً ۖ وَإِلَيْنَا تُرْجَعُونَ
+WBW: كُلُّ=প্রত্যেক (Every) [kullu] | نَفْسٍۢ=প্রাণীই (soul) [nafsin] | ذَآئِقَةُ=স্বাদ গ্রহণকারী ((will) taste) [dhāiqatu] | ٱلْمَوْتِ ۗ=মৃত্যূর ([the] death) [l-mawti] | وَنَبْلُوكُم=এবং তোমাদের আমরা পরীক্ষা করি (And We test you) [wanablūkum] | بِٱلشَّرِّ=দিয়ে মন্দ (with [the] bad) [bil-shari] | وَٱلْخَيْرِ=ও ভাল (দিয়ে) (and [the] good) [wal-khayri] | فِتْنَةًۭ ۖ=পরিক্ষা (স্বরুপ) ((as) a trial) [fit'natan] | وَإِلَيْنَا=এবং আমাদেরই দিকে (and to Us) [wa-ilaynā] | تُرْجَعُونَ=তোমাদের ফিরিয়ে আনা হবে (you will be returned) [tur'jaʿūna]
+STD_BN: প্রত্যেক আত্মাকে মৃত্যু আস্বাদন করত হবে। আমি তোমাদেরকে ভাল ও মন্দ (উভয়টি দিয়ে এবং উভয় অবস্থায় ফেলে এর) দ্বারা পরীক্ষা করি। আমার কাছেই তোমাদেরকে ফিরিয়ে আনা হবে।
+STD_EN: Every soul will taste death. And We test you with evil and with good as trial; and to Us you will be returned.
+
+== 21:36
+AR: وَإِذَا رَءَاكَ ٱلَّذِينَ كَفَرُوٓا۟ إِن يَتَّخِذُونَكَ إِلَّا هُزُوًا أَهَـٰذَا ٱلَّذِى يَذْكُرُ ءَالِهَتَكُمْ وَهُم بِذِكْرِ ٱلرَّحْمَـٰنِ هُمْ كَـٰفِرُونَ
+WBW: وَإِذَا=এবং যখন (And when) [wa-idhā] | رَءَاكَ=তোমাকে দেখে (they see you) [raāka] | ٱلَّذِينَ=যারা (those who) [alladhīna] | كَفَرُوٓا۟=অস্বীকার করেছে (disbelieve) [kafarū] | إِن=না (not) [in] | يَتَّخِذُونَكَ=তোমাকে তারা গ্রহণ করবে (they take you) [yattakhidhūnaka] | إِلَّا=এ ছাড়া (except) [illā] | هُزُوًا=বিদ্রুপের পাত্র রূপে ((in) ridicule) [huzuwan] | أَهَـٰذَا="(এবং বলে) এই কি (Is this) [ahādhā] | ٱلَّذِى=(সেই ব্যক্তি) যে (the one who) [alladhī] | يَذْكُرُ=সমালোচনা করে (mentions) [yadhkuru] | ءَالِهَتَكُمْ=তোমাদের দেবদেবীদেরকে" (your gods) [ālihatakum] | وَهُم=অথচ তারা (And they) [wahum] | بِذِكْرِ=নিয়ে আলোচনা (at (the) mention) [bidhik'ri] | ٱلرَّحْمَـٰنِ=রাহমানের ((of) the Most Gracious) [l-raḥmāni] | هُمْ=তারাই ([they]) [hum] | كَـٰفِرُونَ=অস্বীকারকারী ((are) disbelievers) [kāfirūna]
+STD_BN: কাফিররা যখন তোমাকে দেখে, তখন তারা তোমাকে একমাত্র উপহাসের পাত্র হিসেবেই গণ্য করে। (আর তারা বলে) ‘এই কি সেই লোক যে তোমাদের দেবতাগুলোর ব্যাপারে কথা বলে? অথচ এই লোকগুলোই ‘রহমান’ (শব্দটির) উল্লেখকে অগ্রাহ্য করে।
+STD_EN: And when those who disbelieve see you, [O Muḥammad], they take you not except in ridicule, [saying], "Is this the one who mentions [i.e., insults] your gods?" And they are, at the mention of the Most Merciful, disbelievers.
+
+== 21:37
+AR: خُلِقَ ٱلْإِنسَـٰنُ مِنْ عَجَلٍ ۚ سَأُو۟رِيكُمْ ءَايَـٰتِى فَلَا تَسْتَعْجِلُونِ
+WBW: خُلِقَ=সৃষ্টি করা হয়েছে (Is created) [khuliqa] | ٱلْإِنسَـٰنُ=মানুষকে (the man) [l-insānu] | مِنْ=দিয়ে (of) [min] | عَجَلٍۢ ۚ=তাড়াহুড়া প্রবৃত্তি (haste) [ʿajalin] | سَأُو۟رِيكُمْ=শীঘ্রই তোমাদেরকে আমি দেখাবো (I will show you) [sa-urīkum] | ءَايَـٰتِى=আমার নিদর্শনাবলী (My Signs) [āyātī] | فَلَا=সুতরাং না (so (do) not) [falā] | تَسْتَعْجِلُونِ=আমার কাছে তোমরা তাড়াহুড়া করো (ask Me to hasten) [tastaʿjilūni]
+STD_BN: মানুষকে তাড়াহুড়াকারী করে সৃষ্টি করা হয়েছে। শীঘ্রই আমি তোমাদেরকে আমার নিদর্শনগুলো দেখাব (যে সব অলৌকিক ব্যাপার বদর ও অন্যান্য যুদ্ধে কাফিরদেরকে দেখানো হয়েছিল), কাজেই তোমরা আমাকে জলদি করতে বল না।
+STD_EN: Man was created of haste [i.e., impatience]. I will show you My signs [i.e., vengeance], so do not impatiently urge Me.
+
+== 21:38
+AR: وَيَقُولُونَ مَتَىٰ هَـٰذَا ٱلْوَعْدُ إِن كُنتُمْ صَـٰدِقِينَ
+WBW: وَيَقُولُونَ=এবং তারা বলে (And they say) [wayaqūlūna] | مَتَىٰ="কখন (পূর্ণ হবে) (When (will be fulfilled)) [matā] | هَـٰذَا=এই (this) [hādhā] | ٱلْوَعْدُ=(হুমকির) প্রতিশ্রুতি (promise) [l-waʿdu] | إِن=যদি (if) [in] | كُنتُمْ=তোমরা হও (you are) [kuntum] | صَـٰدِقِينَ=সত্যবাদী" (truthful) [ṣādiqīna]
+STD_BN: আর তারা বলে ‘তোমরা যদি সত্যবাদী হও তাহলে (বল) প্রতিশ্রুতি কখন বাস্তবে পরিণত হবে?’
+STD_EN: And they say, "When is this promise, if you should be truthful?"
+
+== 21:39
+AR: لَوْ يَعْلَمُ ٱلَّذِينَ كَفَرُوا۟ حِينَ لَا يَكُفُّونَ عَن وُجُوهِهِمُ ٱلنَّارَ وَلَا عَن ظُهُورِهِمْ وَلَا هُمْ يُنصَرُونَ
+WBW: لَوْ=(হায়) যদি (If) [law] | يَعْلَمُ=জানতো (knew) [yaʿlamu] | ٱلَّذِينَ=যারা (those who) [alladhīna] | كَفَرُوا۟=অস্বীকার করেছে (disbelieved) [kafarū] | حِينَ=সে সময়ে (যখন) ((the) time) [ḥīna] | لَا=না ((when) not) [lā] | يَكُفُّونَ=তারা প্রতিরোধ করতে পারবে (they will avert) [yakuffūna] | عَن=হ'তে (from) [ʿan] | وُجُوهِهِمُ=তাদের মুখমন্ডলগুলো (সামনের দিক) (their faces) [wujūhihimu] | ٱلنَّارَ=আগুনকে (the Fire) [l-nāra] | وَلَا=আর না (and not) [walā] | عَن=হ'তে (from) [ʿan] | ظُهُورِهِمْ=তাদের পৃষ্ঠসমূহ (পিছনেরর দিক) (their backs) [ẓuhūrihim] | وَلَا=আর না (and not) [walā] | هُمْ=তাদের (they) [hum] | يُنصَرُونَ=সাহায্য করা হবে (will be helped) [yunṣarūna]
+STD_BN: অবিশ্বাসীরা যদি (সে সময়ের কথা) জানত যখন তারা তাদের মুখ হতে অগ্নি প্রতিরোধ করতে পারবে না, আর তাদের পিঠ থেকেও না, আর তারা সাহায্যপ্রাপ্তও হবে না।
+STD_EN: If those who disbelieved but knew the time when they will not avert the Fire from their faces or from their backs and they will not be aided...1
+
+== 21:40
+AR: بَلْ تَأْتِيهِم بَغْتَةً فَتَبْهَتُهُمْ فَلَا يَسْتَطِيعُونَ رَدَّهَا وَلَا هُمْ يُنظَرُونَ
+WBW: بَلْ=বরং (Nay) [bal] | تَأْتِيهِم=তাদের কাছে আসবে (it will come to them) [tatīhim] | بَغْتَةًۭ=হঠাৎ করে (unexpectedly) [baghtatan] | فَتَبْهَتُهُمْ=অতঃপর তাদেরকে হতভম্ব করে দিবে (and bewilder them) [fatabhatuhum] | فَلَا=তখন না (then not) [falā] | يَسْتَطِيعُونَ=তারা সক্ষম হবে (they will be able) [yastaṭīʿūna] | رَدَّهَا=তা রোধ করতে (to repel it) [raddahā] | وَلَا=আর না (and not) [walā] | هُمْ=তাদের (they) [hum] | يُنظَرُونَ=অবকাশ দেয়া হবে (will be given respite) [yunẓarūna]
+STD_BN: বরং তা তাদের উপর হঠাৎ এসে যাবে আর তা তাদেরকে হতবুদ্ধি করে দেবে। অতঃপর তারা তা রোধ করতে পারবে না, আর তাদেরকে অবকাশও দেয়া হবে না।
+STD_EN: Rather, it will come to them unexpectedly and bewilder them, and they will not be able to repel it, nor will they be reprieved.
+
+== 21:41
+AR: وَلَقَدِ ٱسْتُهْزِئَ بِرُسُلٍ مِّن قَبْلِكَ فَحَاقَ بِٱلَّذِينَ سَخِرُوا۟ مِنْهُم مَّا كَانُوا۟ بِهِۦ يَسْتَهْزِءُونَ
+WBW: وَلَقَدِ=এবং নিশ্চয়ই (And verily) [walaqadi] | ٱسْتُهْزِئَ=বিদ্রুপ করা হয়েছে (were mocked) [us'tuh'zi-a] | بِرُسُلٍۢ=নিয়ে রাসূলদেরকে (Messengers) [birusulin] | مِّن=থেকে (before you) [min] | قَبْلِكَ=তোমার পূর্ব (before you) [qablika] | فَحَاقَ=অতঃপর ঘিরে নিয়েছিলো (then surrounded) [faḥāqa] | بِٱلَّذِينَ=সহ তাদেরকে (those who) [bi-alladhīna] | سَخِرُوا۟=ঠাট্টা করেছিল (যারা) (mocked) [sakhirū] | مِنْهُم=তাদের মধ্য হ'তে (from them) [min'hum] | مَّا=ঐ জিনিস (what) [mā] | كَانُوا۟=তারা ছিলো (they used) [kānū] | بِهِۦ=যা নিয়ে (at it) [bihi] | يَسْتَهْزِءُونَ=বিদ্রুত করত ((to) mock) [yastahziūna]
+STD_BN: তোমার পূর্বেও রসূলদেরকে ঠাট্টা করা হয়েছে, অতঃপর যা দিয়ে তারা ঠাট্টা করত তা উল্টো ঠাট্টা-বিদ্রুপই তাদেরকে পরিবেষ্টন করে নিয়েছিল।
+STD_EN: And already were messengers ridiculed before you, but those who mocked them were enveloped by what they used to ridicule.
+
+== 21:42
+AR: قُلْ مَن يَكْلَؤُكُم بِٱلَّيْلِ وَٱلنَّهَارِ مِنَ ٱلرَّحْمَـٰنِ ۗ بَلْ هُمْ عَن ذِكْرِ رَبِّهِم مُّعْرِضُونَ
+WBW: قُلْ=(হে নাবী) বলো (Say) [qul] | مَن="কে (Who) [man] | يَكْلَؤُكُم=তোমাদেরকে রক্ষা করতে পারে ((can) protect you) [yakla-ukum] | بِٱلَّيْلِ=বেলায় রাতের (in the night) [bi-al-layli] | وَٱلنَّهَارِ=বা দিনের (and the day) [wal-nahāri] | مِنَ=থেকে (from) [mina] | ٱلرَّحْمَـٰنِ ۗ=রাহমান" (the Most Gracious) [l-raḥmāni] | بَلْ=বরং (Yet) [bal] | هُمْ=তারাই (they) [hum] | عَن=হ'তে (from) [ʿan] | ذِكْرِ=স্বরণ ((the) remembrance) [dhik'ri] | رَبِّهِم=তাদের রবের ((of) their Lord) [rabbihim] | مُّعْرِضُونَ=মুখ ফিরিয়ে নেয় (turn away) [muʿ'riḍūna]
+STD_BN: বল, ‘কে তোমাদেরকে রাতে আর দিনে রহমান (এর গযব) থেকে নিরাপদ রাখতে পারে? তবুও তারা তাদের প্রতিপালকের স্মরণ থেকে মুখ ফিরিয়ে নেয়।
+STD_EN: Say, "Who can protect you at night or by day from the Most Merciful?" But they are, from the remembrance of their Lord, turning away.
+
+== 21:43
+AR: أَمْ لَهُمْ ءَالِهَةٌ تَمْنَعُهُم مِّن دُونِنَا ۚ لَا يَسْتَطِيعُونَ نَصْرَ أَنفُسِهِمْ وَلَا هُم مِّنَّا يُصْحَبُونَ
+WBW: أَمْ=কি (Or) [am] | لَهُمْ=তাদের জন্যে (আছে) (have they) [lahum] | ءَالِهَةٌۭ=দেবদেবী (gods) [ālihatun] | تَمْنَعُهُم=তাদের রক্ষা করতে পারে ((to) defend them) [tamnaʿuhum] | مِّن=থেকে (from) [min] | دُونِنَا ۚ=আমাদের ছাড়া (Us) [dūninā] | لَا=না (Not) [lā] | يَسْتَطِيعُونَ=তারা সক্ষম (they are able) [yastaṭīʿūna] | نَصْرَ=সাহায্য করতে ((to) help) [naṣra] | أَنفُسِهِمْ=তাদের নিজেদের (themselves) [anfusihim] | وَلَا=আর না (and not) [walā] | هُم=তাদেরকে (they) [hum] | مِّنَّا=আমাদের বিরুদ্ধে (from Us) [minnā] | يُصْحَبُونَ=সহযোগিতা দেয়া হবে (can be protected) [yuṣ'ḥabūna]
+STD_BN: তবে কি তাদের এমন দেবদেবী আছে যা তাদেরকে রক্ষা করবে আমার (প্রতিরক্ষা) ছাড়াই? তারা তো নিজেদেরকেই সাহায্য করতে পারে না, আর তারা আমার বিরুদ্ধে কোন প্রতিরক্ষাও পাবে না।
+STD_EN: Or do they have gods to defend them other than Us? They are unable [even] to help themselves, nor can they be protected from Us.
+
+== 21:44
+AR: بَلْ مَتَّعْنَا هَـٰٓؤُلَآءِ وَءَابَآءَهُمْ حَتَّىٰ طَالَ عَلَيْهِمُ ٱلْعُمُرُ ۗ أَفَلَا يَرَوْنَ أَنَّا نَأْتِى ٱلْأَرْضَ نَنقُصُهَا مِنْ أَطْرَافِهَآ ۚ أَفَهُمُ ٱلْغَـٰلِبُونَ
+WBW: بَلْ=বরং (Nay) [bal] | مَتَّعْنَا=আমরা ভোগসামগ্রী দিয়েছি (We gave provision) [mattaʿnā] | هَـٰٓؤُلَآءِ=তাদেরকে ((to) these) [hāulāi] | وَءَابَآءَهُمْ=ও পিতৃপুরুষদেরকে তাদের (and their fathers) [waābāahum] | حَتَّىٰ=এমনকি (until) [ḥattā] | طَالَ=দীর্ঘ হয়েছিলো (grew long) [ṭāla] | عَلَيْهِمُ=তাদের জন্য (for them) [ʿalayhimu] | ٱلْعُمُرُ ۗ=আয়ু (the life) [l-ʿumuru] | أَفَلَا=কি তবে না (Then do not) [afalā] | يَرَوْنَ=তারা দেখে (they see) [yarawna] | أَنَّا=যে আমরা (that We) [annā] | نَأْتِى=আনছি (We come) [natī] | ٱلْأَرْضَ=জমিনকে ((to) the land) [l-arḍa] | نَنقُصُهَا=তা সংকুচিত করে আমরা (We reduce it) [nanquṣuhā] | مِنْ=হ'তে (from) [min] | أَطْرَافِهَآ ۚ=তার চারদিক (its borders) [aṭrāfihā] | أَفَهُمُ=কি তবুও তারা (So is (it) they) [afahumu] | ٱلْغَـٰلِبُونَ=বিজয়ী হবে ((who will be) overcoming) [l-ghālibūna]
+STD_BN: বরং আমিই তাদেরকে আর তাদের পিতৃ-পুরুষদেরকে পার্থিব ভোগ্যবস্তু দিয়েছিলাম আর তাদেরকে আয়ুও দেয়া হয়েছিল দীর্ঘ; তারা কি দেখছে না যে, আমি তাদের দেশকে চারপাশের (তাদের নিয়ন্ত্রিত) সীমান্ত হতে সংকুচিত করে আনছি? এরপরও কি তারা বিজয়ী হবে?’
+STD_EN: But, [on the contrary], We have provided good things for these [disbelievers] and their fathers until life was prolonged for them. Then do they not see that We set upon the land, reducing it from its borders?1 Is it they who will overcome?
+
+== 21:45
+AR: قُلْ إِنَّمَآ أُنذِرُكُم بِٱلْوَحْىِ ۚ وَلَا يَسْمَعُ ٱلصُّمُّ ٱلدُّعَآءَ إِذَا مَا يُنذَرُونَ
+WBW: قُلْ=বলো (Say) [qul] | إِنَّمَآ="মূলতঃ (Only) [innamā] | أُنذِرُكُم=তোমাদের সতর্ক করছি আমি (I warn you) [undhirukum] | بِٱلْوَحْىِ ۚ=দ্বারা ওহী" (by the revelation) [bil-waḥyi] | وَلَا=কিন্তু না (But not) [walā] | يَسْمَعُ=শুনে (hear) [yasmaʿu] | ٱلصُّمُّ=বধির (the deaf) [l-ṣumu] | ٱلدُّعَآءَ=কোন আহ্বান (the call) [l-duʿāa] | إِذَا=যখন (when) [idhā] | مَا=যা (when) [mā] | يُنذَرُونَ=তাদের সতর্ক করা হয় (they are warned) [yundharūna]
+STD_BN: বল, আমি তোমাদেরকে একমাত্র (আল্লাহর) ওয়াহী দ্বারাই সতর্ক করি, কিন্তু বধিররা ডাক শুনবে না যখন তাদেরকে সতর্ক করা হয়।
+STD_EN: Say, "I only warn you by revelation." But the deaf do not hear the call when they are warned.
+
+== 21:46
+AR: وَلَئِن مَّسَّتْهُمْ نَفْحَةٌ مِّنْ عَذَابِ رَبِّكَ لَيَقُولُنَّ يَـٰوَيْلَنَآ إِنَّا كُنَّا ظَـٰلِمِينَ
+WBW: وَلَئِن=আর যদি অবশ্যই (And if) [wala-in] | مَّسَّتْهُمْ=তাদের স্পর্শ করে (touches them) [massathum] | نَفْحَةٌۭ=একটা ঝাপটাও (a whiff) [nafḥatun] | مِّنْ=থেকে (of) [min] | عَذَابِ=শাস্তি ((the) punishment) [ʿadhābi] | رَبِّكَ=তোমার রবের ((of) your Lord) [rabbika] | لَيَقُولُنَّ=অবশ্যই তারা বলবে (surely they will say) [layaqūlunna] | يَـٰوَيْلَنَآ="হায়! আমাদের দুর্ভোগ (O woe to us) [yāwaylanā] | إِنَّا=নিশ্চয়ই আমরা (Indeed, we) [innā] | كُنَّا=ছিলাম আমরা ([we] were) [kunnā] | ظَـٰلِمِينَ=সীমালঙ্ঘনকারী" (wrongdoers) [ẓālimīna]
+STD_BN: তোমার প্রতিপালকের গযবের একটা নিঃশ্বাস যদি তাদের উপর পতিত হয় তবে তারা অবশ্য অবশ্যই বলে উঠবে, ‘হায় আমাদের দুর্ভাগ্য! আমরাই তো ছিলাম অপরাধী।’
+STD_EN: And if [as much as] a whiff of the punishment of your Lord should touch them, they would surely say, "O woe to us! Indeed, we have been wrongdoers."
+
+== 21:47
+AR: وَنَضَعُ ٱلْمَوَٰزِينَ ٱلْقِسْطَ لِيَوْمِ ٱلْقِيَـٰمَةِ فَلَا تُظْلَمُ نَفْسٌ شَيْـًٔا ۖ وَإِن كَانَ مِثْقَالَ حَبَّةٍ مِّنْ خَرْدَلٍ أَتَيْنَا بِهَا ۗ وَكَفَىٰ بِنَا حَـٰسِبِينَ
+WBW: وَنَضَعُ=এবং স্থাপন করবো আমরা (And We set) [wanaḍaʿu] | ٱلْمَوَٰزِينَ=মানদন্ডসমূহ (the scales) [l-mawāzīna] | ٱلْقِسْطَ=ন্যায়ের ((of) the justice) [l-qis'ṭa] | لِيَوْمِ=জন্য দিনের (for (the) Day) [liyawmi] | ٱلْقِيَـٰمَةِ=ক্বিয়ামাতের ((of) the Resurrection) [l-qiyāmati] | فَلَا=ফলে না (so not) [falā] | تُظْلَمُ=অবিচার করা হবে (will be wronged) [tuẓ'lamu] | نَفْسٌۭ=কাউকে (any soul) [nafsun] | شَيْـًۭٔا ۖ=কিছুমাত্রও ((in) anything) [shayan] | وَإِن=এবং যদি (And if) [wa-in] | كَانَ=হয় (কৃতকর্ম) ((there) be) [kāna] | مِثْقَالَ=পরিমাণও (weight) [mith'qāla] | حَبَّةٍۢ=একদানা ((of) a seed) [ḥabbatin] | مِّنْ=থেকে (of) [min] | خَرْدَلٍ=সরিষার (a mustard) [khardalin] | أَتَيْنَا=আমরা আসবো (We will bring) [ataynā] | بِهَا ۗ=নিয়ে তাকে (সামনে) ([with] it) [bihā] | وَكَفَىٰ=এবং যথেষ্ট (And sufficient) [wakafā] | بِنَا=আমরাই ((are) We) [binā] | حَـٰسِبِينَ=হিসাবগ্রহণকারীরূপে ((as) Reckoners) [ḥāsibīna]
+STD_BN: আর কিয়ামাত দিবসে আমি সুবিচারের মানদন্ড স্থাপন করব, অতঃপর কারো প্রতি এতটুকুও অন্যায় করা হবে না। (কর্ম) সরিষার দানা পরিমাণ হলেও তা আমি হাযির করব, হিসাব গ্রহণে আমিই যথেষ্ট।
+STD_EN: And We place the scales of justice for the Day of Resurrection, so no soul will be treated unjustly at all. And if there is [even] the weight of a mustard seed,1 We will bring it forth. And sufficient are We as accountant.
+
+== 21:48
+AR: وَلَقَدْ ءَاتَيْنَا مُوسَىٰ وَهَـٰرُونَ ٱلْفُرْقَانَ وَضِيَآءً وَذِكْرًا لِّلْمُتَّقِينَ
+WBW: وَلَقَدْ=এবং অবশ্যই (And verily) [walaqad] | ءَاتَيْنَا=আমরা দিয়েছি (We gave) [ātaynā] | مُوسَىٰ=মূসাকে (Musa) [mūsā] | وَهَـٰرُونَ=ও হারূনকে (and Harun) [wahārūna] | ٱلْفُرْقَانَ=ফুরকান (the Criterion) [l-fur'qāna] | وَضِيَآءًۭ=এবং আলো (and a light) [waḍiyāan] | وَذِكْرًۭا=ও উপদেশ (and a Reminder) [wadhik'ran] | لِّلْمُتَّقِينَ=জন্যে মুত্তাক্বীদের (for the righteous) [lil'muttaqīna]
+STD_BN: আমি মূসা ও হারূনকে (সত্য-মিথ্যার) মানদন্ড, আলো ও বাণী দিয়েছিলাম মুত্তাকীদের জন্য।
+STD_EN: And We had already given Moses and Aaron the criterion and a light and a reminder1 for the righteous
+
+== 21:49
+AR: ٱلَّذِينَ يَخْشَوْنَ رَبَّهُم بِٱلْغَيْبِ وَهُم مِّنَ ٱلسَّاعَةِ مُشْفِقُونَ
+WBW: ٱلَّذِينَ=যারা (Those who) [alladhīna] | يَخْشَوْنَ=ভয় করে (fear) [yakhshawna] | رَبَّهُم=তাদের রবকে (their Lord) [rabbahum] | بِٱلْغَيْبِ=অবস্থায় অদৃশ্য (in the unseen) [bil-ghaybi] | وَهُم=এবং তারাই (and they) [wahum] | مِّنَ=সম্পর্কে (of) [mina] | ٱلسَّاعَةِ=ক্বিয়ামাহ (the Hour) [l-sāʿati] | مُشْفِقُونَ=ভীতসন্ত্রস্ত ((are) afraid) [mush'fiqūna]
+STD_BN: যারা না দেখেই তাদের প্রতিপালককে ভয় করে আর তারা কিয়ামাত সম্পর্কে ভীত-শংকিত।
+STD_EN: Who fear their Lord unseen,1 while they are of the Hour apprehensive.
+
+== 21:50
+AR: وَهَـٰذَا ذِكْرٌ مُّبَارَكٌ أَنزَلْنَـٰهُ ۚ أَفَأَنتُمْ لَهُۥ مُنكِرُونَ
+WBW: وَهَـٰذَا=আর এই (And this) [wahādhā] | ذِكْرٌۭ=উপদেশ (ক্বুর'আন) ((is) a Reminder) [dhik'run] | مُّبَارَكٌ=কল্যাণময় (blessed) [mubārakun] | أَنزَلْنَـٰهُ ۚ=তা আমরা অবতীর্ণ করেছি (which We (have) revealed) [anzalnāhu] | أَفَأَنتُمْ=কি তোমরা তবুও (Then are you) [afa-antum] | لَهُۥ=জন্যে তার (of it) [lahu] | مُنكِرُونَ=অস্বীকারকারী হবে (rejecters) [munkirūna]
+STD_BN: এ হচ্ছে কল্যাণময় উপদেশ বাণী, আমি তা নাযিল করেছি: তবুও কি তা তোমরা প্রত্যাখ্যান করবে?
+STD_EN: And this [Qur’ān] is a blessed message which We have sent down. Then are you with it unacquainted?1
+
+== 21:51
+AR: ۞ وَلَقَدْ ءَاتَيْنَآ إِبْرَٰهِيمَ رُشْدَهُۥ مِن قَبْلُ وَكُنَّا بِهِۦ عَـٰلِمِينَ
+WBW: ۞ وَلَقَدْ=এবং নিশ্চয়ই (And verily) [walaqad] | ءَاتَيْنَآ=আমরা দিয়েছি (We gave) [ātaynā] | إِبْرَٰهِيمَ=ইবরাহীম কে (Ibrahim) [ib'rāhīma] | رُشْدَهُۥ=তার সৎপথের বুদ্ধি জ্ঞান (his guidance) [rush'dahu] | مِن=থেকে (before) [min] | قَبْلُ=ইতিপূর্ব (before) [qablu] | وَكُنَّا=এবং আমরা ছিলাম (and We were) [wakunnā] | بِهِۦ=সম্পর্কে তার (about him) [bihi] | عَـٰلِمِينَ=খুব অবহিত (Well-Knowing) [ʿālimīna]
+STD_BN: আমি ইতোপূর্বে ইবরাহীমকে সঠিক পথে চলার জ্ঞান দান করেছিলাম আর তার সম্পর্কে আমি খুব ভালভাবে জানতাম।
+STD_EN: And We had certainly given Abraham his sound judgement before,1 and We were of him well-Knowing
+
+== 21:52
+AR: إِذْ قَالَ لِأَبِيهِ وَقَوْمِهِۦ مَا هَـٰذِهِ ٱلتَّمَاثِيلُ ٱلَّتِىٓ أَنتُمْ لَهَا عَـٰكِفُونَ
+WBW: إِذْ=যখন (When) [idh] | قَالَ=সে বলেছিলো (he said) [qāla] | لِأَبِيهِ=তার পিতাকে (to his father) [li-abīhi] | وَقَوْمِهِۦ=ও তার জাতিকে (and his people) [waqawmihi] | مَا="কি (What) [mā] | هَـٰذِهِ=এসব ((are) these) [hādhihi] | ٱلتَّمَاثِيلُ=মূর্তিগুলো ([the] statues) [l-tamāthīlu] | ٱلَّتِىٓ=যার (which) [allatī] | أَنتُمْ=তোমরা (you) [antum] | لَهَا=জন্য তাদের (to it) [lahā] | عَـٰكِفُونَ=পূজায় ব্রত আছো" ((are) devoted) [ʿākifūna]
+STD_BN: যখন সে তার পিতাকে ও তার জাতিকে বলল, ‘এ মূর্তিগুলো কী যাদের সঙ্গে তোমরা নিজেদেরকে (ভক্তির বাঁধনে) বেঁধে রেখেছ?’
+STD_EN: When he said to his father and his people, "What are these statues to which you are devoted?"
+
+== 21:53
+AR: قَالُوا۟ وَجَدْنَآ ءَابَآءَنَا لَهَا عَـٰبِدِينَ
+WBW: قَالُوا۟=তারা বললো (They said) [qālū] | وَجَدْنَآ="আমরা পেয়েছি (We found) [wajadnā] | ءَابَآءَنَا=আমাদের পিতৃপুরুষদেরকে (our forefathers) [ābāanā] | لَهَا=জন্য তাদের (of them) [lahā] | عَـٰبِدِينَ=উপাসনাকারীরূপে" (worshippers) [ʿābidīna]
+STD_BN: তারা বলল, ‘আমরা আমাদের পিতৃপুরুষদেরকে এদের পূজো করতে দেখেছি।
+STD_EN: They said, "We found our fathers worshippers of them."
+
+== 21:54
+AR: قَالَ لَقَدْ كُنتُمْ أَنتُمْ وَءَابَآؤُكُمْ فِى ضَلَـٰلٍ مُّبِينٍ
+WBW: قَالَ=সে বললো (He said) [qāla] | لَقَدْ="নিশ্চয়ই (Verily) [laqad] | كُنتُمْ=তোমরা আছো (you are) [kuntum] | أَنتُمْ=তোমরা ([you]) [antum] | وَءَابَآؤُكُمْ=ও তোমাদের পিতৃপুরুষরা (ছিলো) (and your forefathers) [waābāukum] | فِى=মধ্যে ((were) in) [fī] | ضَلَـٰلٍۢ=পথভ্রষ্টতার (an error) [ḍalālin] | مُّبِينٍۢ=সুস্পষ্ট" (manifest) [mubīnin]
+STD_BN: সে বলল, ‘তোমরা রয়েছ স্পষ্ট গুমরাহীতে, তোমরা আর তোমাদের পিতৃপুরুষরাও।’
+STD_EN: He said, "You were certainly, you and your fathers, in manifest error."
+
+== 21:55
+AR: قَالُوٓا۟ أَجِئْتَنَا بِٱلْحَقِّ أَمْ أَنتَ مِنَ ٱللَّـٰعِبِينَ
+WBW: قَالُوٓا۟=তারা বললো (They said) [qālū] | أَجِئْتَنَا="আমাদের কাছে এসেছো কি (Have you come to us) [aji'tanā] | بِٱلْحَقِّ=নিয়ে প্রকৃত সত্যকে (with the truth) [bil-ḥaqi] | أَمْ=না (or) [am] | أَنتَ=তুমি (you) [anta] | مِنَ=অন্তর্ভুক্ত ((are) of) [mina] | ٱللَّـٰعِبِينَ=কৌতুককারীদের" (those who play) [l-lāʿibīna]
+STD_BN: তারা বলল, ‘তুমি কি আমাদের কাছে প্রকৃত সত্য এনেছ, না তুমি আমাদের সঙ্গে তামাশা করছ?’
+STD_EN: They said, "Have you come to us with truth, or are you of those who jest?"
+
+== 21:56
+AR: قَالَ بَل رَّبُّكُمْ رَبُّ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضِ ٱلَّذِى فَطَرَهُنَّ وَأَنَا۠ عَلَىٰ ذَٰلِكُم مِّنَ ٱلشَّـٰهِدِينَ
+WBW: قَالَ=সে বললো (He said) [qāla] | بَل="বরং (Nay) [bal] | رَّبُّكُمْ=তোমাদের রব (তিনিই) (your Lord) [rabbukum] | رَبُّ=(যিনি) রব ((is the) Lord) [rabbu] | ٱلسَّمَـٰوَٰتِ=আকাশমন্ডলীর ((of) the heavens) [l-samāwāti] | وَٱلْأَرْضِ=ও পৃথিবীর (and the earth) [wal-arḍi] | ٱلَّذِى=যিনি (the One Who) [alladhī] | فَطَرَهُنَّ=তাদেরকে সৃষ্টি করেছেন (created them) [faṭarahunna] | وَأَنَا۠=এবং আমি (and I am) [wa-anā] | عَلَىٰ=উপর (to) [ʿalā] | ذَٰلِكُم=এসবের উপর (that) [dhālikum] | مِّنَ=অন্যতম (of) [mina] | ٱلشَّـٰهِدِينَ=সাক্ষীদাতাদের (the witnesses) [l-shāhidīna]
+STD_BN: সে বলল, ‘বরং, তোমাদের প্রতিপালক হলেন আকাশ ও পৃথিবীর প্রতিপালক যিনি ওগুলোকে সৃষ্টি করেছেন, আর এ বিষয়ে আমি একজন সাক্ষ্যদাতা।
+STD_EN: He said, "[No], rather, your Lord is the Lord of the heavens and the earth who created them, and I, to that, am of those who testify.
