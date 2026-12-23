@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.21"; // SINGLE source of truth for running version
+const APP_VERSION = "3.43.0"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2829,7 +2829,7 @@ function localSearch(q, terms) {
   out.sort((a, b) => (b.exact - a.exact) || (a.sn - b.sn) || (a.an - b.an));
   return out;
 }
-/* Cross-language search highlight (v3.42.20, bridge v3.42.21): whatever language was
+/* Cross-language search highlight (v3.42.20, bridge v3.43.0): whatever language was
    searched, the corresponding word is highlighted in Arabic, Bengali
    AND English. The word-by-word cards are the bridge: a card matched in
    any language (Arabic form / Bengali meaning / English meaning, via
@@ -2920,7 +2920,7 @@ function crossHighlight(q, terms, cards, ayahText) {
       : cardToks[i].some((t) => hlWordMatch(t, nt)));
     if (hit) { matched.push(i); extra.push(...cardHlTokens(card, queryTerms)); }
   });
-  /* Gloss-divergence bridge (v3.42.21): the searched word can appear in
+  /* Gloss-divergence bridge (v3.43.0): the searched word can appear in
      the translation while the word-by-word gloss uses a different word
      for the same Arabic word (translation "chest", gloss "my breast",
      20:25) — then no card matched and Arabic/Bengali stayed unmarked.
