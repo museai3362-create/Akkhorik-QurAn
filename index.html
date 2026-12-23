@@ -48,7 +48,7 @@
       <img class="app-logo" src="icon.svg" alt="" aria-hidden="true">
       <h1 id="appTitle">আক্ষরিক কোরআন</h1>
     </button>
-    <span id="versionBadge" class="version">v3.42.15</span>
+    <span id="versionBadge" class="version">v3.51.2</span>
   </div>
   <button id="homeBtn" class="home-btn" type="button" aria-label="হোম পেজে যাও" title="হোম পেজে যাও"><svg class="home-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l9 8h-3v9h-4v-6H10v6H6v-9H3z"/></svg> হোম</button>
   <button id="aboutBtn" class="iconbtn" aria-label="সম্পর্কে">i</button>
@@ -62,7 +62,7 @@
       <span class="sidebar-name">আক্ষরিক কোরআন</span>
     </button>
     <div class="sidebar-titlebox">
-      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.42.15</span></p>
+      <p class="sidebar-ver">ভার্সন <span id="sidebarVersion">v3.51.2</span></p>
     </div>
     <button id="sidebarCloseBtn" class="iconbtn sidebar-close" type="button" aria-label="মেনু বন্ধ করো">✕</button>
   </div>
@@ -71,7 +71,7 @@
     <div class="options-grid">
       <button id="sidebarInstallBtn" class="option-card opt-install" type="button" aria-label="অ্যাপ ইনস্টল করো">
         <span class="opt-icon" aria-hidden="true">📲</span>
-        <span class="opt-main">📲 অ্যাপ ইনস্টল করো</span>
+        <span class="opt-main">অ্যাপ ইনস্টল করো</span>
         <span class="opt-sub">ফোনের হোম স্ক্রিনে AL QurAn অ্যাপ হিসেবে রাখো</span>
       </button>
       <button id="noArabicBtn" class="option-card opt-noarabic no-arabic-btn" type="button" aria-pressed="false">
@@ -80,7 +80,7 @@
         <span class="opt-sub">চালু করলে আরবি টেক্সট লুকিয়ে শুধু বাংলা উচ্চারণ ও অনুবাদ দেখাবে</span>
       </button>
       <button id="themeBtn" class="option-card opt-theme" type="button" aria-pressed="false">
-        <span class="opt-icon" aria-hidden="true">☾</span>
+        <span class="opt-icon" aria-hidden="true">☀</span>
         <span class="opt-main">থিম: <span class="theme-state">হালকা</span></span>
         <span class="opt-sub">ডার্ক করলে একদম কালো (AMOLED) ব্যাকগ্রাউন্ডে সাদা-সোনালি লেখা</span>
       </button>
@@ -169,7 +169,7 @@
       <span class="badge partial">কিছু আয়াতে আছে</span>
       <span class="badge words">শব্দে শব্দে অর্থ</span>
     </div>
-    <p class="note-line">সব সূরায় আরবি, বাংলা ও ইংরেজি অনুবাদ এবং শব্দে শব্দে অর্থ পড়া যাবে। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে সূরা ধরে ধরে যোগ করা হচ্ছে।</p>
+    <p class="note-line">সব সূরায় আরবি, বাংলা উচ্চারণ, আক্ষরিক বাংলা ও ইংরেজি অনুবাদ এবং শব্দে শব্দে অর্থ পড়া যাবে। পুরো কোরআনের আক্ষরিক অনুবাদ সম্পূর্ণ — ৬২৩৬/৬২৩৬ আয়াত।</p>
     <ul id="surahList" class="surah-list"></ul>
     <p id="noResult" class="hidden center">কোনো সূরা পাওয়া যায়নি।</p>
 
@@ -192,7 +192,7 @@
       <button data-font="bn" data-delta="1">অ+</button>
       <button id="noArabicBtnReader" class="no-arabic-btn" type="button" aria-pressed="false" title="অজু ছাড়া পড়া — আরবি টেক্সট লুকাও">অজু ছাড়া পড়া: <span class="no-arabic-state">বন্ধ</span></button>
     </div>
-    <div class="search-wrap in-surah"><span class="search-icon" aria-hidden="true">⌕</span><input id="surahSearchInput" type="search" placeholder="এই সূরায় খোঁজো — বাংলা/English/আরবি" autocomplete="off"></div>
+    <div class="search-wrap in-surah"><span class="search-icon" aria-hidden="true">⌕</span><input id="surahSearchInput" type="search" placeholder="এই সূরায় খোঁজো — বাংলা/English/আরবি" autocomplete="off" aria-label="এই সূরায় আয়াত খোঁজো"></div>
     <div id="surahSearchResults" class="hidden"></div>
     <div class="player-panel">
       <div class="player-modes" role="group" aria-label="অডিওর ধরন">
@@ -265,19 +265,19 @@
   <section id="aboutView" class="hidden">
     <h2>এই অ্যাপ সম্পর্কে</h2>
     <p><strong>আক্ষরিক কোরআন</strong> — প্রতিটি আয়াতে প্রথমে আরবি (ছাপা মুসহাফ বইয়ের মতো IndoPak ফন্টে), তারপর বাংলা উচ্চারণ, তারপর ঠিক আরবির মতো আক্ষরিক অনুবাদ বাংলা ও ইংরেজিতে, তারপর শব্দে শব্দে অর্থ। আরবিতে অতীত রূপে বলা থাকলে অনুবাদেও অতীতই থাকবে, যেমন وَنُفِخَ فِي الصُّورِ = “আর শিঙ্গায় ফুঁক দেওয়া হলো” / “And the Trumpet was blown”। আসল উদ্দেশ্য বোঝাতে হলে তা আলাদা নোটে দেওয়া হয়, অনুবাদ বদলে নয়।</p>
-    <p>লক্ষ্য: সকল সূরার সকল অনুবাদ আক্ষরিক। এখন পর্যন্ত আক্ষরিক অনুবাদ (বাংলা ও ইংরেজি) যাচাই করে যোগ করা হয়েছে: সূরা আল-ফাতিহা, সূরা আদ-দুহা (৯৩) থেকে সূরা আন-নাস (১১৪) পর্যন্ত সব সূরা, আয়াতুল কুরসি (২:২৫৫) এবং সূরা আয-যুমারের ৬৮ নম্বর আয়াত। বাকি আয়াতগুলোতে সাধারণ অনুবাদ আপাতত দেওয়া আছে এবং সেখানে স্পষ্ট লেখা আছে “সাধারণ অনুবাদ” — আক্ষরিক অনুবাদ যাচাই করে ধাপে ধাপে যোগ করা হচ্ছে, যতক্ষণ না পুরো কোরআন আক্ষরিক হয়।</p>
-    <p>যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয় — কাল বদলে দেওয়া, শব্দ বদলে দেওয়া, শব্দ যোগ বা বাদ দেওয়ার মতো পার্থক্য আছে — সেসব আয়াতে হলুদ <strong>“⚠ পার্থক্য আছে”</strong> চিহ্ন থাকবে। চিহ্নে চাপ দিলে আক্ষরিক আর সাধারণ অনুবাদ পাশাপাশি তুলনা করে দেখা যাবে, পার্থক্যের কারণসহ। ☰ মেনুর সাইডবারে “পার্থক্যের আয়াত” অপশনে সব চিহ্নিত আয়াতের তালিকা পাওয়া যাবে। এই চিহ্ন এখন শুধু যেসব আয়াতের আক্ষরিক অনুবাদ করা হয়েছে সেগুলোতেই আছে; আক্ষরিক অনুবাদ যত বাড়বে, চিহ্নের তালিকাও তত বাড়বে।</p>
+    <p>আলহামদুলিল্লাহ — সকল সূরার সকল অনুবাদ আক্ষরিক হয়ে গেছে: পুরো কোরআনের ৬২৩৬/৬২৩৬ আয়াতেই আক্ষরিক বাংলা ও ইংরেজি অনুবাদ এবং বাংলা উচ্চারণ আছে। তুলনার জন্য সাধারণ অনুবাদও পাশে দেখা যায় পার্থক্যের চিহ্নে।</p>
+    <p>যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয় — কাল বদলে দেওয়া, শব্দ বদলে দেওয়া, শব্দ যোগ বা বাদ দেওয়ার মতো পার্থক্য আছে — সেসব আয়াতে হলুদ <strong>“⚠ পার্থক্য আছে”</strong> চিহ্ন থাকবে। চিহ্নে চাপ দিলে আক্ষরিক আর সাধারণ অনুবাদ পাশাপাশি তুলনা করে দেখা যাবে, পার্থক্যের কারণসহ। ☰ মেনুর সাইডবারে “পার্থক্যের আয়াত” অপশনে সব চিহ্নিত আয়াতের তালিকা পাওয়া যাবে। পুরো কোরআনের সব আয়াত যাচাই করে এই চিহ্ন দেওয়া হয়েছে।</p>
     <p>প্রতিটি আয়াতে “কপি” চাপলে পপ-আপ আসবে, কী কী কপি হবে বেছে নিতে পারবে। “শেয়ার” চাপলে চেক মার্ক করে বেছে নিতে পারবে কী শেয়ার হবে — লেখা (পুরো ডিটেইলস থেকে বেছে), শুধু বাংলা অডিও, শুধু আরবি অডিও, কিংবা আরবি+বাংলা অডিও এক ফাইলে — তারপর ফোনের শেয়ার তালিকা থেকে WhatsApp, Imo বা Messenger-এ পাঠাতে পারবে। “শানে নুযূল” চাপলে আয়াত নাযিলের কারণ দেখা যাবে; নির্দিষ্ট কারণ জানা না থাকলে লেখা থাকবে “নির্দিষ্ট শানে নুযূল পাওয়া যায়নি” — বানিয়ে কিছু লেখা হয় না। প্রতিটি আয়াতে আলাদা “তাফসির” বাটনও আছে — চাপ দিলে উপরের তালিকা থেকে চারটি বাংলা তাফসিরের (ইবনে কাসীর, আহসানুল বায়ান, আবু বকর যাকারিয়া, ফাতহুল মাজীদ) যেকোনোটি বেছে পড়া যাবে। তাফসির নেট-নির্ভর: শুধু ওই আয়াতেরটাই নেট থেকে আসে; একবার দেখলে ফোনে সেভ হয়ে থাকে। সাইডবারের অফলাইন ডাউনলোড থেকে সূরার তাফসির নামিয়ে রাখলে নেট ছাড়াও পড়া যাবে।</p>
-    <p>উপরে বামে ☰ মেনু খুলে সাইডবারের “সূরা ও আয়াত বেছে যাও” অপশনে সূরার নাম লিখে খুঁজে বা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাওয়া যায় (যেমন আল-বাকারা ২৫৫, কিংবা সরাসরি “২:২৫৫” লিখে)। হোম পেজের সার্চে পুরো কোরআনে খোঁজা যায়, আর সূরা খুললে ভেতরের সার্চে শুধু ওই সূরার আয়াত খোঁজা যায়। অডিওতে শুধু আরবি, শুধু বাংলা, আরবি+বাংলা, পুরো সূরা কিংবা একটি আয়াত শোনা যায়। বাংলা অডিও আক্ষরিক অনুবাদেরই, মানুষের কণ্ঠে পড়া; যেসব আয়াতে আক্ষরিক অনুবাদ এখনো যোগ হয়নি, সেখানে বাংলা অডিও বাজবে না — সাধারণ অনুবাদের অডিওকে আক্ষরিক বলে চালানো হয় না। ফোন লক থাকলেও অডিও চলতে থাকবে এবং লক স্ক্রিনে প্লে/বিরতি/আগের-পরের আয়াতের বোতাম আসবে; তবে অ্যাপ পুরোপুরি বন্ধ করে দিলে বা ফোনের ব্যাটারি সাশ্রয় অ্যাপটাকে থামিয়ে দিলে অডিও বন্ধ হতে পারে।</p>
+    <p>উপরে বামে ☰ মেনু খুলে সাইডবারের “সূরা ও আয়াত বেছে যাও” অপশনে সূরার নাম লিখে খুঁজে বা তালিকা থেকে সূরা ও আয়াত নম্বর বেছে সরাসরি ওই আয়াতে যাওয়া যায় (যেমন আল-বাকারা ২৫৫, কিংবা সরাসরি “২:২৫৫” লিখে)। হোম পেজের সার্চে পুরো কোরআনে খোঁজা যায়, আর সূরা খুললে ভেতরের সার্চে শুধু ওই সূরার আয়াত খোঁজা যায়। অডিওতে শুধু আরবি, শুধু বাংলা, আরবি+বাংলা, পুরো সূরা কিংবা একটি আয়াত শোনা যায়। বাংলা অডিও আক্ষরিক অনুবাদেরই, মানুষের কণ্ঠে পড়া; যেসব আয়াতের বাংলা অডিও এখনো বানানো হয়নি, সেখানে বাংলা অডিও বাজবে না — সাধারণ অনুবাদের অডিওকে আক্ষরিক বলে চালানো হয় না। ফোন লক থাকলেও অডিও চলতে থাকবে এবং লক স্ক্রিনে প্লে/বিরতি/আগের-পরের আয়াতের বোতাম আসবে; তবে অ্যাপ পুরোপুরি বন্ধ করে দিলে বা ফোনের ব্যাটারি সাশ্রয় অ্যাপটাকে থামিয়ে দিলে অডিও বন্ধ হতে পারে।</p>
     <p>অ্যাপ খোলা থাকলেও নতুন আপডেট এলে উপরে জানানো হবে — কী ঠিক করা হয়েছে তাও লেখা থাকবে। “এখন আপডেট করো” চাপলে অ্যাপ আবার খুলবে, কিন্তু তুমি যেই সূরার যেই আয়াতে ছিলে ঠিক সেখানেই ফিরে আসবে। কোন সূরা কতটুকু পড়া হয়েছে তা সূরার নামের পাশে শতকরা হিসাবে দেখা যাবে, আর ☰ মেনুর সাইডবারে “সর্বশেষ পড়া” অপশনে চাপ দিলে শেষ পড়া জায়গায় সরাসরি যাওয়া যাবে।</p>
     <p class="credit">আরবি তিলাওয়াত: মিশারি রশিদ আল-আফাসি (Quran Foundation / Islamic Network CDN)। আরবি পাঠ, শব্দে শব্দে অর্থ ও সার্চের ডাটা: Quran.com / Quran Foundation (api.quran.com)। আরবি ফন্ট: AlQuran IndoPak by QuranWBW, Quran Foundation-এর মাধ্যমে। সাধারণ বাংলা অনুবাদ: তাইসিরুল কুরআন (Tawheed Publication)। সাধারণ ইংরেজি অনুবাদ: Saheeh International। তাফসীর: ইবনে কাসীর (বাংলা), Tawheed Publication। আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ এই অ্যাপের নিজস্ব, যাচাই করে যোগ করা।</p>
     <p id="aboutProgress"></p>
-    <p>ভার্সন: <strong id="aboutVersion">v3.42.15</strong></p>
+    <p>ভার্সন: <strong id="aboutVersion">v3.51.2</strong></p>
   </section>
 </main>
 <button id="backTopBtn" class="back-top" type="button" aria-label="উপরে যাও">↑</button>
 
-<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.42.15</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
+<footer><span class="foot-ornament" aria-hidden="true">✦</span> আক্ষরিক কোরআন · <span id="footerVersion">v3.51.2</span> <span class="foot-ornament" aria-hidden="true">✦</span></footer>
 <div id="updateBanner" class="update-banner hidden" role="alertdialog" aria-labelledby="updateTitle">
   <div class="update-head"><span class="update-ornament" aria-hidden="true">✦</span><h2 id="updateTitle">নতুন আপডেট এসেছে</h2></div>
   <p id="updateVersion" class="update-version"></p>
@@ -320,6 +320,15 @@
 <script src="literal-24-25.js"></script>
 <script src="literal-22-23.js"></script>
 <script src="literal-20-21.js"></script>
+<script src="literal-18-19.js"></script>
+<script src="literal-16-17.js"></script>
+<script src="literal-13-15.js"></script>
+<script src="literal-11-12.js"></script>
+<script src="literal-9-10.js"></script>
+<script src="literal-7-8.js"></script>
+<script src="literal-5-6.js"></script>
+<script src="literal-3-4.js"></script>
+<script src="literal-2.js"></script>
 <script src="copy.js"></script>
 <script src="share.js"></script>
 <script src="difference.js"></script>
@@ -350,6 +359,15 @@
 <script src="difference-26.js"></script>
 <script src="difference-27.js"></script>
 <script src="difference-28.js"></script>
+<script src="difference-29.js"></script>
+<script src="difference-30.js"></script>
+<script src="difference-31.js"></script>
+<script src="difference-32.js"></script>
+<script src="difference-33.js"></script>
+<script src="difference-34.js"></script>
+<script src="difference-35.js"></script>
+<script src="difference-36.js"></script>
+<script src="difference-37.js"></script>
 <script src="audio-parts.js"></script>
 <script src="progress-update.js"></script>
 <script src="bookmarks.js"></script>
