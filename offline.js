@@ -21,10 +21,12 @@ function offlineBnAyahs(s) {
   for (let a = 1; a <= s.ayahs; a++) if (hasBnAudio(s.n, a)) c++;
   return c;
 }
-// Rough estimate: Arabic per-ayah recitation dominates (~0.12 MB/ayah),
-// Bengali + Arabic+Bangla share files add ~0.07 MB where they exist.
+// Estimate (QA bug 5): Arabic per-ayah recitation averages ~0.42 MB
+// per ayah (Baqara Arabic alone ~121 MB), word-by-word audio adds
+// ~12 words/ayah, Bengali + Arabic+Bangla files where they exist.
 function offlineEstBytes(s) {
-  return Math.round(s.ayahs * 128000 + offlineBnAyahs(s) * 88000 + 50000);
+  return Math.round(s.ayahs * 430000 + s.ayahs * 12 * 15000 +
+    offlineBnAyahs(s) * 180000 + 200000);
 }
 let bothPartsCache = null;
 function getBothParts() {
@@ -33,7 +35,7 @@ function getBothParts() {
       .then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   return bothPartsCache;
 }
-function offlineUrlsFor(s, bothParts = {}) {
+function offlineUrlsFor(s, bothParts = {}, verses = null) {
   const urls = [];
   const seen = new Set();
   const add = (u, fallback) => {
@@ -45,6 +47,14 @@ function offlineUrlsFor(s, bothParts = {}) {
   if (s.n !== 9) { add(arAudioUrl(1, 1), arAudioFallback(1, 1)); add(bnAudioUrl(1, 1)); }
   for (let a = 1; a <= s.ayahs; a++) {
     add(arAudioUrl(s.n, a), arAudioFallback(s.n, a));
+    // Word-by-word tap audio (QA bug 6): every word, position-numbered
+    // exactly as playWordAudio builds it, so untapped words play offline.
+    const verse = verses && verses.find((v) => v.verse_number === a);
+    const wordCount = verse
+      ? (verse.words || []).filter((w) => w.char_type_name === "word").length
+      : ((window.LITERAL || {})[`${s.n}:${a}`] || {}).words?.length || 0;
+    for (let pos = 1; pos <= wordCount; pos++)
+      add(`https://audio.qurancdn.com/wbw/${pad3(s.n)}_${pad3(a)}_${pad3(pos)}.mp3`);
     if (hasBnAudio(s.n, a)) {
       for (let p = 1; p <= bnPartCount(s.n, a); p++) add(bnAudioUrl(s.n, a, p));
       const bp = bothParts[`${s.n}:${a}`] || 1;
@@ -84,7 +94,7 @@ async function downloadSurahOffline(n, opts = {}) {
     } catch (e) { /* per-ayah audio below still covers offline playback */ }
     // 3) Audio files, a few at a time; already-cached files are skipped
     //    so a cancelled download resumes where it stopped.
-    const items = offlineUrlsFor(s, await getBothParts());
+    const items = offlineUrlsFor(s, await getBothParts(), verses);
     job.total = items.length;
     let next = 0, failed = 0;
     async function worker() {
@@ -124,12 +134,13 @@ async function downloadSurahOffline(n, opts = {}) {
     }
     await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
     if (controller.signal.aborted) return false;
-    if (failed > items.length * 0.1) {
-      alert(`সূরা ${s.bn} ডাউনলোড পুরো হয়নি — ${bnNum(failed)}টি ফাইল আসেনি। ইন্টারনেট দেখে আবার ডাউনলোড চাপলে বাকিগুলো থেকে শুরু হবে।`);
+    offlineState[n] = { at: Date.now(), bytes: job.bytes, files: job.total,
+      failed, wordAudio: true, complete: failed === 0 };
+    saveOfflineState();
+    if (failed > 0) {
+      if (!opts.quiet) alert(`সূরা ${s.bn} ডাউনলোড পুরো হয়নি — ${bnNum(failed)}টি ফাইল বাকি। ইন্টারনেট দেখে আবার ডাউনলোড চাপলে বাকিগুলো থেকে শুরু হবে।`);
       return false;
     }
-    offlineState[n] = { at: Date.now(), bytes: job.bytes, files: job.total, failed };
-    saveOfflineState();
     return true;
   } catch (e) {
     if (!controller.signal.aborted)
@@ -150,19 +161,28 @@ async function deleteSurahOffline(n) {
   const audioCache = await caches.open("akkhorik-quran-audio-v2").catch(() => null);
   await cache.delete(offlineDataUrl(n));
   await cache.delete(offlineChapterUrl(n));
-  for (const item of offlineUrlsFor(s, await getBothParts())) {
+  for (const item of offlineUrlsFor(s, await getBothParts(), null)) {
     if (keepBismillah && /001001\.mp3$/.test(item.url)) continue;
     await cache.delete(item.url);
     if (audioCache) await audioCache.delete(item.url).catch(() => {});
     if (item.fallback) await cache.delete(item.fallback);
   }
+  // Remove cached word audio for this surah too (QA bug 6).
+  try {
+    for (const req of await cache.keys())
+      if (new RegExp(`/wbw/${String(n).padStart(3,'0')}_\\d+_\\d+\\.mp3$`).test(req.url))
+        await cache.delete(req);
+    if (audioCache) for (const req of await audioCache.keys())
+      if (new RegExp(`/wbw/${String(n).padStart(3,'0')}_\\d+_\\d+\\.mp3$`).test(req.url))
+        await audioCache.delete(req);
+  } catch (e) {}
   delete offlineState[n];
   saveOfflineState();
   renderOfflinePanel();
 }
 async function downloadAllOffline() {
   if (offlineAllJob) return;
-  const todo = surahs.filter((s) => !offlineState[s.n]);
+  const todo = surahs.filter((s) => { const st = offlineState[s.n]; return !st || st.failed > 0 || !st.wordAudio; });
   if (!todo.length) { alert("সব সূরাই ডাউনলোড করা আছে।"); return; }
   const est = todo.reduce((sum, s) => sum + offlineEstBytes(s), 0);
   const ok = confirm(
@@ -171,13 +191,18 @@ async function downloadAllOffline() {
   if (!ok) return;
   offlineAllJob = { cancelled: false, current: null };
   renderOfflinePanel();
+  let failedSurahs = 0;
   for (const s of todo) {
     if (offlineAllJob.cancelled) break;
     offlineAllJob.current = s.n;
-    await downloadSurahOffline(s.n);
+    const ok = await downloadSurahOffline(s.n, { quiet: true });
+    if (!ok && !offlineAllJob.cancelled) failedSurahs++;
   }
+  const wasCancelled = offlineAllJob.cancelled;
   offlineAllJob = null;
   renderOfflinePanel();
+  if (!wasCancelled && failedSurahs)
+    alert(`${bnNum(failedSurahs)}টি সূরার ডাউনলোড পুরো হয়নি — তালিকায় ⚠ চিহ্নে বাকি ফাইলের সংখ্যা দেখা যাবে। আবার ডাউনলোড চাপলে বাকিগুলো থেকে শুরু হবে।`);
 }
 function cancelOffline(n) {
   const job = offlineJobs.get(n);
@@ -413,7 +438,7 @@ function bindTafsirDownloadSection(box) {
 function renderOfflinePanel() {
   const box = document.getElementById("offlinePanel");
   if (!box || box.classList.contains("hidden") || !surahs.length) return;
-  const doneCount = Object.keys(offlineState).length;
+  const doneCount = Object.values(offlineState).filter((v) => v && !v.failed && v.wordAudio).length;
   const usedBytes = Object.values(offlineState).reduce((sum, v) => sum + (v.bytes || 0), 0);
   const rows = surahs.map((s) => {
     const st = offlineState[s.n];
@@ -428,6 +453,11 @@ function renderOfflinePanel() {
       stateHtml = `<span class="offline-state downloading">ডাউনলোড হচ্ছে… ${bnNum(pct)}%</span>
         <span class="offline-bar"><span style="width:${pct}%"></span></span>`;
       action = `<button class="act-btn offline-btn" data-offline-cancel="${s.n}" type="button">বাতিল</button>`;
+    } else if (st && (st.failed > 0 || !st.wordAudio)) {
+      stateHtml = `<span class="offline-state">⚠ ${st.failed > 0
+        ? `${bnNum(st.failed)}টি ফাইল বাকি` : "শব্দের অডিও বাকি"} · ${formatBytesBn(st.bytes)}</span>`;
+      action = `<button class="act-btn offline-btn primary" data-offline-dl="${s.n}" type="button" ${offlineAllJob ? "disabled" : ""}>⬇ বাকিটা ডাউনলোড</button>
+        <button class="act-btn offline-btn" data-offline-delete="${s.n}" type="button">মুছে ফেলো</button>`;
     } else if (st) {
       stateHtml = `<span class="offline-state done">✓ ডাউনলোড করা · ${formatBytesBn(st.bytes)}</span>`;
       action = `<button class="act-btn offline-btn" data-offline-delete="${s.n}" type="button">মুছে ফেলো</button>`;

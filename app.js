@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.51.1"; // SINGLE source of truth for running version
+const APP_VERSION = "3.51.2"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -77,9 +77,9 @@ function applyTheme() {
     b.classList.toggle("on", darkTheme);
     b.setAttribute("aria-pressed", darkTheme ? "true" : "false");
     const st = b.querySelector(".theme-state");
-    if (st) st.textContent = darkTheme ? "ডার্ক ☾" : "হালকা ☀";
+    if (st) st.textContent = darkTheme ? "ডার্ক" : "হালকা";
     const ic = b.querySelector(".opt-icon");
-    if (ic) ic.textContent = darkTheme ? "☀" : "☾";
+    if (ic) ic.textContent = darkTheme ? "☾" : "☀";
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", darkTheme ? "#000000" : "#07271d");
@@ -262,24 +262,36 @@ function renderDiffHome() {
   if (!keys.length) { btn.classList.add("hidden"); return; }
   btn.classList.remove("hidden");
   btn.innerHTML = `<span class="opt-icon" aria-hidden="true">⚠</span><span class="opt-main">পার্থক্যের আয়াত</span><span class="opt-sub">শুধু পার্থক্য চিহ্নিত ${bnNum(keys.length)}টি আয়াত</span>`;
-  box.innerHTML = `<p class="search-count">যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয়, সেগুলো। চাপ দিলে ওই আয়াতে যাবে। এই চিহ্ন এখন শুধু আক্ষরিক করা আয়াতগুলোতে আছে।</p>` +
-    keys.map((key) => {
-      const [sn, an] = key.split(":").map(Number);
-      const s = surahs.find((x) => x.n === sn);
-      const d = window.DIFF[key];
-      return `<button class="search-hit diff-hit" data-diff-hit="${key}">
-        <span class="ayah-ref">সূরা ${s ? esc(s.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
-        <span class="diff-cats">${diffCatLabels(d).map((c) => `<span class="diff-cat">${esc(c)}</span>`).join("")}</span>
-        <span class="hit-snippet">${esc(d.why || "")}</span>
-      </button>`;
-    }).join("");
-  box.querySelectorAll("[data-diff-hit]").forEach((b) =>
-    b.addEventListener("click", () => {
-      setActiveHit(b);
-      const [sn, an] = b.dataset.diffHit.split(":").map(Number);
-      closeSidebarForNav();
-      openSurah(sn, an);
-    }));
+  // Lazy + paginated (QA bug 16): building 6095 buttons at boot slowed
+  // weak phones. List builds only when the panel opens, 120 at a time.
+  let diffShown = 0;
+  const drawDiff = () => {
+    diffShown = Math.min(keys.length, diffShown + 120);
+    box.innerHTML = `<p class="search-count">যেসব আয়াতে সাধারণ অনুবাদ আক্ষরিক নয়, সেগুলো। চাপ দিলে ওই আয়াতে যাবে। পুরো কোরআন যাচাই করে এই তালিকা করা হয়েছে। প্রথম ${bnNum(diffShown)}টি / মোট ${bnNum(keys.length)}টি:</p>` +
+      keys.slice(0, diffShown).map((key) => {
+        const [sn, an] = key.split(":").map(Number);
+        const s = surahs.find((x) => x.n === sn);
+        const d = window.DIFF[key];
+        return `<button class="search-hit diff-hit" data-diff-hit="${key}">
+          <span class="ayah-ref">সূরা ${s ? esc(s.bn) : ""} ${bnNum(sn)}:${bnNum(an)}</span>
+          <span class="diff-cats">${diffCatLabels(d).map((c) => `<span class="diff-cat">${esc(c)}</span>`).join("")}</span>
+          <span class="hit-snippet">${esc(d.why || "")}</span>
+        </button>`;
+      }).join("") +
+      (diffShown < keys.length
+        ? `<button class="search-more" id="diffMoreBtn" type="button">আরো দেখাও (বাকি ${bnNum(keys.length - diffShown)}টি)</button>` : "");
+    box.querySelectorAll("[data-diff-hit]").forEach((b) =>
+      b.addEventListener("click", () => {
+        setActiveHit(b);
+        const [sn, an] = b.dataset.diffHit.split(":").map(Number);
+        closeSidebarForNav();
+        openSurah(sn, an);
+      }));
+    const more = $("diffMoreBtn");
+    if (more) more.addEventListener("click", drawDiff);
+    applyActiveHit(box);
+  };
+  window.__drawDiffList = () => { if (!diffShown) drawDiff(); };
   btn.onclick = () => openPanel("diff");
 }
 function openDiffPopup(ayahN) {
@@ -329,11 +341,11 @@ function renderProgress() {
         <div class="progress-bar"><div class="progress-fill" style="width:${Math.max(pct, 1)}%"></div></div>
       </div>
     </div>
-    <p class="progress-sub">লক্ষ্য: সকল সূরার সকল অনুবাদ আক্ষরিক। সম্পূর্ণ আক্ষরিক সূরা: ${completeNames}। এছাড়া আয়াতুল কুরসি (২:২৫৫)। বাকি আয়াতে আপাতত সাধারণ অনুবাদ, যাচাই করে ধাপে ধাপে আক্ষরিক যোগ হচ্ছে।</p>
-    <p class="progress-sub">⚠ সাধারণ অনুবাদে আক্ষরিক থেকে পার্থক্য পাওয়া গেছে এমন আয়াত: <strong>${bnNum(diffCount())}টি</strong> (আক্ষরিক করা ${bnNum(done)} আয়াতের মধ্যে যাচাই করা; আক্ষরিক বাড়লে এই তালিকাও বাড়বে)।</p>`;
+    <p class="progress-sub">আলহামদুলিল্লাহ — পুরো কোরআনের সকল সূরার সকল আয়াতের আক্ষরিক অনুবাদ সম্পূর্ণ।</p>
+    <p class="progress-sub">⚠ সাধারণ অনুবাদে আক্ষরিক থেকে পার্থক্য পাওয়া গেছে এমন আয়াত: <strong>${bnNum(diffCount())}টি</strong> (পুরো কোরআনের ${bnNum(done)} আয়াত যাচাই করে)।</p>`;
   const box = $("progressBox"); if (box) box.innerHTML = html;
   const about = $("aboutProgress");
-  if (about) about.innerHTML = `<strong>আক্ষরিক অনুবাদের অগ্রগতি: ${bnNum(done)} / ${bnNum(total)} আয়াত (${bnNum(pct)}%)।</strong> সম্পূর্ণ আক্ষরিক সূরা: ${completeNames}। সাধারণ অনুবাদে পার্থক্য চিহ্নিত আয়াত: ${bnNum(diffCount())}টি (শুধু আক্ষরিক করা আয়াতগুলোর মধ্যে যাচাই করা)।`;
+  if (about) about.innerHTML = `<strong>আক্ষরিক অনুবাদ সম্পূর্ণ: ${bnNum(done)} / ${bnNum(total)} আয়াত (${bnNum(pct)}%)।</strong> পুরো কোরআনের সব সূরাই আক্ষরিক। সাধারণ অনুবাদে পার্থক্য চিহ্নিত আয়াত: ${bnNum(diffCount())}টি।`;
 }
 
 /* Header title (v3.40.1): inside a surah the top bar shows the surah
@@ -413,6 +425,7 @@ const PANEL_TITLES = {
 };
 function showPanelUi(kind, scrollY = 0) {
   currentPanel = kind;
+  if (kind === "picker" && typeof syncPickerToCurrent === "function") syncPickerToCurrent();
   $("panelTitle").textContent = PANEL_TITLES[kind] || "";
   $("pickerPanel").classList.toggle("hidden", kind !== "picker");
   document.querySelector(".bookmark-panel").classList.toggle("hidden", kind !== "bookmarks");
@@ -423,6 +436,7 @@ function showPanelUi(kind, scrollY = 0) {
     renderBookmarksHome();
   }
   $("diffList").classList.toggle("hidden", kind !== "diff");
+  if (kind === "diff" && window.__drawDiffList) window.__drawDiffList();
   $("dataPanel").classList.toggle("hidden", kind !== "data");
   $("offlinePanel").classList.toggle("hidden", kind !== "offline");
   if (kind === "offline") renderOfflinePanel();
@@ -543,19 +557,28 @@ function replaceNav(state) {
 }
 function goHome(scrollY = 0, glow = false) {
   closeModalUi();
+  // Home URL must not keep #surah-… or reload reopens the surah (QA 7).
+  try {
+    const st = history.state;
+    if (location.hash) history.replaceState(
+      st && st.app ? { ...st, view: "home" } : { app: true, view: "home", scrollY: scrollY || 0 },
+      "", location.pathname);
+  } catch (e) {}
   const q = $("searchInput") ? $("searchInput").value : "";
   renderList(q); // refresh per-surah reading % after reading
   const fromSearch = !!(glow && searchReturn && q.trim() === searchReturn.q);
-  const target = fromSearch ? searchReturn.scrollY : (scrollY || homeScrollY || 0);
+  const target = fromSearch ? searchReturn.scrollY
+    : (scrollY != null && scrollY > 0 ? scrollY : (homeScrollY || 0));
   show("homeView", target);
   if (fromSearch) restoreSearchReturn();
   else if (glow && homeAnchorSurah) glowLastSurah();
   renderContinue();
   renderBookmarksHome();
   setTimeout(() => savePlace("home"), 400);
-  if (target > 0) {
+  if (target > 0 || (glow && homeAnchorSurah)) {
     // Re-apply after layout/fonts settle; if still far from the tapped
     // surah card, land on that card instead of the top of the list.
+    // Runs even when target is 0 (deep-link/restore back, QA bug 7).
     const restore = () => {
       if (currentView !== "homeView") return;
       window.scrollTo(0, target);
@@ -660,7 +683,7 @@ function onPopState(e) {
     showPanelUi(st.panel || "picker", st.scrollY || 0);
   } else if (st.view === "home") {
     openSeq++;
-    goHome(st.scrollY || homeScrollY || 0, currentView === "readerView");
+    goHome(st.scrollY != null && st.scrollY > 0 ? st.scrollY : (homeScrollY || 0), currentView === "readerView");
   } else if (st.view === "about") {
     openSeq++;
     show("aboutView", st.scrollY || 0);
@@ -843,6 +866,15 @@ function restoreSearchReturn() {
    Playback (.playing, emerald) and search-word highlights (<mark>)
    stay visually separate and keep working on the same card. */
 function setReadingAyah(ayahN) {
+  // Keep hash ayah in sync while scrolling, so reload/deep-link lands
+  // on the ayah actually being read, not the opening ayah (QA bug 2).
+  try {
+    const st = history.state;
+    if (ayahN && st && st.app && st.view === "reader" && !st.modal &&
+        st.surah === currentSurah && st.ayah !== ayahN)
+      history.replaceState({ ...st, ayah: ayahN, scrollY: window.scrollY },
+        "", navUrl({ ...st, ayah: ayahN }));
+  } catch (e) {}
   if (!ayahN || readingAyah === ayahN) {
     if (ayahN) { const c = $("ayah-" + ayahN); if (c) c.classList.add("reading-active"); }
     if (ayahN && renderedSurah && typeof trackReadingAyah === "function")
@@ -1191,6 +1223,22 @@ function pickerGo() {
   closeSidebarForNav();
   openSurah(surahN, ayahN, { flash: true });
 }
+function syncPickerToCurrent() {
+  // Picker must not show a stale surah (QA bug 13): sync to the open
+  // surah / last-read every time the panel opens.
+  const input = $("pickerSurahInput"), ayahInput = $("pickerAyahInput");
+  if (!input || !ayahInput || !surahs.length) return;
+  const n = currentSurah || (lastRead && lastRead.surah) || pickerSurah || 1;
+  const s = surahs.find((x) => x.n === n);
+  if (!s) return;
+  pickerSurah = s.n;
+  input.value = pickerLabel(s);
+  ayahInput.value = bnNum(
+    (currentSurah === s.n && readingAyah) ||
+    (lastRead && lastRead.surah === s.n ? lastRead.ayah : 1));
+  updatePickerRange();
+  setPickerMsg("");
+}
 function initPicker() {
   const input = $("pickerSurahInput"), ayahInput = $("pickerAyahInput");
   if (!input || !ayahInput) return;
@@ -1206,6 +1254,7 @@ function initPicker() {
     const ref = parsePickerRef(input.value);
     if (ref) {
       const s = surahs.find((x) => x.n === ref.surah);
+      if (!s) setPickerMsg("সূরার নম্বর ১ থেকে ১১৪-এর মধ্যে হতে হবে।");
       if (s) {
         pickerSurah = s.n;
         ayahInput.value = bnNum(ref.ayah);
@@ -1464,7 +1513,7 @@ function scriptOf(s) {
   return /[\u0980-\u09FF]/.test(s) ? "bn" : /[\u0600-\u06FF]/.test(s) ? "ar" : "en";
 }
 function occCountIn(text, nterms, pron) {
-  // Whole-word counting only (v3.51.1): substring counting counted বুক
+  // Whole-word counting only (v3.51.2): substring counting counted বুক
   // inside রব্বুকা/বুকমুন/অন্তর্ভুক্ত, inflating বুক to ৪০৫ বার. A term
   // counts only when it IS a word in the text (inflection allowed,
   // exactly as search matching and highlighting decide).
@@ -1748,7 +1797,7 @@ function ayahHtml(surah, verse) {
   currentData[ayahN] = {
     wordCards,
     fields: {
-      bismillah: surah.bismillah || surahN === 1,
+      bismillah: !!surah.bismillah && !(surahN === 1 && ayahN === 1),
       arabic: arabicCopy,
       pron: lit ? lit.pron : "",
       bn: lit ? lit.literal : bnGeneral,
@@ -1773,7 +1822,7 @@ function ayahHtml(surah, verse) {
         apiWordsText(verse)].join(" "),
     // Searchable fields, same order/meaning as the home full index
     // (0 literal bn, 1 literal en, 2 pronunciation, 3 word bn,
-    // 4 Arabic, 7 word en; standard translations excluded, v3.51.1).
+    // 4 Arabic, 7 word en; standard translations excluded, v3.51.2).
     searchFields: [lit ? lit.literal : bnGeneral, litEn || enGeneral,
       lit ? lit.pron : "", wordCards.map((w) => w[1]).join(" "),
       arabicCopy, "", "", wordCards.map((w) => w[2] || "").join(" ")],
@@ -2182,8 +2231,9 @@ async function openShanPopup(ayahN) {
   const key = `${d.surah.n}:${ayahN}`;
   let shanHtml;
   if (d.shanObj) {
-    shanHtml = `<p class="shan-text">${wrapArabicText(esc(d.shanObj.text))}</p>
-      <p class="credit">উৎস: ${esc(d.shanObj.source)}</p>`;
+    shanHtml = `<p class="shan-text">${wrapArabicText(esc(d.shanObj.text))}</p>` +
+      (d.shanObj.source && d.shanObj.source.trim()
+        ? `<p class="credit">উৎস: ${esc(d.shanObj.source)}</p>` : "");
   } else {
     shanHtml = `<p class="shan-text">নির্দিষ্ট শানে নুযূল পাওয়া যায়নি</p>` +
       (d.shanKnown ? "" : `<p class="credit">এই আয়াতের শানে নুযূল যাচাই করে যোগ করা হচ্ছে। নিচের তাফসীরে প্রসঙ্গ থাকতে পারে।</p>`);
@@ -2200,24 +2250,9 @@ async function openShanPopup(ayahN) {
     </div>`, { kind: "shan", ayah: ayahN, sheet: true });
   $("shanCloseBtn").onclick = closeModal;
   try {
-    // Saved tafsir (v3.33.0): data/tafsir-N.json, saved offline on first
-    // open. Keys are group-start ayahs; an ayah uses its group's text.
-    let text = null;
-    try {
-      const tres = await fetch(`data/tafsir-${d.surah.n}.json`);
-      if (tres.ok) {
-        const tdata = await tres.json();
-        const starts = Object.keys(tdata.t || {}).map(Number)
-          .filter((a) => a <= ayahN).sort((a, b) => b - a);
-        if (starts.length) text = tdata.t[String(starts[0])];
-      }
-    } catch (e) { /* API fallback below */ }
-    if (text == null) {
-      const res = await fetch(`${API}/tafsirs/164/by_ayah/${key}`);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      text = data.tafsir && data.tafsir.text;
-    }
+    // Same path as tafsir popup: downloaded chapter (data/tafsir-164-N.json),
+    // per-ayah cache and legacy names all read offline (QA bug 4).
+    const text = await fetchTafsirText(164, d.surah.n, ayahN);
     $("tafsirBox").innerHTML = text
       ? sanitizeTafsir(text) + '<p class="credit">উৎস: তাফসীর ইবনে কাসীর (বাংলা), Tawheed Publication — Quran.com</p>'
       : "এই আয়াতের তাফসীর পাওয়া যায়নি।";
@@ -2353,7 +2388,7 @@ async function openTafsirPopup(ayahN) {
    find ayahs written with another. expandQuery returns every variant in
    the group; search + highlight then match any of them. */
 const SYNONYM_GROUPS = [
-  ["শিঙ্গা", "সিঙ্গা", "trumpet"],
+  ["শিঙ্গা", "সিঙ্গা", "শিঙা", "trumpet"],
   ["রোজা", "রোযা", "সিয়াম", "সওম", "fasting", "fast", "sawm", "siyam", "roja", "roza"],
   ["নামাজ", "নামায", "সালাত", "সলাত", "সালাহ", "সালাৎ", "prayer", "pray", "salah", "salat", "namaz"],
   ["যাকাত", "জাকাত", "zakat", "jakat"],
@@ -2489,7 +2524,7 @@ const SYNONYM_GROUPS = [
   ["তরবারি", "তলোয়ার", "sword", "torbari"],
   ["তীর", "বাণ", "arrow", "tir"],
   ["ঘোড়া", "অশ্ব", "horse", "ghora"],
-  ["গরু", "গাভী", "cow", "goru"],
+  ["গরু", "গাভী", "বাকারা", "cow", "goru"],
   ["ভেড়া", "মেষ", "sheep", "bhera"],
   ["শূকর", "শুকর", "শুয়োর", "pig", "swine", "shukor"],
   ["সাপ", "সর্প", "snake", "shap"],
@@ -2621,19 +2656,22 @@ function expandQueryUncached(q) {
   }
   for (const suf of ["গুলোকে", "গুলোতে", "গুলোর", "টিকে", "টিতে", "দেরকে",
       "সমূহে", "সমূহের", "গুলো", "সমূহ", "টির", "টার", "টাকে", "খানাকে",
-      "দের", "েদের", "িদের", "ের", "কে", "তে", "েতে", "টি", "টা", "রা", "ে"])
+      "দের", "েদের", "িদের", "ের", "কে", "তে", "েতে", "টি", "টা", "রা",
+      "\u09DFের", "\u09DFকে", "\u09DF", "র", "ই", "ও", "ে"])
     if (nq.length > suf.length + 1 && nq.endsWith(normalizeSearch(suf)))
       variants.push(nq.slice(0, -normalizeSearch(suf).length));
   const group = SYNONYM_GROUPS.find((g) =>
     g.some((w) => variants.includes(normalizeSearch(w))));
   if (!group) return { terms: [q], note: "" };
-  // Same-script synonyms only (v3.51.1): expanding বুক to chest/breast
+  // Same-script synonyms only (v3.51.2): expanding বুক to chest/breast
   // pulled in ayahs where chest means সিন্দুক (2:248) or breasted means
   // something else — a different word in another language must never
   // widen results. Cross-language marking inside a found ayah still
   // works through the word-by-word cards (crossHighlight).
   const qs = scriptOf(q);
   const others = group.filter((w) => w !== q.trim() && scriptOf(w) === qs);
+  // Inflected query (শিঙ্গায়/আল্লাহর/মায়ের): the group's base form must
+  // be a term too, else bare-word ayahs are missed (QA bug 8).
   return { terms: [q, ...others],
     note: others.length
       ? `“${q.trim()}” = ${others.join(" / ")} হিসেবেও খোঁজা হয়েছে` : "" };
@@ -2653,7 +2691,7 @@ function normalizeExact(s) {
     .toLowerCase().replace(/\s+/g, " ").trim();
 }
 /* Search normalization: only folds that cannot merge two different
-   Bengali words (v3.51.1). The old phonetic folds merged distinct
+   Bengali words (v3.51.2). The old phonetic folds merged distinct
    words and returned false ayahs — হয়=হজ (য়→জ), শোনা=সোনা (শ→স),
    আশা=আসা, ভরসা=বরষা (ভ→ব), দিন=দীন (ঈ→ই), ঘোড়া=ঘোরা (ড়→র),
    ন্যায়=নেয় (্য-ফলা→ে), কর্ণ=করণ (ণ→ন). Those folds are gone;
@@ -2761,14 +2799,14 @@ function hlWordMatch(nWord, nTerm) {
       }
       // Two-letter stems: মা+টি = মাটি (soil), মা+রা = মারা, পা+য় =
       // পায় (gets), পা+র = পার are different words, not inflections
-      // of মা/পা (v3.51.1). Those endings need a longer stem; মাকে,
+      // of মা/পা (v3.51.2). Those endings need a longer stem; মাকে,
       // রবের, রবে, পাগুলো, পাসমূহ still count.
       if (short.length < 3 && ["টি", "টা", "টিকে", "টির", "টিতে", "টার",
           "টাকে", "রা", "\u09DF", "র", "তে", "েতে", "খানা", "খানার",
           "খানাকে"].includes(rest)) return false;
       // Derived forms of the same word (ঈমানদার, ধৈর্যশীল, জ্ঞানী,
       // পবিত্রতা) count; any other ending is a different word —
-      // মিথ্যারোপ is not মিথ্যা, হাওয়ারী is not হাওয়া (v3.51.1).
+      // মিথ্যারোপ is not মিথ্যা, হাওয়ারী is not হাওয়া (v3.51.2).
       // Single-letter rests keep partial typing working
       // (জান্না→জান্নাত, আল্লা→আল্লাহ, সিন্দু→সিন্দুক).
       return BN_SUFFIX.includes(rest) ||
@@ -2804,7 +2842,7 @@ function hlTokens(raw) {
   while ((m = re.exec(raw))) toks.push({ text: m[0], start: m.index, end: m.index + m[0].length, norm: hlNorm(m[0]) });
   return toks;
 }
-/* Pronunciation tokens (v3.51.1): the Bengali pronunciation writes one
+/* Pronunciation tokens (v3.51.2): the Bengali pronunciation writes one
    Arabic word with hyphens/apostrophes (আসা-বি'আহুম, দ্বা'ঈ-ফা,
    ফাদ্বলাম). Splitting on those marks made আসা and দ্বারা match
    fragments of unrelated Arabic words. A pronunciation word is the
@@ -2826,7 +2864,7 @@ function pronTokens(raw) {
 function searchFieldTokens(text, fi) {
   return fi === 2 ? pronTokens(text) : hlTokens(text);
 }
-/* Whole-word search matching (v3.51.1): search used substring matching,
+/* Whole-word search matching (v3.51.2): search used substring matching,
    so বুক matched রব্বুকা/বুকমুন in pronunciation, অন্তর্ভুক্ত and চাবুক
    in translation — ৪০৫ বার, ৩৯৬ আয়াত, almost all false; short words
    (মন, হাত, দিন, কান, পা, মা, রব) were far worse. Now a term matches
@@ -2968,10 +3006,10 @@ function localSearch(q, terms) {
   const out = [];
   for (const e of (fullIndex || buildLocalIndex())) {
     // Substring prefilter only to find candidates fast; a candidate
-    // counts only when a whole word in that field matches (v3.51.1).
+    // counts only when a whole word in that field matches (v3.51.2).
     let matched = false, exact = false;
     for (let fi = 0; fi < e.fields.length; fi++) {
-      // Standard translations (fields 5/6) never match (v3.51.1): the
+      // Standard translations (fields 5/6) never match (v3.51.2): the
       // literal layer is complete, and a word present only in the
       // standard translation (বুক = earth's chest, 16:14) is invisible
       // in the result and the ayah — it looks exactly like a false hit.
@@ -2993,7 +3031,7 @@ function localSearch(q, terms) {
     e.exact = exact;
     out.push(e);
   }
-  out.sort((a, b) => (b.exact - a.exact) || (a.sn - b.sn) || (a.an - b.an));
+  out.sort((a, b) => (a.sn - b.sn) || (a.an - b.an)); // Quran order: numbering follows surah/ayah (QA bug 14)
   return out;
 }
 /* Cross-language search highlight (v3.42.20, bridge v3.43.0): whatever language was
@@ -3016,7 +3054,8 @@ const HL_EQUIV = [
   ["throne", "আরশ", "সিংহাসন", "العرش", "عرش"],
   ["spirit", "রূহ", "الروح", "روح"],
   ["soul", "self", "আত্মা", "মন", "النفس", "نفس"],
-  ["trumpet", "শিঙ্গা", "الصور", "صور"],
+  ["trumpet", "শিঙ্গা", "শিঙা", "الصور", "صور"],
+  ["বাকারা", "গাভী", "গরু", "cow", "البقرة", "بقرة"],
   ["scale", "balance", "দাঁড়িপাল্লা", "الميزان", "ميزان"],
   ["path", "রাস্তা", "পথ", "الصراط", "صراط"],
 ];
@@ -3038,9 +3077,14 @@ function cardHlTokens(card, queryTerms) {
   // synonym/equivalence), only that token is a highlight term — the
   // rest of a gloss phrase (সুতরাং নামাজ পড়ো) must not mark. Only when
   // no token matches (cross-language bridge) do gloss tokens carry over.
+  const qScript = nTerms.length ? hlScript(nTerms[0]) : "";
   const pick = (list) => {
     const hit = list.filter((t) => nTerms.some((nt) => hlWordMatch(hlNorm(t), nt)));
-    const chosen = hit.length ? hit : list;
+    // Same-script gloss words that do not match the query (একটি,
+    // সম্পর্কে, ধৈর্যটি in a gloss phrase) must never highlight (QA 9);
+    // only other-language gloss tokens carry over as the bridge.
+    const chosen = hit.length ? hit
+      : list.filter((t) => hlScript(hlNorm(t)) !== qScript);
     toks.push(...chosen);
     // A gloss word's synonyms mark too: gloss "breast" must mark the
     // translation's "chest", gloss "বুক" marks "chest" (20:25).
@@ -3221,7 +3265,7 @@ function inSurahSearch(q) {
           _lemmaForms: lemma.byAyah.get(`${currentSurah}:${d.ayahN}`) }))
         .sort((a, b) => a.ayahN - b.ayahN)
     : Object.values(currentData)
-        // Whole-word only, same fields/rules as home search (v3.51.1):
+        // Whole-word only, same fields/rules as home search (v3.51.2):
         // বুক must not match রব্বুকা in pronunciation, nor a word that
         // exists only in the standard translation, inside a surah either.
         .map((d) => {
@@ -3234,7 +3278,7 @@ function inSurahSearch(q) {
             exact: toks.some((t) => tokensExactMatch(t, eqSeqs)) };
         })
         .filter((d) => d._hit)
-        .sort((a, b) => (b.exact - a.exact) || (a.ayahN - b.ayahN));
+        .sort((a, b) => a.ayahN - b.ayahN); // ayah order inside surah
   box.classList.remove("hidden");
   if (!hits.length) {
     box.innerHTML = '<p class="center">এই সূরায় কোনো আয়াত পাওয়া যায়নি।</p>';
@@ -3506,11 +3550,11 @@ function seekToAyah(ayah) {
   updatePlayerUi();
   return true;
 }
-function playContinuous(surah, ayah, kind, url, segments) {
+function playContinuous(surah, ayah, kind, url, segments, wholeStart) {
   player.surah = surah; player.kind = kind; player.segments = segments || [];
   player.active = true; player.preparing = false; player.triedFallback = false;
   playerAudio.src = url;
-  const seg = (ayah <= 1 && player.segments[0] && player.segments[0].ayah === 0)
+  const seg = (((wholeStart || ayah <= 1)) && player.segments[0] && player.segments[0].ayah === 0)
     ? player.segments[0]
     : (player.segments.find((s) => s.ayah >= ayah) || player.segments[0]);
   player.ayah = seg ? seg.ayah : ayah;
@@ -3570,14 +3614,15 @@ function tracksFor(surah, singleAyah) {
   }
   return tracks;
 }
-async function fetchTrackBuffer(track) {
+let mergeAbort = null;
+async function fetchTrackBuffer(track, signal) {
   try {
-    const res = await fetch(track.url);
+    const res = await fetch(track.url, signal ? { signal } : undefined);
     if (!res.ok) throw new Error(res.status);
     return await res.arrayBuffer();
   } catch (e) {
-    if (!track.fallback) throw e;
-    const res = await fetch(track.fallback);
+    if (!track.fallback || (signal && signal.aborted)) throw e;
+    const res = await fetch(track.fallback, signal ? { signal } : undefined);
     if (!res.ok) throw e;
     return await res.arrayBuffer();
   }
@@ -3621,10 +3666,14 @@ async function buildMerged(surah, singleAyah, seq) {
   const ctx = getAudioCtx();
   const buffers = new Array(tracks.length);
   let done = 0, next = 0;
+  mergeAbort = new AbortController();
+  const signal = mergeAbort.signal;
   async function worker() {
     while (next < tracks.length) {
+      if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
       const i = next++;
-      const raw = await fetchTrackBuffer(tracks[i]);
+      const raw = await fetchTrackBuffer(tracks[i], signal);
+      if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
       buffers[i] = toMono16(await ctx.decodeAudioData(raw));
       done++;
       if (seq === playSeq && tracks.length > 4)
@@ -3664,9 +3713,14 @@ async function buildChapterWithBismillah(surah, ch, seq) {
   if (chapterMergedCache && chapterMergedCache.key === key) return chapterMergedCache;
   const pre = bismillahTracks(player.mode);
   const ctx = getAudioCtx();
+  mergeAbort = new AbortController();
+  const signal = mergeAbort.signal;
   const parts = [];
-  for (const tr of pre) parts.push(toMono16(await ctx.decodeAudioData(await fetchTrackBuffer(tr))));
-  const res = await fetch(ch.url);
+  for (const tr of pre) {
+    if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
+    parts.push(toMono16(await ctx.decodeAudioData(await fetchTrackBuffer(tr, signal))));
+  }
+  const res = await fetch(ch.url, { signal });
   if (!res.ok) throw new Error("chapter fetch " + res.status);
   parts.push(toMono16(await ctx.decodeAudioData(await res.arrayBuffer())));
   if (seq !== playSeq) throw new Error("cancelled");
@@ -3728,10 +3782,10 @@ function playStep(surah, ayah, stage, part = 1) {
   setMediaSession();
   updatePlayerUi();
 }
-function chainFallback(surah, ayah) {
+function chainFallback(surah, ayah, wholeStart) {
   player.triedFallback = true;
   const start = findStep(surah, ayah, 1);
-  if (start !== null && !player.single && start === 1 && needsBismillah(surah))
+  if (start !== null && !player.single && (wholeStart || start === 1) && needsBismillah(surah))
     playStep(surah, 0, player.mode === "bn" ? "bn" : "ar");
   else if (start !== null) playStep(surah, start, player.mode === "bn" ? "bn" : "ar");
   else stopPlayback("অডিও লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।");
@@ -3752,11 +3806,15 @@ async function startPlayback(surah, fromAyah, single) {
   }
   const complete = (window.LITERAL_COMPLETE || []).includes(surah);
   const downloaded = !!offlineState[surah];
+  const wholeStart = !single && fromAyah <= 1;
   try {
     if (single && player.mode === "ar") {
       playStep(surah, start, "ar"); // one file already; nothing to chain
-    } else if (single || player.mode === "bn" || (player.mode === "both" && complete) ||
-               (downloaded && !navigator.onLine)) {
+    } else if (single || player.mode === "bn" ||
+               ((player.mode === "both" && complete) || (downloaded && !navigator.onLine)) &&
+               tracksFor(surah, single ? start : 0).length <= 80) {
+      // Merge cap (QA bug 1): long surahs (Baqara both-mode = ~291
+      // tracks, hundreds of MB WAV) must never merge — chain below.
       // Offline + downloaded: merge the downloaded per-ayah files into
       // one continuous file (lock-screen safe), no chapter stream needed.
       player.preparing = true; player.active = true; player.ayah = start;
@@ -3765,9 +3823,16 @@ async function startPlayback(surah, fromAyah, single) {
       updatePlayerUi();
       const merged = await buildMerged(surah, single ? start : 0, seq);
       if (seq !== playSeq) return;
-      playContinuous(surah, start, "merged", merged.url, merged.segments);
+      playContinuous(surah, start, "merged", merged.url, merged.segments, wholeStart);
+    } else if (player.mode === "both" || (downloaded && !navigator.onLine)) {
+      // Long Arabic+Bengali: per-ayah chain (Arabic then Bengali where
+      // it exists), Bismillah first — no giant merged file, no hang.
+      player.preparing = false;
+      if (wholeStart && needsBismillah(surah))
+        playStep(surah, 0, player.mode === "bn" ? "bn" : "ar");
+      else playStep(surah, start, player.mode === "bn" ? "bn" : "ar");
     } else {
-      // Arabic only, or Arabic+Bengali before the surah is fully literal:
+      // Arabic only:
       // one full-surah stream keeps playing with the screen locked.
       player.preparing = true; player.active = true; player.ayah = start;
       player.stage = "ar";
@@ -3791,7 +3856,7 @@ async function startPlayback(surah, fromAyah, single) {
   } catch (e) {
     if (seq !== playSeq) return;
     player.preparing = false;
-    chainFallback(surah, start);
+    chainFallback(surah, start, wholeStart);
   }
 }
 function playSingleAyah(surah, ayah) {
@@ -3803,6 +3868,7 @@ function playSingleAyah(surah, ayah) {
 }
 function stopPlayback(msg) {
   playSeq++;
+  if (mergeAbort) { try { mergeAbort.abort(); } catch (e) {} mergeAbort = null; }
   bismillahQueue = null;
   playerAudio.pause();
   playerAudio.removeAttribute("src");
@@ -3855,6 +3921,7 @@ function initPlayer() {
       if (player.active && player.surah) startPlayback(player.surah, player.ayah || 1, player.single);
     }));
   $("playSurahBtn").addEventListener("click", () => {
+    if (player.preparing) { stopPlayback("অডিও বন্ধ করা হয়েছে।"); return; }
     if (player.active && !player.single && player.surah === currentSurah &&
         !player.preparing) {
       if (playerAudio.paused) playerAudio.play(); else playerAudio.pause();
@@ -3863,7 +3930,7 @@ function initPlayer() {
     if (currentSurah) startPlayback(currentSurah, 1, false);
   });
   $("playPauseBtn").addEventListener("click", () => {
-    if (player.preparing) return;
+    if (player.preparing) { stopPlayback("অডিও বন্ধ করা হয়েছে।"); return; }
     if (!player.active) {
       if (restoredAudio && restoredAudio.surah === currentSurah) {
         const r = restoredAudio; restoredAudio = null;
@@ -4141,9 +4208,20 @@ async function init() {
     try { place = JSON.parse(localStorage.getItem("aq-place") || "null"); } catch (e) {}
     restorePlace(place, true);
   } else if (m) {
-    // Deep link: put home underneath so phone back returns to the list.
-    history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
-    openSurah(Number(m[1]), m[2] ? Number(m[2]) : undefined);
+    // Reload with hash: if saved exact place is this same surah, restore
+    // it (exact scroll/ayah) instead of the stale hash ayah (QA bug 2).
+    let place = null;
+    try { place = JSON.parse(localStorage.getItem("aq-place") || "null"); } catch (e) {}
+    if (place && place.view === "reader" && place.surah === Number(m[1]) &&
+        (!m[2] || !place.ayah || Math.abs(place.ayah - Number(m[2])) <= 30)) {
+      if (place.homeScrollY) homeScrollY = place.homeScrollY;
+      restorePlace(place, false);
+    } else {
+      // Deep link: put home underneath so phone back returns to the list.
+      history.replaceState({ app: true, view: "home", scrollY: place && place.homeScrollY || 0 }, "", location.pathname);
+      if (place && place.homeScrollY) homeScrollY = place.homeScrollY;
+      openSurah(Number(m[1]), m[2] ? Number(m[2]) : undefined);
+    }
   } else if (location.hash === "#about") {
     history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
     openAbout();
@@ -4194,7 +4272,7 @@ function refreshInstallButtons() {
     b.style.display = ""; // sidebar install row is ALWAYS visible
     if (!(standalone || relatedAppInstalled)) {
       const strong0 = b.querySelector("strong, .opt-main");
-      if (strong0) strong0.textContent = "📲 অ্যাপ ইনস্টল করো";
+      if (strong0) strong0.textContent = "অ্যাপ ইনস্টল করো";
       const sub0 = b.querySelector("small, .opt-sub");
       if (sub0) sub0.textContent = "ফোনের হোম স্ক্রিনে AL QurAn অ্যাপ হিসেবে রাখো";
     }
