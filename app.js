@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.16"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.17"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1611,10 +1611,28 @@ async function fetchSurah(n) {
   }
 }
 
-function wordsHtml(words) {
-  return `<div class="label">শব্দে শব্দে অর্থ (বাংলা · English)</div><div class="words">` +
-    words.map(([ar, bn, en]) => `<span class="word"><span class="w-ar" lang="ar">${esc(ar)}</span><span class="w-bn">${esc(bn)}</span>${en ? `<span class="w-en">${esc(en)}</span>` : ""}</span>`).join("") +
+function wordsHtml(words, surahN, ayahN) {
+  return `<div class="label">শব্দে শব্দে অর্থ (বাংলা · English) — শব্দে চাপ দিলে আরবি উচ্চারণ শুনবে</div><div class="words">` +
+    words.map(([ar, bn, en, pos]) => `<span class="word" role="button" tabindex="0" title="আরবি উচ্চারণ শুনতে চাপ দাও" data-word-audio="${surahN}:${ayahN}:${pos}"><span class="w-ar" lang="ar">${esc(ar)}</span><span class="w-bn">${esc(bn)}</span>${en ? `<span class="w-en">${esc(en)}</span>` : ""}</span>`).join("") +
     `</div>`;
+}
+/* Tap a word card -> that word's Arabic audio (Quran.com wbw files,
+   same source as ayah recitation). */
+let wordAudio = null, wordAudioKey = "";
+function playWordAudio(key, el) {
+  const [s, a, pos] = key.split(":").map(Number);
+  // Every tap replays the word from the start, even rapid repeats.
+  if (wordAudio) { wordAudio.pause(); try { wordAudio.currentTime = 0; } catch (e) {} }
+  document.querySelectorAll(".word.playing-word").forEach((x) => x.classList.remove("playing-word"));
+  if (player.active) stopPlayback();
+  const pad = (n) => String(n).padStart(3, "0");
+  wordAudio = new Audio(`https://audio.qurancdn.com/wbw/${pad(s)}_${pad(a)}_${pad(pos)}.mp3`);
+  wordAudioKey = key;
+  el.classList.add("playing-word");
+  const done = () => el.classList.remove("playing-word");
+  wordAudio.addEventListener("ended", done);
+  wordAudio.addEventListener("error", () => { done(); playerStatus("শব্দের অডিও লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"); });
+  wordAudio.play().catch(done);
 }
 
 function apiWordsText(verse) {
@@ -1695,16 +1713,27 @@ function ayahHtml(surah, verse) {
         const k = normAr(t); if (k && en && !enByAr[k]) enByAr[k] = en;
       });
     });
-    body += wordsHtml(lit.words.map(([ar, bn], i) => [ar, bn,
-      enByAr[normAr(ar)] ||
-      (lit.words.length === apiWords.length ? (verse.enWords || [])[i] || "" : "")]));
+    const usedPos = new Set();
+    body += wordsHtml(lit.words.map(([ar, bn], i) => {
+      // Word-audio position: match this literal word to its API word
+      // (diacritics stripped, in order), else fall back to its index.
+      let pos = apiWords.findIndex((w, j) => !usedPos.has(j) &&
+        [w.text_uthmani, w.text_indopak, w.text].some((t) => normAr(t) === normAr(ar)));
+      if (pos < 0) pos = Math.min(i, Math.max(apiWords.length - 1, 0));
+      usedPos.add(pos);
+      return [ar, bn,
+        enByAr[normAr(ar)] ||
+        (lit.words.length === apiWords.length ? (verse.enWords || [])[i] || "" : ""),
+        pos + 1];
+    }), surahN, ayahN);
     if (lit.note) body += `<div class="note"><b>নোট:</b> ${esc(lit.note)}</div>`;
   } else {
     body += wordsHtml(apiWords.map((w, i) => [
       w.text_indopak || w.text_uthmani || w.text || "",
       (w.translation && w.translation.text) || "",
       (verse.enWords || [])[i] || "",
-    ]));
+      i + 1,
+    ]), surahN, ayahN);
     body += `<p class="pending">এই আয়াতের আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে যোগ করা হবে। উপরেরটা সাধারণ অনুবাদ।</p>`;
   }
   return `<article class="ayah${marked ? " marked" : ""}" id="ayah-${ayahN}">
@@ -1785,6 +1814,12 @@ async function openSurah(n, jumpAyah, opts = {}) {
       b.addEventListener("click", () => openCopyPopup(Number(b.dataset.copy))));
     document.querySelectorAll("[data-share]").forEach((b) =>
       b.addEventListener("click", () => openSharePopup(Number(b.dataset.share))));
+    document.querySelectorAll("[data-word-audio]").forEach((b) => {
+      b.addEventListener("click", () => playWordAudio(b.dataset.wordAudio, b));
+      b.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playWordAudio(b.dataset.wordAudio, b); }
+      });
+    });
     document.querySelectorAll("[data-image]").forEach((b) =>
       b.addEventListener("click", () => openImagePopup(Number(b.dataset.image))));
     document.querySelectorAll("[data-shan]").forEach((b) =>
@@ -1839,7 +1874,7 @@ function closeModal() {
 }
 
 
-/* ---------- Ayah image (v3.42.16) ----------
+/* ---------- Ayah image (v3.42.17) ----------
    Per-ayah shareable picture, first demo design: green radial in light
    mode, black in dark mode, gold double frame, Bismillah (Arabic IndoPak
    + pronunciation) where the surah has one, divider, ayah Arabic in the
