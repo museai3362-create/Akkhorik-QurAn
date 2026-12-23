@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.6"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.7"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1474,7 +1474,7 @@ function resolveLemmaSearch(q) {
   return { ids, occ, byAyah, numsByAyah, totalOcc: occ.length,
     lemmas: ids.map((id) => window.LEMMA_DATA.l[id][0]) };
 }
-/* Search mode (v3.52.6): "normal" expands synonyms (বেহেশত -> জান্নাত);
+/* Search mode (v3.52.7): "normal" expands synonyms (বেহেশত -> জান্নাত);
    "exact" (হুবহু) searches only the typed text — no synonym, spelling
    variant, transliteration or language swap. Inflection of the same
    word still counts (জান্নাত -> জান্নাতে/জান্নাতের). Mode is remembered
