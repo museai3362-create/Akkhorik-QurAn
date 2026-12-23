@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.3"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.4"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -566,7 +566,7 @@ function pushNav(state) {
 function replaceNav(state) {
   history.replaceState({ app: true, scrollY: window.scrollY, ...state }, "", navUrl(state));
 }
-function goHome(scrollY = 0, glow = false) {
+function goHome(scrollY = 0, glow = false, forceTop = false) {
   closeModalUi();
   // Home URL must not keep #surah-… or reload reopens the surah (QA 7).
   try {
@@ -578,7 +578,7 @@ function goHome(scrollY = 0, glow = false) {
   const q = $("searchInput") ? $("searchInput").value : "";
   renderList(q); // refresh per-surah reading % after reading
   const fromSearch = !!(glow && searchReturn && q.trim() === searchReturn.q);
-  const target = fromSearch ? searchReturn.scrollY
+  const target = forceTop ? 0 : fromSearch ? searchReturn.scrollY
     : (scrollY != null && scrollY > 0 ? scrollY : (homeScrollY || 0));
   show("homeView", target);
   if (fromSearch) restoreSearchReturn();
@@ -617,7 +617,7 @@ function goHomeFromTitle() {
     const box = $("searchResults");
     const searching = (inp && inp.value.trim()) ||
       (box && !box.classList.contains("hidden") && box.innerHTML.trim());
-    if (!searching) { homeScrollY = window.scrollY; return; } // already home: stay
+    if (!searching) { homeScrollY = 0; window.scrollTo({ top: 0, behavior: "smooth" }); return; } // হোম বাটন: একদম উপরে
     // Search results are showing on the home view: হোম must clear the
     // search and land on the plain home list at the top (v3.36.0 fix).
     searchSeq++; clearTimeout(searchTimer); searchReturn = null;
@@ -634,8 +634,9 @@ function goHomeFromTitle() {
   openSeq++; // cancel any pending async surah load
   setSidebarUi(false);
   closeModalUi();
-  replaceNav({ view: "home", scrollY: homeScrollY || 0 });
-  goHome(homeScrollY || 0, fromReader);
+  homeScrollY = 0;
+  replaceNav({ view: "home", scrollY: 0 });
+  goHome(0, false, true); // হোম বাটন/শিরোনাম: উপরে; ব্রাউজার ব্যাক আলাদা (onPopState)
 }
 function openAbout() {
   if (currentView === "aboutView") return;
@@ -1141,7 +1142,7 @@ function updatePickerRange() {
   const range = $("pickerAyahRange"), input = $("pickerAyahInput");
   if (!s || !range || !input) return;
   range.textContent = `সূরা ${s.bn} — মোট ${bnNum(s.ayahs)}টি আয়াত (১–${bnNum(s.ayahs)})`;
-  input.setAttribute("aria-label", `আয়াত নম্বর, ১ থেকে ${s.ayahs}`);
+  input.setAttribute("aria-label", `আয়াত নম্বর, ১ থেকে ${bnNum(s.ayahs)}`);
 }
 function selectPickerSurah(n, opts = {}) {
   const s = surahs.find((x) => x.n === n);
@@ -1785,6 +1786,23 @@ function splitWordCards(litWords, apiWords, enWords) {
     i + 1,
   ]);
 }
+/* নির্দিষ্ট শব্দার্থ সংশোধন (ব্যবহারকারীর তালিকা ১২–১৮): API-র
+   English/Bengali gloss যেখানে ভুল, শুধু ওই আয়াতের ওই শব্দেই ঠিক। */
+const WORD_FIXES = {
+  "1:7:4": { en: "on them" },
+  "1:7:6": { bn: "যাদের উপর গজব পড়েছে" },
+  "2:255:46": { bn: "তাঁকে ক্লান্ত করে না" },
+  "55:6:1": { en: "And the plant/herb" },
+  "67:16:5": { en: "that" },
+  "78:29:4": { bn: "লিপিবদ্ধ করে" },
+  "55:31:1": { bn: "শীঘ্রই আমরা তোমাদের প্রতি মনোনিবেশ করব" },
+};
+function applyWordFixes(cards, surahN, ayahN) {
+  return cards.map((c) => {
+    const f = WORD_FIXES[`${surahN}:${ayahN}:${c[3]}`];
+    return f ? [c[0], f.bn || c[1], f.en || c[2], c[3]] : c;
+  });
+}
 function apiWordCards(apiWords, enWords) {
   return apiWords.map((w, i) => [
     w.text_indopak || w.text_uthmani || w.text || "",
@@ -1816,15 +1834,15 @@ function ayahHtml(surah, verse) {
   const arabicCopy = verse.text_uthmani || arabicDisplay;
 
   const apiWords = (verse.words || []).filter((w) => w.char_type_name === "word");
-  const wordCards = lit
+  const wordCards = applyWordFixes(lit
     ? (apiWords.length ? splitWordCards(lit.words, apiWords, verse.enWords)
         : lit.words.map(([ar, bn], i) => [ar, bn, "", i + 1]))
-    : apiWordCards(apiWords, verse.enWords);
+    : apiWordCards(apiWords, verse.enWords), surahN, ayahN);
   currentData[ayahN] = {
     wordCards,
     fields: {
-      bismillah: !!surah.bismillah && !(surahN === 1 && ayahN === 1),
-      arabic: arabicCopy,
+      bismillah: surahN !== 9 && !(surahN === 1 && ayahN === 1),
+      arabic: arabicDisplay,
       pron: lit ? lit.pron : "",
       bn: lit ? lit.literal : bnGeneral,
       en: litEn || enGeneral,
@@ -1858,7 +1876,8 @@ function ayahHtml(surah, verse) {
     surah, ayahN,
   };
 
-  let body = `<div class="arabic" lang="ar" dir="rtl">${esc(arabicDisplay)}</div>`;
+  const arabicClean = arabicDisplay.replace(/[\uE000-\uF8FF\u06DD\u06DE]/g, "").trim();
+  let body = `<div class="arabic" lang="ar" dir="rtl">${esc(arabicClean)} <span class="ayah-end" aria-label="আয়াত ${bnNum(ayahN)} শেষ">﴿${bnNum(ayahN)}﴾</span></div>`;
   if (lit) body += `<div class="label">বাংলা উচ্চারণ</div><p class="pron">${esc(lit.pron)}</p>`;
   if (lit) {
     body += `<div class="label">আক্ষরিক অনুবাদ (বাংলা)</div><p class="literal">${esc(lit.literal)}</p>`;
@@ -1909,6 +1928,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
   fillAyahSelect($("readerAyahSelect"), s.ayahs, jumpAyah || 1);
   $("readerMeta").innerHTML = `<span class="reader-ar" lang="ar">${s.ar}</span><span class="reader-info">${bnNum(s.ayahs)} আয়াত · ${s.revelation || ""}</span><span class="badge-row center-row">${literalBadge(n)}</span>`;
   updateReaderReadProgress(n);
+  if (typeof refreshModeButtons === "function") refreshModeButtons();
   $("prevSurahBtn").disabled = n <= 1;
   $("nextSurahBtn").disabled = n >= 114;
   $("ayahList").innerHTML = '<div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div>';
@@ -2170,7 +2190,11 @@ function openCopyPopup(ayahN) {
   const rows = COPY_LABELS.map(([key, label]) => {
     let disabled = "", note = "", checked = "checked";
     if (key === "pron" && !d.hasPron) { disabled = "disabled"; checked = ""; note = " (এই আয়াতে এখনো যোগ হয়নি)"; }
-    if (key === "bismillah" && !d.fields.bismillah) { disabled = "disabled"; checked = ""; note = " (এই সূরায় বিসমিল্লাহ নেই)"; }
+    if (key === "bismillah" && !d.fields.bismillah) { disabled = "disabled"; checked = "";
+      note = d.surah.n === 9 ? " (সূরা তাওবায় বিসমিল্লাহ নেই)"
+        : " (এই আয়াতটাই বিসমিল্লাহ — ১:১)"; }
+    if (key === "bismillah" && d.surah.n === 1 && d.ayahN > 1)
+      note = " (ফাতিহায় বিসমিল্লাহ ১:১ আয়াত হিসেবে আছে)";
     if (key === "bn") note = d.bnLiteral ? " (আক্ষরিক)" : " (সাধারণ)";
     if (key === "en") note = d.enLiteral ? " (আক্ষরিক)" : " (সাধারণ)";
     return `<label class="copy-row${disabled ? " off" : ""}">
@@ -3396,6 +3420,7 @@ const pad3 = (n) => String(n).padStart(3, "0");
    audio not added yet until their audio is generated and uploaded. */
 const hasBnAudio = (s, a) => !!window.LITERAL[`${s}:${a}`] &&
   (s >= 85 || s === 1 || (s === 2 && a === 255) || (s === 39 && a === 68));
+const surahHasBnAudio = (s) => s === 1 || s >= 85 || s === 2 || s === 39;
 const bnPartCount = (s, a) => (window.BN_AUDIO_PARTS || {})[`${s}:${a}`] || 1;
 const bnAudioUrl = (s, a, part = 1) => bnPartCount(s, a) > 1
   ? `audio/bn-v2/${pad3(s)}${pad3(a)}-${part}.mp3`
@@ -3441,7 +3466,7 @@ function playingStatus() {
   }
   let note = "";
   if (player.mode === "both" && player.stage === "ar" && !hasBnAudio(player.surah, player.ayah))
-    note = " (এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি)";
+    note = " (বাংলা অডিও শীঘ্রই আসছে — এখন শুধু আরবি)";
   playerStatus(`▶ সূরা ${surahName(player.surah)} · আয়াত ${bnNum(player.ayah)} · ${stageLabel(player.stage)}${note} · স্ক্রিন লক করলেও চলবে`);
 }
 
@@ -3479,8 +3504,27 @@ function nextStep() {
   if (next === null) return null;
   return { ayah: next, stage: player.mode === "bn" ? "bn" : "ar", part: 1 };
 }
+function refreshModeButtons() {
+  const hasBn = surahHasBnAudio(currentSurah || player.surah || 1);
+  document.querySelectorAll("[data-mode]").forEach((b) => {
+    const mode = b.dataset.mode;
+    b.disabled = mode === "bn" && !hasBn;
+    b.title = mode === "bn" && !hasBn ? "বাংলা অডিও শীঘ্রই আসছে"
+      : mode === "both" && !hasBn ? "বাংলা অডিও শীঘ্রই আসছে — এখন শুধু আরবি চলবে" : "";
+    if (mode === "bn") b.textContent = hasBn ? "শুধু বাংলা" : "বাংলা শীঘ্রই আসছে";
+    if (mode === "both") b.textContent = hasBn ? "আরবি+বাংলা" : "আরবি (বাংলা শীঘ্রই)";
+  });
+  if (!player.active && !hasBn)
+    playerStatus("বাংলা অডিও শীঘ্রই আসছে — এই সূরায় এখন শুধু আরবি তিলাওয়াত চলবে।");
+  else if (!player.active)
+    playerStatus("আরবি সব আয়াতে · বাংলা আক্ষরিক অডিও যেখানে যোগ হয়েছে সেখানে।");
+}
 function updatePlayerUi() {
   document.body.classList.toggle("player-active", !!player.active);
+  refreshModeButtons();
+  const panel = document.querySelector(".player-panel");
+  if (player.active && panel)
+    document.body.style.setProperty("--player-space", (panel.offsetHeight + 16) + "px");
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.classList.toggle("on", b.dataset.mode === player.mode));
   $("playPauseBtn").textContent = player.active && !playerAudio.paused ? "⏸" : "▶";
@@ -3556,9 +3600,12 @@ function syncFromTime() {
   const seg = segmentAt(playerAudio.currentTime);
   if (!seg) return;
   if (seg.ayah !== player.ayah || seg.stage !== player.stage) {
+    const finishedAyah = player.ayah;
     player.ayah = seg.ayah;
     player.stage = seg.stage;
-    if (!playerAudio.paused && player.ayah > 0) markRead(player.surah, player.ayah);
+    // আগের আয়াত শেষ হলেই পড়া গোনা (শুরু হলেই নয়)
+    if (!playerAudio.paused && finishedAyah > 0 && seg.ayah !== finishedAyah)
+      markRead(player.surah, finishedAyah);
     playingStatus();
     setMediaSession();
   }
@@ -3590,7 +3637,6 @@ function playContinuous(surah, ayah, kind, url, segments, wholeStart) {
   if (seg && seg.start > 0.05) { playerAudio.addEventListener("loadedmetadata", () => { try { playerAudio.currentTime = seg.start + 0.01; } catch (e) {} }, { once: true }); }
   const p = playerAudio.play();
   if (p) p.catch(() => playerStatus("অডিও চালানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"));
-  if (player.ayah > 0) markRead(surah, player.ayah);
   playingStatus();
   setMediaSession();
   updatePlayerUi();
@@ -3803,7 +3849,6 @@ function playStep(surah, ayah, stage, part = 1) {
   playerAudio.src = track.url;
   const p = playerAudio.play();
   if (p) p.catch(() => playerStatus("অডিও চালানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"));
-  if (ayah > 0) markRead(surah, ayah);
   playingStatus();
   const nx = nextStep();
   if (nx) preloadAudio.src = trackFor(player.surah, nx.ayah, nx.stage, nx.part).url;
@@ -3980,9 +4025,12 @@ function initPlayer() {
   playerAudio.addEventListener("ended", () => {
     if (player.kind === "bismillah") { advanceBismillahQueue(); return; }
     if (player.kind !== "chain") {
+      if (player.ayah > 0) markRead(player.surah, player.ayah);
       stopPlayback(player.single ? "আয়াত শেষ।" : "সূরা শেষ। আলহামদুলিল্লাহ।");
       return;
     }
+    if (player.ayah > 0 && player.stage !== "ar") markRead(player.surah, player.ayah);
+    else if (player.ayah > 0 && player.mode === "ar") markRead(player.surah, player.ayah);
     const nx = nextStep();
     if (nx) playStep(player.surah, nx.ayah, nx.stage, nx.part);
     else stopPlayback(player.single ? "আয়াত শেষ।" : "সূরা শেষ। আলহামদুলিল্লাহ।");
@@ -4141,7 +4189,9 @@ async function init() {
     // changing #surah-2-255 in the address bar must open that ayah.
     const hm = location.hash.match(/^#surah-(\d+)(?:-(\d+))?$/);
     if (hm) {
-      const sn = Number(hm[1]), an = hm[2] ? Number(hm[2]) : undefined;
+      const sn = Number(hm[1]);
+      const sObj = surahs.find((x) => x.n === sn);
+      const an = hm[2] ? Math.min(Math.max(Number(hm[2]), 1), sObj ? sObj.ayahs : Number(hm[2])) : undefined;
       if (sn >= 1 && sn <= 114) {
         if (currentView === "readerView" && renderedSurah === sn && an)
           scheduleLanding(an, true, null);
@@ -4229,26 +4279,26 @@ async function init() {
   let justUpdated = null;
   try { justUpdated = JSON.parse(localStorage.getItem("aq-just-updated") || "null"); } catch (e) {}
   const m = location.hash.match(/^#surah-(\d+)(?:-(\d+))?$/);
-  if (justUpdated && cmpVersion(APP_VERSION, justUpdated.version) >= 0) {
+  if (!m && justUpdated && cmpVersion(APP_VERSION, justUpdated.version) >= 0) {
     // Just updated: go back to exactly where he was before the reload.
     try { localStorage.removeItem("aq-just-updated"); } catch (e) {}
     let place = null;
     try { place = JSON.parse(localStorage.getItem("aq-place") || "null"); } catch (e) {}
     restorePlace(place, true);
   } else if (m) {
-    // Reload with hash: if saved exact place is this same surah, restore
-    // it (exact scroll/ayah) instead of the stale hash ayah (QA bug 2).
+    // ডিপ লিংক/রিফ্রেশ: URL-এর হ্যাশই শেষ কথা — সেভ করা জায়গা দিয়ে
+    // বদলানো যাবে না। হোম নিচে থাকে, ব্যাক দিলে তালিকায় ফেরে।
     let place = null;
     try { place = JSON.parse(localStorage.getItem("aq-place") || "null"); } catch (e) {}
-    if (place && place.view === "reader" && place.surah === Number(m[1]) &&
-        (!m[2] || !place.ayah || Math.abs(place.ayah - Number(m[2])) <= 30)) {
-      if (place.homeScrollY) homeScrollY = place.homeScrollY;
-      restorePlace(place, false);
-    } else {
-      // Deep link: put home underneath so phone back returns to the list.
+    const sn = Number(m[1]);
+    const sObj = surahs.find((x) => x.n === sn);
+    if (sObj) {
+      const an = m[2] ? Math.min(Math.max(Number(m[2]), 1), sObj.ayahs) : undefined;
       history.replaceState({ app: true, view: "home", scrollY: place && place.homeScrollY || 0 }, "", location.pathname);
       if (place && place.homeScrollY) homeScrollY = place.homeScrollY;
-      openSurah(Number(m[1]), m[2] ? Number(m[2]) : undefined);
+      openSurah(sn, an, { flash: !!an });
+    } else {
+      replaceNav({ view: "home", scrollY: 0 });
     }
   } else if (location.hash === "#about") {
     history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
@@ -4293,6 +4343,9 @@ function isInstalledApp() {
 }
 function refreshInstallButtons() {
   removeHomeInstallCards();
+  // ইনস্টল প্রম্পট হাতে থাকা মানেই এখনো ইনস্টল হয়নি — তখন
+  // getInstalledRelatedApps-এর পুরনো/ভুল ফল বিশ্বাস করা যাবে না।
+  if (deferredInstall || window.__installPrompt) relatedAppInstalled = false;
   const standalone = isInstalledApp();
   ["sidebarInstallBtn"].forEach((id) => {
     const b = $(id); if (!b) return;
@@ -4316,7 +4369,8 @@ async function checkRelatedInstalled() {
   try {
     if (navigator.getInstalledRelatedApps) {
       const apps = await navigator.getInstalledRelatedApps();
-      if (apps && apps.length) relatedAppInstalled = true;
+      if (apps && apps.length && !deferredInstall && !window.__installPrompt)
+        relatedAppInstalled = true;
     }
   } catch (e) { /* not supported */ }
   refreshInstallButtons();

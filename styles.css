@@ -2186,3 +2186,17 @@ html.dark .search-more{color:#f3d97b;background:#0a0a0a}
 .word.hit-word{outline:2.5px solid #c9920e;outline-offset:1px;background:#fff3c4}
 html.dark .word.hit-word{background:#3a2c00;outline-color:#d4af37}
 .word:active{transform:scale(.97)}
+
+/* ---------- v3.52.4 bug fixes ---------- */
+.ayah-end{font-family:"AlQuran IndoPak","Amiri Quran",serif;color:var(--gold-dark);white-space:nowrap}
+.copy-preview{font-family:"AlQuran IndoPak","BnDigit","Hind Siliguri","Noto Sans Bengali",sans-serif}
+.player-modes button:disabled{opacity:.55;cursor:not-allowed}
+html.dark .bm-move{background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
+@media(max-width:520px){
+  .fontbar{flex-wrap:wrap;justify-content:center;border-radius:20px;max-width:100%}
+  .fontbar button{padding:4px 9px}
+  .fontbar .no-arabic-btn{white-space:nowrap;flex:none}
+  .no-arabic-state{white-space:nowrap}
+  body.player-active .player-panel{width:calc(100% - 12px)}
+  body.player-active .player-modes button{font-size:11.5px;padding:5px 2px;white-space:normal;line-height:1.25}
+}

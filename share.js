@@ -158,7 +158,10 @@ function openSharePopup(ayahN) {
   const textRows = COPY_LABELS.map(([key, label]) => {
     let disabled = "", note = "", checked = "checked";
     if (key === "pron" && !d.hasPron) { disabled = "disabled"; checked = ""; note = " (এই আয়াতে এখনো যোগ হয়নি)"; }
-    if (key === "bismillah" && !d.fields.bismillah) { disabled = "disabled"; checked = ""; note = " (এই সূরায় বিসমিল্লাহ নেই)"; }
+    if (key === "bismillah" && !d.fields.bismillah) { disabled = "disabled"; checked = "";
+      note = surahN === 9 ? " (সূরা তাওবায় বিসমিল্লাহ নেই)" : " (এই আয়াতটাই বিসমিল্লাহ — ১:১)"; }
+    if (key === "bismillah" && surahN === 1 && ayahN > 1)
+      note = " (ফাতিহায় বিসমিল্লাহ ১:১ আয়াত হিসেবে আছে)";
     if (key === "bn") note = d.bnLiteral ? " (আক্ষরিক)" : " (সাধারণ — লেখায় উল্লেখ থাকবে)";
     if (key === "en") note = d.enLiteral ? " (আক্ষরিক)" : " (সাধারণ — লেখায় উল্লেখ থাকবে)";
     return `<label class="copy-row${disabled ? " off" : ""}">

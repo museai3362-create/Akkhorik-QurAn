@@ -138,16 +138,10 @@ function setupReadTracking(n) {
         (en.intersectionRect.height >= Math.min(120, en.target.offsetHeight * 0.25) ||
          en.intersectionRatio >= 0.2);
       if (enough && currentView === "readerView" && renderedSurah === n) {
+        // শুধু পর্দায় দেখা গেলেই "পড়া" নয় (ফাতিহা খুললেই ৪/৭ হয়ে যেত)।
+        // পড়া গোনা হয় শুধু বর্তমান পড়ার আয়াতে থামলে (trackReadingAyah)
+        // অথবা অডিওতে আয়াত শেষ হলে।
         visibleAyahs.add(ayah);
-        if (!readTimers.has(ayah)) {
-          // Dwell ~2.5s: scrolling fast past an ayah does not mark it read.
-          readTimers.set(ayah, setTimeout(() => {
-            readTimers.delete(ayah);
-            if (visibleAyahs.has(ayah) && currentView === "readerView" && renderedSurah === n &&
-                Date.now() > (window.__aqLandingUntil ? window.__aqLandingUntil() : 0))
-              markRead(n, ayah);
-          }, 2500));
-        }
       } else if (!en.isIntersecting) {
         // Only leaving the screen cancels dwell. A threshold crossing
         // while still partly visible must not cancel it (v3.42.6 bug:
