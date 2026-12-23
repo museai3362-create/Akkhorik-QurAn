@@ -175,7 +175,6 @@ function capturePlace(reason) {
     panel: currentView === "panelView" ? currentPanel : null,
     surah: currentSurah, ayah, scrollY: window.scrollY,
     homeAnchorSurah: homeAnchorSurah || null,
-    homeScrollY: homeScrollY || 0,
     homeSearch: $("searchInput") ? $("searchInput").value : "",
     surahSearch: $("surahSearchInput") ? $("surahSearchInput").value : "",
     searchReturn: searchReturn || null,
@@ -235,7 +234,6 @@ async function restorePlace(place, afterUpdate) {
       updatePlayerUi();
     }
     if (place.homeAnchorSurah) homeAnchorSurah = place.homeAnchorSurah;
-    if (place.homeScrollY) homeScrollY = place.homeScrollY;
     if (place.view === "reader" && place.surah) {
       history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
       // Exact scroll, not just the ayah top: he lands mid-ayah exactly

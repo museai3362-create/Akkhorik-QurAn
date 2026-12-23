@@ -12,7 +12,7 @@
     ORDER.forEach(function (key) {
       if (!selected[key]) return;
       var v = fields[key];
-      if (v === undefined || v === null || v === "" || v === false) return;
+      if (v === undefined || v === null || v === "") return;
       if (key === "bismillah") lines.push("بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ");
       else if (key === "surahNo") meta.push("সূরা নং: " + v);
       else if (key === "surahName") meta.push("সূরার নাম: " + v);
