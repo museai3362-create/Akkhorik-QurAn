@@ -2174,10 +2174,3 @@ html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
   border:1.5px solid var(--gold);
 }
 html.dark .search-more{color:#f3d97b;background:#0a0a0a}
-
-/* Ayah image preview (v3.42.16) */
-.ayah-img-preview{display:block;width:auto;max-width:100%;max-height:60vh;height:auto;margin:10px auto 4px;border-radius:18px}
-
-.word{cursor:pointer}
-.word.playing-word{outline:2.5px solid var(--gold,#d4af37);outline-offset:1px}
-.word:active{transform:scale(.97)}
