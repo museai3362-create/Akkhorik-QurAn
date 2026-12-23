@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.42.17"; // SINGLE source of truth for running version
+const APP_VERSION = "3.42.18"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1629,10 +1629,74 @@ function playWordAudio(key, el) {
   wordAudio = new Audio(`https://audio.qurancdn.com/wbw/${pad(s)}_${pad(a)}_${pad(pos)}.mp3`);
   wordAudioKey = key;
   el.classList.add("playing-word");
-  const done = () => el.classList.remove("playing-word");
-  wordAudio.addEventListener("ended", done);
-  wordAudio.addEventListener("error", () => { done(); playerStatus("শব্দের অডিও লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"); });
-  wordAudio.play().catch(done);
+  const mine = wordAudio;
+  const done = () => { if (wordAudio === mine) el.classList.remove("playing-word"); };
+  mine.addEventListener("ended", done);
+  mine.addEventListener("error", () => { if (wordAudio !== mine) return; done(); playerStatus("শব্দের অডিও লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।"); });
+  mine.play().catch(done);
+}
+
+/* One card per single Arabic word. Early handcrafted literal entries
+   sometimes group 2-3 words in one card (e.g. 112:3 لَمْ يَلِدْ), so a
+   tap played only the first word's audio and the rest were unreachable.
+   Cards are therefore built from the API word list (one entry per word,
+   each with its own word-audio position), and the literal Bengali meaning
+   is aligned onto them: a literal entry covering exactly one API word
+   keeps its literal meaning; a grouped entry is split and each word
+   gets its own Bengali/English meaning from the saved surah data. */
+function splitWordCards(litWords, apiWords, enWords) {
+  const norm = (s) => String(s || "")
+    .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "")
+    .replace(/[ٱآأإ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+    .replace(/[^\u0621-\u064A]/g, "");
+  const L = (litWords || []).map((w) => norm(w[0]));
+  const A = apiWords.map((w) => norm(w.text_uthmani || w.text_indopak || w.text));
+  const n = L.length, m = A.length, INF = 1e9;
+  const dp = Array.from({ length: n + 1 }, () => Array(m + 1).fill(INF));
+  const par = new Map(); dp[0][0] = 0;
+  const moves = [[1, 1], [1, 2], [1, 3], [2, 1], [3, 1], [1, 0], [0, 1]];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+    const c = dp[i][j]; if (c >= INF) continue;
+    for (const [a, b] of moves) {
+      if (i + a > n || j + b > m) continue;
+      const exact = a && b &&
+        L.slice(i, i + a).join("") === A.slice(j, j + b).join("");
+      const nc = c + (exact ? 0 : (a && b ? 2 : 3));
+      if (nc < dp[i + a][j + b]) {
+        dp[i + a][j + b] = nc; par.set((i + a) + "," + (j + b), [i, j, a, b]);
+      }
+    }
+  }
+  const bnOf = Array(m).fill(null), arOf = Array(m).fill(null);
+  let cur = [n, m];
+  while (cur[0] || cur[1]) {
+    const p = par.get(cur[0] + "," + cur[1]); if (!p) break;
+    const [i, j, a, b] = p;
+    if (a === 1 && b === 1) { bnOf[j] = litWords[i][1]; arOf[j] = litWords[i][0]; }
+    else if (a > 1 && b === 1) {
+      bnOf[j] = litWords.slice(i, i + a).map((w) => w[1]).join(" ");
+      arOf[j] = litWords.slice(i, i + a).map((w) => w[0]).join(" ");
+    }
+    // a===1,b>1: grouped literal entry split — per-word meaning below.
+    cur = [i, j];
+  }
+  // Word-audio files are numbered by word position (i+1). The API's
+  // audio_url numbers skip at pause marks and 404 (verified: 2:255
+  // word 50 is file 050, not the audio_url's 058) — never use them.
+  return apiWords.map((w, i) => [
+    arOf[i] || (w.text_uthmani || w.text_indopak || w.text || "").trim(),
+    bnOf[i] !== null ? bnOf[i] : ((w.translation && w.translation.text) || ""),
+    (enWords || [])[i] || "",
+    i + 1,
+  ]);
+}
+function apiWordCards(apiWords, enWords) {
+  return apiWords.map((w, i) => [
+    w.text_indopak || w.text_uthmani || w.text || "",
+    (w.translation && w.translation.text) || "",
+    (enWords || [])[i] || "", i + 1,
+  ]);
 }
 
 function apiWordsText(verse) {
@@ -1702,38 +1766,15 @@ function ayahHtml(surah, verse) {
   }
   const apiWords = (verse.words || []).filter((w) => w.char_type_name === "word");
   if (lit) {
-    // English word meanings come from the saved surah data (enWords),
-    // matched to each literal word by its Arabic (diacritics stripped),
-    // falling back to position when counts line up (QA bug 3).
-    const normAr = (s) => String(s || "").replace(/[\u064B-\u0652\u0670\u0640]/g, "").trim();
-    const enByAr = {};
-    apiWords.forEach((w, i) => {
-      const en = (verse.enWords || [])[i] || "";
-      [w.text_uthmani, w.text_indopak, w.text].forEach((t) => {
-        const k = normAr(t); if (k && en && !enByAr[k]) enByAr[k] = en;
-      });
-    });
-    const usedPos = new Set();
-    body += wordsHtml(lit.words.map(([ar, bn], i) => {
-      // Word-audio position: match this literal word to its API word
-      // (diacritics stripped, in order), else fall back to its index.
-      let pos = apiWords.findIndex((w, j) => !usedPos.has(j) &&
-        [w.text_uthmani, w.text_indopak, w.text].some((t) => normAr(t) === normAr(ar)));
-      if (pos < 0) pos = Math.min(i, Math.max(apiWords.length - 1, 0));
-      usedPos.add(pos);
-      return [ar, bn,
-        enByAr[normAr(ar)] ||
-        (lit.words.length === apiWords.length ? (verse.enWords || [])[i] || "" : ""),
-        pos + 1];
-    }), surahN, ayahN);
+    // One card per single Arabic word (grouped literal entries split),
+    // each with its own meaning and word-audio position.
+    body += wordsHtml(apiWords.length
+      ? splitWordCards(lit.words, apiWords, verse.enWords)
+      : lit.words.map(([ar, bn], i) => [ar, bn, "", i + 1]),
+      surahN, ayahN);
     if (lit.note) body += `<div class="note"><b>নোট:</b> ${esc(lit.note)}</div>`;
   } else {
-    body += wordsHtml(apiWords.map((w, i) => [
-      w.text_indopak || w.text_uthmani || w.text || "",
-      (w.translation && w.translation.text) || "",
-      (verse.enWords || [])[i] || "",
-      i + 1,
-    ]), surahN, ayahN);
+    body += wordsHtml(apiWordCards(apiWords, verse.enWords), surahN, ayahN);
     body += `<p class="pending">এই আয়াতের আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে যোগ করা হবে। উপরেরটা সাধারণ অনুবাদ।</p>`;
   }
   return `<article class="ayah${marked ? " marked" : ""}" id="ayah-${ayahN}">
@@ -1874,7 +1915,7 @@ function closeModal() {
 }
 
 
-/* ---------- Ayah image (v3.42.17) ----------
+/* ---------- Ayah image (v3.42.18) ----------
    Per-ayah shareable picture, first demo design: green radial in light
    mode, black in dark mode, gold double frame, Bismillah (Arabic IndoPak
    + pronunciation) where the surah has one, divider, ayah Arabic in the
