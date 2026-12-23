@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.2"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.3"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -54,6 +54,11 @@ function applyNoArabic() {
     const s = b.querySelector(".no-arabic-state");
     if (s) s.textContent = noArabic ? "চালু ✓" : "বন্ধ";
   });
+  // Picker placeholder must not show Arabic in wudu mode (v3.52.3).
+  const pi = document.getElementById("pickerSurahInput");
+  if (pi) pi.placeholder = noArabic
+    ? "সূরার নাম লেখো — যেমন বাকারা, Baqarah, ২"
+    : "সূরার নাম লেখো — যেমন বাকারা, Baqarah, البقرة, ২";
   if (typeof invalidateReadingTops === "function") invalidateReadingTops();
 }
 function toggleNoArabic() {
@@ -104,6 +109,8 @@ function literalBadge(n) {
 const DIFF_CATS = {
   tense: "কাল বদল", word: "শব্দ বদল", added: "শব্দ যোগ",
   omitted: "শব্দ বাদ", voice: "বাচ্য বদল", meaning: "অর্থের দিক বদল",
+  direction: "দিক বদল", passive: "কর্মবাচ্য বদল",
+  number: "বচন বদল", person: "পুরুষ বদল",
 };
 const diffOf = (key) => (window.DIFF || {})[key] || null;
 const diffCount = () => Object.keys(window.DIFF || {}).length;
@@ -203,10 +210,14 @@ function diffHighlight(litText, stdText, litQuote, stdQuote) {
     });
   };
   const brA = bracketed(A), brB = bracketed(B);
+  // v3.52.3: an unmatched (LCS) occurrence inside the quote IS a
+  // difference even when the same word also occurs elsewhere in the
+  // other text (direction/passive/number/person changes repeat words);
+  // the old norms-set check suppressed exactly those highlights.
   let litHi = A.map((t, i) => i).filter((i) =>
-    A[i].norm && inR(qa, i) && !ma.has(i) && (brA[i] || !normsB.has(A[i].norm)));
+    A[i].norm && inR(qa, i) && !ma.has(i));
   let stdHi = B.map((t, i) => i).filter((i) =>
-    B[i].norm && inR(qb, i) && !mb.has(i) && (brB[i] || !normsA.has(B[i].norm)));
+    B[i].norm && inR(qb, i) && !mb.has(i));
   // If only one side got highlights (quote given for one side/language
   // only), highlight the other side's counterpart words: those between
   // the same matched anchors that surround the highlighted run.
@@ -232,12 +243,12 @@ function diffHighlight(litText, stdText, litQuote, stdQuote) {
   if (!litHi.length && stdHi.length) {
     const cp = counterpart(stdHi, "B");
     litHi = A.map((t, i) => i).filter((i) =>
-      cp.has(i) && A[i].norm && !ma.has(i) && (brA[i] || !normsB.has(A[i].norm)));
+      cp.has(i) && A[i].norm && !ma.has(i));
   }
   if (!stdHi.length && litHi.length) {
     const cp = counterpart(litHi, "A");
     stdHi = B.map((t, i) => i).filter((i) =>
-      cp.has(i) && B[i].norm && !mb.has(i) && (brB[i] || !normsA.has(B[i].norm)));
+      cp.has(i) && B[i].norm && !mb.has(i));
   }
   const render = (toks, hi) => {
     const set = new Set(hi);
@@ -1382,6 +1393,7 @@ const BN_LEMMA_TERMS = {
   "কোরআন": ["القرآن"], "কুরআন": ["القرآن"],
   "ঈমান": ["الإيمان"], "ইমান": ["الإيمان"], "রহমত": ["الرحمة"],
   "কিতাব": ["الكتاب"],
+  "ark": ["التابوت"], // the Ark/chest occurs exactly twice: 2:248, 20:39
 };
 function lemmaQueryVariants(q) {
   const out = new Set();
@@ -1399,9 +1411,20 @@ function resolveLemmaIds(q) {
   const data = window.LEMMA_DATA;
   if (!data) return null;
   const query = String(q || "").trim();
-  const bn = BN_LEMMA_TERMS[query] ||
-    BN_LEMMA_TERMS[Object.keys(BN_LEMMA_TERMS)
-      .find((k) => normalizeSearch(k) === normalizeSearch(query)) || ""];
+  // Inflected Bengali (জান্নাতে, কিতাবের, সালাতে, নামাজের…) resolves to
+  // the same lemma as the base word, so counts are identical (v3.52.3).
+  const bnBase = (() => {
+    const nq = normalizeSearch(query);
+    for (const k of Object.keys(BN_LEMMA_TERMS)) {
+      const nk = normalizeSearch(k);
+      if (nq === nk) return k;
+      if (nq.startsWith(nk) && ["ে", "তে", "েতে", "এর", "ের", "কে", "র", "য়",
+          "গুলো", "গুলোতে", "গুলোর", "সমূহ", "সমূহে", "সমূহের", "দের",
+          "টি", "টা", "ই", "ও"].includes(nq.slice(nk.length))) return k;
+    }
+    return "";
+  })();
+  const bn = BN_LEMMA_TERMS[query] || BN_LEMMA_TERMS[bnBase];
   const arabicQueries = bn || (/^[\u0600-\u06FF]+$/.test(query) ? [query] : null);
   if (!arabicQueries) return null;
   const ids = new Set();
@@ -1744,7 +1767,10 @@ function splitWordCards(litWords, apiWords, enWords) {
     if (a === 1 && b === 1) { bnOf[j] = litWords[i][1]; arOf[j] = litWords[i][0]; }
     else if (a > 1 && b === 1) {
       bnOf[j] = litWords.slice(i, i + a).map((w) => w[1]).join(" ");
-      arOf[j] = litWords.slice(i, i + a).map((w) => w[0]).join(" ");
+      // One API word = one card: show that single word, never the
+      // joined literal parts (v3.52.3 joined-card fix).
+      arOf[j] = (apiWords[j].text_uthmani || apiWords[j].text_indopak ||
+        apiWords[j].text || "").trim();
     }
     // a===1,b>1: grouped literal entry split — per-word meaning below.
     cur = [i, j];
@@ -1848,7 +1874,7 @@ function ayahHtml(surah, verse) {
     // One card per single Arabic word (grouped literal entries split),
     // each with its own meaning and word-audio position.
     body += wordsHtml(wordCards, surahN, ayahN);
-    if (lit.note) body += `<div class="note"><b>নোট:</b> ${esc(lit.note)}</div>`;
+    if (lit.note) body += `<div class="note"><b>নোট:</b> ${wrapArabicText(esc(lit.note))}</div>`;
   } else {
     body += wordsHtml(wordCards, surahN, ayahN);
     body += `<p class="pending">এই আয়াতের আক্ষরিক অনুবাদ ও বাংলা উচ্চারণ যাচাই করে যোগ করা হবে। উপরেরটা সাধারণ অনুবাদ।</p>`;
@@ -2766,7 +2792,8 @@ function arStrip(n) {
   if (s.length > 3 && s.startsWith("ال")) s = s.slice(2);
   return s;
 }
-const EN_SUFFIX = ["s", "es", "ed", "d", "er", "ers", "est", "ly", "ness", "ment", "ments"]; // no "ing": even→evening, star→staring, land→landing are different words
+const EN_SUFFIX = ["s", "es", "ed", "d", "er", "ers", "est", "ly", "ness", "ment", "ments", "ing"];
+const EN_ING_FALSE = new Set(["evening", "staring", "landing", "king", "thing", "string", "spring", "during"]); // even/star/land + ing are different words
 function hlWordMatch(nWord, nTerm) {
   if (!nWord || !nTerm || nWord.includes(" ") || nTerm.includes(" ")) return false;
   const script = hlScript(nTerm);
@@ -2783,7 +2810,7 @@ function hlWordMatch(nWord, nTerm) {
     // Inflection: সিন্দুকের/নামাজের/বুকের mark for সিন্দুক/নামাজ/বুক, and
     // the reverse for an inflected query. A short stem with a long
     // suffix is a different word (মন in মনোযোগ, দিন in দিনমজুর).
-    const BN_SUFFIX = ["ের", "ে", "এ", "কে", "রা", "দের", "িদের", "েদের", "দেরকে", "তে", "েতে", "\u09DF", "\u09DFের", "\u09DFকে", "গুলো", "গুলোর", "গুলোকে", "গুলোতে", "টি", "টা", "টিকে", "টির", "টিতে", "টার", "টাকে", "খানা", "খানার", "খানাকে", "ি", "র", "সমূহ", "সমূহে", "সমূহের", "গণ", "গণের", "রই", "কেই", "তেই", "েরই", "দেরই", "গুলোরই", "সমূহেরই", "টিরই", "টারই"]; 
+    const BN_SUFFIX = ["ের", "ে", "এ", "কে", "রা", "দের", "িদের", "েদের", "দেরকে", "তে", "েতে", "\u09DF", "\u09DFের", "\u09DFকে", "গুলো", "গুলোর", "গুলোকে", "গুলোতে", "টি", "টা", "টিকে", "টির", "টিতে", "টার", "টাকে", "খানা", "খানার", "খানাকে", "ি", "র", "সমূহ", "সমূহে", "সমূহের", "গণ", "গণের", "রই", "কেই", "তেই", "েরই", "দেরই", "গুলোরই", "সমূহেরই", "টিরই", "টারই", "সমূহকে", "সমূহও", "গুলোয়", "গুলোকেও", "খানায়", "টায়", "টাতে", "টাকেও", "দেরও", "কেও", "তেও", "েতেও", "েরও", "গুলোরও", "সমূহেরও"]; 
     const suf = (long, short) => {
       if (!long.startsWith(short)) return false;
       const rest = long.slice(short.length);
@@ -2831,6 +2858,7 @@ function hlWordMatch(nWord, nTerm) {
       (rest === "es" && /[sxz]$/.test(short)); // bon→bones, tir→tires are not plurals of those stems
     // -es is a plural only after s/x/z/ch/sh: shap→shapes is not.
     if (rest === "es" && !/(s|x|z|ch|sh)$/.test(short)) return false;
+    if (rest === "ing" && (short.length < 4 || EN_ING_FALSE.has(long))) return false;
     return EN_SUFFIX.includes(rest);
   };
   return suf(nWord, nTerm) || suf(nTerm, nWord);
@@ -2926,7 +2954,7 @@ function highlightText(text, q, pron) {
   const toks = pron ? pronTokens(raw) : hlTokens(raw);
   const marked = new Array(toks.length).fill(false);
   for (const term of terms) {
-    const parts = term.split(" ").filter(Boolean);
+    const parts = term.split(/[\s-]+/).filter(Boolean);
     if (parts.length > 1) {
       for (let i = 0; i + parts.length <= toks.length; i++)
         if (parts.every((p, k) => hlWordMatch(toks[i + k].norm, p)))
@@ -3050,7 +3078,7 @@ const HL_EQUIV = [
   // "chest" marked only the English, not صدري / বুকটিকে.
   ["chest", "breast", "বুক", "বক্ষ", "صدر", "الصدر", "صدور", "الصدور"],
   ["chest", "ark", "সিন্দুক", "التابوت", "تابوت"],
-  ["ship", "ark", "নৌকা", "জাহাজ", "الفلك", "فلك"],
+  ["ship", "নৌকা", "জাহাজ", "الفلك", "فلك"],
   ["throne", "আরশ", "সিংহাসন", "العرش", "عرش"],
   ["spirit", "রূহ", "الروح", "روح"],
   ["soul", "self", "আত্মা", "মন", "النفس", "نفس"],

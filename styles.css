@@ -446,7 +446,7 @@ body.player-active .ayah{scroll-margin-bottom:calc(var(--player-space) + 18px)}
 }
 .act-btn:active{background:var(--gold-pale);border-color:var(--gold-soft)}
 .mark-btn{
-  border:1.5px solid var(--line);background:#fff;color:var(--muted);
+  border:1.5px solid var(--line);background:var(--card);color:var(--muted);
   border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:36px;
 }
 .mark-btn.on{background:linear-gradient(135deg,#d9ae55,var(--gold));border-color:var(--gold);color:#2c1f04;font-weight:700}
@@ -866,7 +866,7 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
 .bm-date{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}
 .bm-remove{
   position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;
-  border:1.5px solid var(--line);background:#fff;color:var(--muted);
+  border:1.5px solid var(--line);background:var(--card);color:var(--muted);
   font-size:14px;font-weight:700;cursor:pointer;line-height:1;
 }
 .bm-remove:active{background:var(--gold-pale);color:var(--amber-ink)}
@@ -1951,6 +1951,8 @@ html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
 html.dark #bootSplash{background:#000}
 html.dark ::selection{background:#8a6414;color:#fff}
 html.dark .theme-btn.on,html.dark .opt-theme.on{background:#241c05 !important;color:#ffe98a !important;border-color:var(--gold) !important}
+html.dark .bm-remove{background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
+html.dark .bm-remove:active{background:#241c05;color:#ffe98a}
 
 /* ---------- v3.42.9: Demo Y1 — শান্ত মাল্টিকালার বর্ডার + চাঁদ ----------
    N3b-2 comet distracted reading; user picked Demo Y1 exactly:
