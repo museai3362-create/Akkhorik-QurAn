@@ -68,7 +68,7 @@
 })(typeof window !== "undefined" ? window : globalThis);
 
 // Share popup UI (browser only; uses app.js globals at call time:
-// currentData, COPY_LABELS, openModal, closeModal, esc, bnNum,
+// currentData, FIELD_ALIASES, openModal, closeModal, esc, bnNum,
 // hasBnAudio, bnPartCount, bnAudioUrl, arAudioUrl, arAudioFallback).
 /* ---------- Share popup: text fields + audio files (v2.4.0) ----------
    Checked items go through the phone share sheet (WhatsApp / Imo /
@@ -78,6 +78,7 @@
    text / download audio) cover browsers or apps that cannot take files,
    or that drop the text when files are attached. */
 const shareFileCache = new Map(); // "surah:ayah:kind" -> Promise<File>
+const shareReadyFiles = new Map(); // "surah:ayah:kind" -> File, once prepared
 async function fetchAudioBuffer(url, fallback) {
   try {
     const res = await fetch(url);
@@ -139,7 +140,8 @@ function prepareShareFile(surah, ayah, kind) {
       try { return new File([bytes], name, { type: "audio/mpeg" }); }
       catch (e) { const b = new Blob([bytes], { type: "audio/mpeg" }); b.name = name; return b; }
     })();
-    promise.catch(() => shareFileCache.delete(key)); // allow retry after failure
+    promise.then((file) => shareReadyFiles.set(key, file),
+      () => { shareFileCache.delete(key); shareReadyFiles.delete(key); }); // allow retry after failure
     shareFileCache.set(key, promise);
   }
   return shareFileCache.get(key);
@@ -155,10 +157,13 @@ function openSharePopup(ayahN) {
   const shareFields = { ...d.fields };
   if (!d.bnLiteral && shareFields.bn) shareFields.bn = "সাধারণ অনুবাদ (বাংলা): " + shareFields.bn;
   if (!d.enLiteral && shareFields.en) shareFields.en = "সাধারণ অনুবাদ (English): " + shareFields.en;
-  const textRows = COPY_LABELS.map(([key, label]) => {
+  const textRows = FIELD_ALIASES.map(([key, label]) => {
     let disabled = "", note = "", checked = "checked";
     if (key === "pron" && !d.hasPron) { disabled = "disabled"; checked = ""; note = " (এই আয়াতে এখনো যোগ হয়নি)"; }
-    if (key === "bismillah" && !d.fields.bismillah) { disabled = "disabled"; checked = ""; note = " (এই সূরায় বিসমিল্লাহ নেই)"; }
+    if (key === "bismillah" && !d.fields.bismillah) { disabled = "disabled"; checked = "";
+      note = surahN === 9 ? " (সূরা তাওবায় বিসমিল্লাহ নেই)" : " (এই আয়াতটাই বিসমিল্লাহ — ১:১)"; }
+    if (key === "bismillah" && surahN === 1 && ayahN > 1)
+      note = " (ফাতিহায় বিসমিল্লাহ ১:১ আয়াত হিসেবে আছে)";
     if (key === "bn") note = d.bnLiteral ? " (আক্ষরিক)" : " (সাধারণ — লেখায় উল্লেখ থাকবে)";
     if (key === "en") note = d.enLiteral ? " (আক্ষরিক)" : " (সাধারণ — লেখায় উল্লেখ থাকবে)";
     return `<label class="copy-row${disabled ? " off" : ""}">
@@ -276,16 +281,23 @@ function openSharePopup(ayahN) {
     const text = selectedText();
     const kinds = selectedKinds();
     if (!text && !kinds.length) { $("shareMsg").textContent = "আগে লেখা বা অডিও কিছু একটা চেক মার্ক করো।"; return; }
-    let files = [];
-    if (kinds.length) {
+    // navigator.share must be called synchronously inside the tap:
+    // awaiting anything first (file promise, clipboard) loses the
+    // browser's user activation and share fails with NotAllowedError.
+    // Audio files are prepared when ticked, so take the ready File
+    // objects directly; if one is not ready yet, prepare it now and
+    // ask for a fresh tap.
+    const files = kinds.map((k) => shareReadyFiles.get(`${surahN}:${ayahN}:${k}`));
+    if (files.some((f) => !f)) {
       $("shareMsg").textContent = "অডিও প্রস্তুত হচ্ছে…";
-      try { files = await Promise.all(kinds.map((k) => prepareShareFile(surahN, ayahN, k))); }
+      try { await Promise.all(kinds.map((k) => prepareShareFile(surahN, ayahN, k))); }
       catch (e) {
         $("shareMsg").textContent = "অডিও প্রস্তুত করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।";
         return;
       }
+      $("shareMsg").textContent = "সব প্রস্তুত — এবার আবার “শেয়ার করো” চাপো।";
+      return;
     }
-    const title = `সূরা ${d.surah.bn} · আয়াত ${bnNum(ayahN)}`;
     if (!navigator.share) {
       $("shareMsg").textContent = "এই ব্রাউজারে সরাসরি শেয়ার হয় না। নিচে লেখা কপি করে আর অডিও ডাউনলোড করে পাঠাও।";
       return;
@@ -296,11 +308,13 @@ function openSharePopup(ayahN) {
     }
     // WhatsApp/Imo/Messenger drop the text when a file is attached
     // (v2.4.0 bug: text never arrived). So when text+audio are both
-    // selected, copy the text first; he pastes it after sending audio.
+    // selected, copy the text too; he pastes it after sending audio.
+    // Start the clipboard write and the share in the same tap, without
+    // awaiting either first (see user-activation note above).
     let textCopied = false;
-    if (text) {
-      try { await navigator.clipboard.writeText(text); textCopied = true; } catch (e) { /* note below */ }
-    }
+    const copyPromise = text && navigator.clipboard
+      ? navigator.clipboard.writeText(text).then(() => { textCopied = true; }, () => {})
+      : Promise.resolve();
     // No title in payload: some receiving apps (WhatsApp/Imo/Messenger)
     // keep only the title or first line when title+text are both sent,
     // which dropped everything after Bismillah. Full text only, and it
@@ -309,7 +323,9 @@ function openSharePopup(ayahN) {
     if (text) payload.text = text;
     if (files.length) payload.files = files;
     try {
-      await navigator.share(payload);
+      const sharePromise = navigator.share(payload);
+      await copyPromise;
+      await sharePromise;
       $("shareMsg").textContent = textCopied
         ? "✓ শেয়ার হয়েছে, আর পুরো লেখাটা কপিও করা আছে — চ্যাটে লেখা পুরোটা না গেলে পেস্ট করে পাঠিয়ে দাও।"
         : "✓ শেয়ার হয়ে গেছে";

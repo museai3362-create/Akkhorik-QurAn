@@ -446,7 +446,7 @@ body.player-active .ayah{scroll-margin-bottom:calc(var(--player-space) + 18px)}
 }
 .act-btn:active{background:var(--gold-pale);border-color:var(--gold-soft)}
 .mark-btn{
-  border:1.5px solid var(--line);background:#fff;color:var(--muted);
+  border:1.5px solid var(--line);background:var(--card);color:var(--muted);
   border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;cursor:pointer;min-height:36px;
 }
 .mark-btn.on{background:linear-gradient(135deg,#d9ae55,var(--gold));border-color:var(--gold);color:#2c1f04;font-weight:700}
@@ -866,7 +866,7 @@ body.player-active .toast{bottom:calc(var(--player-space) + 22px + env(safe-area
 .bm-date{display:block;margin-top:5px;color:var(--muted);font-size:12.5px}
 .bm-remove{
   position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;
-  border:1.5px solid var(--line);background:#fff;color:var(--muted);
+  border:1.5px solid var(--line);background:var(--card);color:var(--muted);
   font-size:14px;font-weight:700;cursor:pointer;line-height:1;
 }
 .bm-remove:active{background:var(--gold-pale);color:var(--amber-ink)}
@@ -1951,6 +1951,8 @@ html.dark .surah-card.surah-active,html.dark .search-hit.hit-active{
 html.dark #bootSplash{background:#000}
 html.dark ::selection{background:#8a6414;color:#fff}
 html.dark .theme-btn.on,html.dark .opt-theme.on{background:#241c05 !important;color:#ffe98a !important;border-color:var(--gold) !important}
+html.dark .bm-remove{background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
+html.dark .bm-remove:active{background:#241c05;color:#ffe98a}
 
 /* ---------- v3.42.9: Demo Y1 — শান্ত মাল্টিকালার বর্ডার + চাঁদ ----------
    N3b-2 comet distracted reading; user picked Demo Y1 exactly:
@@ -2184,3 +2186,25 @@ html.dark .search-more{color:#f3d97b;background:#0a0a0a}
 .word.hit-word{outline:2.5px solid #c9920e;outline-offset:1px;background:#fff3c4}
 html.dark .word.hit-word{background:#3a2c00;outline-color:#d4af37}
 .word:active{transform:scale(.97)}
+
+/* ---------- v3.52.4 bug fixes ---------- */
+.ayah-end{font-family:"AlQuran IndoPak","Amiri Quran",serif;color:var(--gold-dark);white-space:nowrap}
+.copy-preview{font-family:"AlQuran IndoPak","BnDigit","Hind Siliguri","Noto Sans Bengali",sans-serif}
+.player-modes button:disabled{opacity:.55;cursor:not-allowed}
+html.dark .bm-move{background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
+@media(max-width:520px){
+  .fontbar{flex-wrap:wrap;justify-content:center;border-radius:20px;max-width:100%}
+  .fontbar button{padding:4px 9px}
+  .fontbar .no-arabic-btn{white-space:nowrap;flex:none}
+  .no-arabic-state{white-space:nowrap}
+  body.player-active .player-panel{width:calc(100% - 12px)}
+  body.player-active .player-modes button{font-size:11.5px;padding:5px 2px;white-space:normal;line-height:1.25}
+}
+
+/* Search mode toggle: সাধারণ / হুবহু (v3.52.6) */
+.search-mode{display:flex;gap:8px;margin:8px 0 4px}
+.search-mode button{flex:1;min-height:44px;padding:10px 12px;border-radius:999px;border:1.5px solid var(--gold,#c9a227);background:var(--card,#fffdf5);color:var(--emerald-900,#07301f);font:inherit;font-weight:600;cursor:pointer}
+.search-mode button.on{background:var(--emerald-800,#0a4d36);color:#f7e7b4;border-color:var(--emerald-800,#0a4d36)}
+.search-mode-switch{min-height:36px;padding:6px 12px;margin-inline-start:6px;border-radius:999px;border:1.5px solid var(--gold,#c9a227);background:var(--card,#fffdf5);color:var(--emerald-900,#07301f);font:inherit;font-weight:600;cursor:pointer}
+html.dark .search-mode button,html.dark .search-mode-switch{background:#0a0a0a;color:#f7e7b4}
+html.dark .search-mode button.on{background:#0a4d36;color:#f7e7b4}

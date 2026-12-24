@@ -25,10 +25,22 @@ const readTimers = new Map();
 const visibleAyahs = new Set();
 
 function saveRead() { try { localStorage.setItem("aq-read", JSON.stringify(readAyahs)); } catch (e) {} }
-function readCount(n) { return (readAyahs[String(n)] || []).length; }
+function readCount(n) {
+  const s = surahs.find((x) => x.n === n);
+  const arr = readAyahs[String(n)] || [];
+  // Only distinct, in-range ayahs count (imports/duplicates must not
+  // push a surah past 100%).
+  return new Set(arr.filter((a) => Number.isInteger(a) && a >= 1 &&
+    (!s || a <= s.ayahs))).size;
+}
 function readPct(n) {
   const s = surahs.find((x) => x.n === n);
-  return s && s.ayahs ? Math.round(readCount(n) / s.ayahs * 100) : 0;
+  if (!s || !s.ayahs) return 0;
+  const c = readCount(n);
+  if (!c) return 0;
+  if (c >= s.ayahs) return 100;
+  // Never a false ১০০% (285/286 rounds to 100) or false ০% (1/286).
+  return Math.min(99, Math.max(1, Math.round(c / s.ayahs * 100)));
 }
 function readProgressHtml(n) {
   const c = readCount(n);
@@ -126,16 +138,10 @@ function setupReadTracking(n) {
         (en.intersectionRect.height >= Math.min(120, en.target.offsetHeight * 0.25) ||
          en.intersectionRatio >= 0.2);
       if (enough && currentView === "readerView" && renderedSurah === n) {
+        // শুধু পর্দায় দেখা গেলেই "পড়া" নয় (ফাতিহা খুললেই ৪/৭ হয়ে যেত)।
+        // পড়া গোনা হয় শুধু বর্তমান পড়ার আয়াতে থামলে (trackReadingAyah)
+        // অথবা অডিওতে আয়াত শেষ হলে।
         visibleAyahs.add(ayah);
-        if (!readTimers.has(ayah)) {
-          // Dwell ~2.5s: scrolling fast past an ayah does not mark it read.
-          readTimers.set(ayah, setTimeout(() => {
-            readTimers.delete(ayah);
-            if (visibleAyahs.has(ayah) && currentView === "readerView" && renderedSurah === n &&
-                Date.now() > (window.__aqLandingUntil ? window.__aqLandingUntil() : 0))
-              markRead(n, ayah);
-          }, 2500));
-        }
       } else if (!en.isIntersecting) {
         // Only leaving the screen cancels dwell. A threshold crossing
         // while still partly visible must not cancel it (v3.42.6 bug:

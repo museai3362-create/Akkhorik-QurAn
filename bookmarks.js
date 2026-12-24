@@ -322,7 +322,7 @@ function renderBookmarksHome() {
         ${b.ts ? `<span class="bm-date">বুকমার্ক করা: ${esc(bmDate(b.ts))}</span>` : ""}
       </button>
       <button class="bm-move" data-bm-move="${b.surah}:${b.ayah}" type="button"
-        aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)} অন্য ফোল্ডারে সরাও" title="ফোল্ডার বদলাও">ফোল্ডার</button>
+        aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)} অন্য ফোল্ডারে সরাও" title="ফোল্ডার বদলাও">📁 ফোল্ডার</button>
       <button class="bm-remove" data-bm-remove="${b.surah}:${b.ayah}"
         aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)}-এর বুকমার্ক সরাও" title="বুকমার্ক সরাও">✕</button>
     </div>`;
