@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.18"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.19"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2574,11 +2574,12 @@ function ttsStop(resetUi) {
   if (resetUi !== false) ttsUi();
 }
 function ttsVoice() {
+  // Male voice only (Mamun): a device Bengali voice is used only when
+  // it is recognisably male; otherwise the online male voice
+  // (bn-BD-PradeepNeural via api/tts) reads the tafsir.
   const voices = speechSynthesis.getVoices() || [];
-  return voices.find((v) => /^bn[-_]BD/i.test(v.lang))
-      || voices.find((v) => /^bn/i.test(v.lang))
-      || voices.find((v) => /bengali|বাংলা/i.test(v.name))
-      || null;
+  const bn = voices.filter((v) => /^bn/i.test(v.lang) || /bengali|বাংলা/i.test(v.name));
+  return bn.find((v) => /pradeep|bashkar|male|পুরুষ/i.test(v.name)) || null;
 }
 
 function ttsWaitVoices(timeoutMs) {
@@ -2699,7 +2700,7 @@ function ttsSpeakChunk(token) {
     // No Bengali voice on this device (typical laptop): switch the
     // whole reading to the online voice instead of skipping silently.
     ttsState.mode = "online";
-    ttsState.note = "অনলাইন বাংলা ভয়েস";
+    ttsState.note = "ছেলে কণ্ঠ";
     ttsSpeakChunk(token);
   };
   speechSynthesis.speak(u);
@@ -2741,7 +2742,7 @@ function ttsWire(prefix, boxId) {
       if (token !== ttsState.token || !ttsState.playing) return;
       const voice = ("speechSynthesis" in window) ? ttsVoice() : null;
       ttsState.mode = voice ? "native" : "online";
-      ttsState.note = voice ? "" : "অনলাইন বাংলা ভয়েস";
+      ttsState.note = voice ? "" : "ছেলে কণ্ঠ";
       // Desktop Chrome can leave synthesis stuck paused; nudge it.
       if (ttsState.resumeTimer) clearInterval(ttsState.resumeTimer);
       if (voice) ttsState.resumeTimer = setInterval(() => {
