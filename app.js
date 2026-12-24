@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.14"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.15"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2370,7 +2370,32 @@ const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, 
   // Highlight pacing (v3.52.13): ms per spoken character, calibrated
   // from real chunk durations and remembered on this device.
   msPerChar: (() => { try { const v = parseFloat(localStorage.getItem("ttsMsPerChar")); return v >= 55 && v <= 160 ? v : 98; } catch (e) { return 98; } })(),
-  chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "native", audio: null, note: "", resumeTimer: null };
+  chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "native", audio: null, note: "", resumeTimer: null, wakeLock: null };
+
+async function ttsWakeLock(on) {
+  // Browser TTS stops when the screen locks (OS limit, no web API can
+  // keep speechSynthesis alive locked). Workaround: keep the screen
+  // awake while tafsir is playing, so it never auto-locks mid-read.
+  // If Mamun locks manually, reading may still stop — honest limit.
+  try {
+    if (on && "wakeLock" in navigator && !ttsState.wakeLock) {
+      ttsState.wakeLock = await navigator.wakeLock.request("screen");
+      ttsState.wakeLock.addEventListener("release", () => { ttsState.wakeLock = null; });
+    } else if (!on && ttsState.wakeLock) {
+      const wl = ttsState.wakeLock; ttsState.wakeLock = null;
+      await wl.release();
+    }
+  } catch (e) { /* unsupported / denied: reading still works unlocked */ }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!ttsState.playing) return;
+  if (document.visibilityState === "visible") {
+    ttsWakeLock(true); // wake locks drop when hidden; re-take on return
+    if (ttsState.mode === "native" && "speechSynthesis" in window) {
+      try { speechSynthesis.resume(); } catch (e) {}
+    }
+  }
+});
 function ttsControlsHtml(prefix) {
   return `<div class="tts-bar" role="group" aria-label="তাফসির শোনার বাটন">
     <button type="button" class="tts-btn tts-play" id="${prefix}TtsPlay" disabled>▶ শোনো</button>
@@ -2533,6 +2558,7 @@ function ttsCalibrate(chunk) {
   try { localStorage.setItem("ttsMsPerChar", String(Math.round(ttsState.msPerChar))); } catch (e) {}
 }
 function ttsStop(resetUi) {
+  ttsWakeLock(false);
   ttsState.token++;
   ttsState.playing = false;
   ttsState.paused = false;
@@ -2566,7 +2592,7 @@ function ttsWaitVoices(timeoutMs) {
   });
 }
 function ttsOnlineChunk(chunk, token) {
-  // Laptop fallback (v3.52.14): many Windows laptops have no Bengali
+  // Laptop fallback (v3.52.15): many Windows laptops have no Bengali
   // voice installed, so speechSynthesis says nothing at all. Read the
   // chunk with an online Bengali voice instead (needs internet).
   const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=bn&q="
@@ -2604,6 +2630,7 @@ function ttsSpeakChunk(token) {
   if (token !== ttsState.token || !ttsState.playing) return;
   if (ttsState.idx >= ttsState.chunks.length) { // finished
     ttsState.playing = false; ttsState.paused = false; ttsState.idx = 0;
+    ttsWakeLock(false);
     ttsClearHighlight(); ttsUi();
     const st = $(ttsState.prefix + "TtsStatus");
     if (st) st.textContent = "✓ পড়া শেষ";
@@ -2697,6 +2724,7 @@ function ttsWire(prefix, boxId) {
     try { if (typeof stopPlayback === "function") stopPlayback(); } catch (e) {}
     ttsState.playing = true;
     ttsState.paused = false;
+    ttsWakeLock(true);
     const token = ++ttsState.token;
     if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
     ttsUi();
@@ -2720,6 +2748,7 @@ function ttsWire(prefix, boxId) {
     ttsState.token++; // current chunk restarts on resume
     ttsState.playing = false;
     ttsState.paused = true;
+    ttsWakeLock(false);
     ttsClearHighlight();
     try { speechSynthesis.cancel(); } catch (e) {}
     if (ttsState.audio) { try { ttsState.audio.pause(); } catch (e) {} }
