@@ -57,6 +57,9 @@ function offlineUrlsFor(s, bothParts = {}, verses = null) {
       add(`https://audio.qurancdn.com/wbw/${pad3(s.n)}_${pad3(a)}_${pad3(pos)}.mp3`);
     if (hasBnAudio(s.n, a)) {
       for (let p = 1; p <= bnPartCount(s.n, a); p++) add(bnAudioUrl(s.n, a, p));
+      // Pre-encoded Arabic+Bangla files exist only for the old set;
+      // new Helio ayahs must not queue a both-v1 URL that would 404.
+      if (!hasOldBnAudio(s.n, a)) continue;
       const bp = bothParts[`${s.n}:${a}`] || 1;
       if (bp <= 1) add(`audio/both-v1/${pad3(s.n)}${pad3(a)}.mp3`);
       else for (let p = 1; p <= bp; p++) add(`audio/both-v1/${pad3(s.n)}${pad3(a)}-${p}.mp3`);
@@ -484,7 +487,7 @@ function renderOfflinePanel() {
     return;
   }
   box.innerHTML = tabsHtml + `
-    <p class="offline-intro">ডাউনলোড করা সূরা নেটওয়ার্ক ছাড়াই পড়া ও শোনা যাবে — লেখা, অনুবাদ, শব্দে শব্দে অর্থ আর অডিওসহ। যেসব সূরায় বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি, সেখানে শুধু আরবি অডিও ডাউনলোড হবে।</p>
+    <p class="offline-intro">ডাউনলোড করা সূরা নেটওয়ার্ক ছাড়াই পড়া ও শোনা যাবে — লেখা, অনুবাদ, শব্দে শব্দে অর্থ আর অডিওসহ। সব সূরাতেই আরবি ও বাংলা আক্ষরিক অডিও ডাউনলোড হবে।</p>
     <div class="offline-top">
       ${offlineAllJob
         ? `<button class="act-btn offline-all" id="offlineCancelAllBtn" type="button">✕ সব ডাউনলোড বাতিল করো</button>`

@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.7"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.8"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -3535,17 +3535,28 @@ function jumpToAyah(ayahN) {
      plays Arabic+Bengali for literal ayahs).
    The old per-ayah chain remains only as an error fallback. */
 const pad3 = (n) => String(n).padStart(3, "0");
-/* Bengali literal audio exists only for ayahs recorded before the
-   translation-first decision (2026-12-21): surahs 85-114, Al-Fatiha,
-   2:255 and 39:68. Newer literal ayahs (81-84 onward) honestly report
-   audio not added yet until their audio is generated and uploaded. */
-const hasBnAudio = (s, a) => !!window.LITERAL[`${s}:${a}`] &&
+/* Bengali literal audio: new Helio set for the current translation
+   (audio/bn-helio-new/, complete 6236 ayahs, ranges in audio-parts.js).
+   The old set (audio/bn-v2/) remains only as the source of the
+   pre-encoded Arabic+Bangla share files for its 336 ayahs. */
+const hasOldBnAudio = (s, a) => !!window.LITERAL[`${s}:${a}`] &&
   (s >= 85 || s === 1 || (s === 2 && a === 255) || (s === 39 && a === 68));
-const surahHasBnAudio = (s) => s === 1 || s >= 85 || s === 2 || s === 39;
-const bnPartCount = (s, a) => (window.BN_AUDIO_PARTS || {})[`${s}:${a}`] || 1;
-const bnAudioUrl = (s, a, part = 1) => bnPartCount(s, a) > 1
-  ? `audio/bn-v2/${pad3(s)}${pad3(a)}-${part}.mp3`
-  : `audio/bn-v2/${pad3(s)}${pad3(a)}.mp3`;
+const hasBnAudio = (s, a) =>
+  (window.hasHelioNewAudio ? window.hasHelioNewAudio(s, a) : false) ||
+  hasOldBnAudio(s, a);
+const surahHasBnAudio = (s) => {
+  const total = surahAyahCount(s);
+  for (let a = 1; a <= total; a++) if (hasBnAudio(s, a)) return true;
+  return false;
+};
+const bnPartCount = (s, a) => (window.hasHelioNewAudio && window.hasHelioNewAudio(s, a))
+  ? 1 : ((window.BN_AUDIO_PARTS || {})[`${s}:${a}`] || 1);
+const bnAudioUrl = (s, a, part = 1) =>
+  (window.hasHelioNewAudio && window.hasHelioNewAudio(s, a))
+    ? `audio/bn-helio-new/${pad3(s)}${pad3(a)}.mp3`
+    : bnPartCount(s, a) > 1
+      ? `audio/bn-v2/${pad3(s)}${pad3(a)}-${part}.mp3`
+      : `audio/bn-v2/${pad3(s)}${pad3(a)}.mp3`;
 function globalAyahNumber(s, a) {
   let total = a;
   for (const x of surahs) { if (x.n < s) total += x.ayahs; }
@@ -3638,7 +3649,7 @@ function refreshModeButtons() {
   if (!player.active && !hasBn)
     playerStatus("বাংলা অডিও শীঘ্রই আসছে — এই সূরায় এখন শুধু আরবি তিলাওয়াত চলবে।");
   else if (!player.active)
-    playerStatus("আরবি সব আয়াতে · বাংলা আক্ষরিক অডিও যেখানে যোগ হয়েছে সেখানে।");
+    playerStatus("আরবি ও বাংলা আক্ষরিক অডিও সব আয়াতে আছে।");
 }
 function updatePlayerUi() {
   document.body.classList.toggle("player-active", !!player.active);
@@ -4004,8 +4015,8 @@ async function startPlayback(surah, fromAyah, single) {
   try {
     if (single && player.mode === "ar") {
       playStep(surah, start, "ar"); // one file already; nothing to chain
-    } else if (single || player.mode === "bn" ||
-               ((player.mode === "both" && complete) || (downloaded && !navigator.onLine)) &&
+    } else if (single ||
+               (player.mode !== "ar" || (downloaded && !navigator.onLine)) &&
                tracksFor(surah, single ? start : 0).length <= 80) {
       // Merge cap (QA bug 1): long surahs (Baqara both-mode = ~291
       // tracks, hundreds of MB WAV) must never merge — chain below.
@@ -4018,8 +4029,8 @@ async function startPlayback(surah, fromAyah, single) {
       const merged = await buildMerged(surah, single ? start : 0, seq);
       if (seq !== playSeq) return;
       playContinuous(surah, start, "merged", merged.url, merged.segments, wholeStart);
-    } else if (player.mode === "both" || (downloaded && !navigator.onLine)) {
-      // Long Arabic+Bengali: per-ayah chain (Arabic then Bengali where
+    } else if (player.mode !== "ar" || (downloaded && !navigator.onLine)) {
+      // Long Bengali / Arabic+Bengali: per-ayah chain (Arabic then Bengali where
       // it exists), Bismillah first — no giant merged file, no hang.
       player.preparing = false;
       if (wholeStart && needsBismillah(surah))

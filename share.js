@@ -151,6 +151,7 @@ function openSharePopup(ayahN) {
   if (!d) return;
   const surahN = d.surah.n;
   const bnAudioOk = hasBnAudio(surahN, ayahN);
+  const bothAudioOk = typeof hasOldBnAudio === "function" && hasOldBnAudio(surahN, ayahN);
   // Shared text reuses the exact copy format/order. A standard (non-literal)
   // translation is labelled as such in the shared text, never passed off
   // as literal.
@@ -188,8 +189,10 @@ function openSharePopup(ayahN) {
       ${audioRow("bn", "শুধু বাংলা অডিও (Only Bangla Audio)", bnAudioOk,
         bnAudioOk ? "বাংলা আক্ষরিক অনুবাদ" : "এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি")}
       ${audioRow("ar", "শুধু আরবি অডিও (Only Arabic Audio)", true, "আরবি তিলাওয়াত")}
-      ${audioRow("both", "আরবি+বাংলা অডিও (Arabic+Bangla Audio)", bnAudioOk,
-        bnAudioOk ? "আগে আরবি, তারপর বাংলা — এক ফাইলে" : "বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি বলে এইটা এখন হবে না")}
+      ${audioRow("both", "আরবি+বাংলা অডিও (Arabic+Bangla Audio)", bothAudioOk,
+        bothAudioOk ? "আগে আরবি, তারপর বাংলা — এক ফাইলে"
+          : bnAudioOk ? "নতুন বাংলা অডিওতে আরবি+বাংলা এক ফাইলে শেয়ার শীঘ্রই আসছে; এখন শুধু বাংলা বা শুধু আরবি শেয়ার হবে"
+          : "বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি বলে এইটা এখন হবে না")}
     </div>
     <p id="shareBothNote" class="share-fallback-note" hidden>WhatsApp, Imo, Messenger লেখা আর অডিও একসাথে নেয় না — অডিওটাই যায়, লেখাটা যায় না। তাই শেয়ার চাপলে লেখাটা নিজে নিজে কপি হয়ে যাবে; অডিও পাঠানোর পর লেখাটা পেস্ট করে পাঠিয়ে দিও।</p>
     <div class="label">লেখা শেয়ার হলে এমন দেখাবে</div>
