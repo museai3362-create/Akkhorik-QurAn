@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.15"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.16"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2369,7 +2369,7 @@ function sanitizeTafsir(html) {
 const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, prefix: null, timers: [], boundarySeen: false,
   // Highlight pacing (v3.52.13): ms per spoken character, calibrated
   // from real chunk durations and remembered on this device.
-  msPerChar: (() => { try { const v = parseFloat(localStorage.getItem("ttsMsPerChar")); return v >= 55 && v <= 160 ? v : 98; } catch (e) { return 98; } })(),
+  msPerChar: (() => { try { const v = parseFloat(localStorage.getItem("ttsMsPerChar2")); return v >= 55 && v <= 160 ? v : 86; } catch (e) { return 86; } })(),
   chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "native", audio: null, note: "", resumeTimer: null, wakeLock: null };
 
 async function ttsWakeLock(on) {
@@ -2531,7 +2531,7 @@ function ttsFallbackTiming(chunk, token) {
   // start delay, then calibrated ms/char. A highlight slightly behind
   // the voice reads fine; ahead of it does not.
   ttsClearTimers();
-  let at = 750; // voice start-up latency before the first word sounds
+  let at = 350; // voice start-up latency (middle calibration v3.52.16) before the first word sounds
   chunk.words.forEach((w, i) => {
     const delay = at;
     ttsState.timers.push(setTimeout(() => {
@@ -2540,7 +2540,7 @@ function ttsFallbackTiming(chunk, token) {
         ttsLightWord(w);
       }
     }, delay));
-    at += Math.max(240, ttsWordWeight(w) * ttsState.msPerChar);
+    at += Math.max(200, ttsWordWeight(w) * ttsState.msPerChar);
   });
 }
 function ttsCalibrate(chunk) {
@@ -2550,12 +2550,12 @@ function ttsCalibrate(chunk) {
   const elapsed = Date.now() - ttsState.chunkStartedAt;
   const weight = ttsChunkWeight(chunk);
   if (elapsed < 1500 || weight < 30) return;
-  const measured = (elapsed - 500) / weight; // minus start-up latency
+  const measured = (elapsed - 300) / weight; // minus start-up latency
   if (!(measured >= 45 && measured <= 200)) return;
   // Slightly slower than measured keeps the light from running ahead.
-  const target = Math.min(160, Math.max(55, measured * 1.08));
+  const target = Math.min(160, Math.max(55, measured * 1.0));
   ttsState.msPerChar = ttsState.msPerChar * 0.4 + target * 0.6;
-  try { localStorage.setItem("ttsMsPerChar", String(Math.round(ttsState.msPerChar))); } catch (e) {}
+  try { localStorage.setItem("ttsMsPerChar2", String(Math.round(ttsState.msPerChar))); } catch (e) {}
 }
 function ttsStop(resetUi) {
   ttsWakeLock(false);
@@ -2592,7 +2592,7 @@ function ttsWaitVoices(timeoutMs) {
   });
 }
 function ttsOnlineChunk(chunk, token) {
-  // Laptop fallback (v3.52.15): many Windows laptops have no Bengali
+  // Laptop fallback (v3.52.16): many Windows laptops have no Bengali
   // voice installed, so speechSynthesis says nothing at all. Read the
   // chunk with an online Bengali voice instead (needs internet).
   const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=bn&q="
@@ -2666,7 +2666,7 @@ function ttsSpeakChunk(token) {
     // beyond what the elapsed time allows (some engines fire boundary
     // events ahead of the sound). Cap at the time-plausible word.
     const elapsed = Date.now() - (ttsState.chunkStartedAt || Date.now());
-    let budget = Math.max(0, elapsed - 400) / Math.max(45, ttsState.msPerChar * 0.55);
+    let budget = Math.max(0, elapsed - 150) / Math.max(45, ttsState.msPerChar * 0.55);
     let cap = 0, acc = 0;
     for (let k = 0; k < chunk.words.length; k++) {
       if (acc <= budget) cap = k; else break;
@@ -2683,7 +2683,7 @@ function ttsSpeakChunk(token) {
       if (token !== ttsState.token || !ttsState.playing || i <= ttsState.lastLit) return;
       ttsState.lastLit = i;
       ttsLightWord(chunk.words[i]);
-    }, 320);
+    }, 120);
   };
   // Some engines never fire onstart either; start the estimate anyway.
   ttsState.timers.push(setTimeout(beginTiming, 900)); // only if onstart never fires
