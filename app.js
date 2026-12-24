@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.22"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.23"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2613,7 +2613,7 @@ function ttsCalibrate(chunk) {
   try { localStorage.setItem("ttsMsPerChar2", String(Math.round(ttsState.msPerChar))); } catch (e) {}
 }
 
-/* ---------- Lock-screen media session for tafsir (v3.52.22) ----------
+/* ---------- Lock-screen media session for tafsir (v3.52.21) ----------
    speechSynthesis never appears on the lock screen and stops when
    the screen locks, so tafsir always plays through ONE persistent
    <audio> element with the online male voice (Pradeep via api/tts).
