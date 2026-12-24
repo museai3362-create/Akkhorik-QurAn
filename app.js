@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.20"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.21"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2393,7 +2393,8 @@ const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, 
   // Highlight pacing (v3.52.13): ms per spoken character, calibrated
   // from real chunk durations and remembered on this device.
   msPerChar: (() => { try { const v = parseFloat(localStorage.getItem("ttsMsPerChar2")); return v >= 55 && v <= 160 ? v : 86; } catch (e) { return 86; } })(),
-  chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "native", audio: null, note: "", resumeTimer: null, wakeLock: null, ready: false };
+  chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "online", audio: null, note: "", resumeTimer: null, wakeLock: null, ready: false,
+  meta: null, nextAudio: null, nextIdx: -1, pausedElapsed: 0, mediaOwned: false };
 
 async function ttsWakeLock(on) {
   // Browser TTS stops when the screen locks (OS limit, no web API can
@@ -2411,13 +2412,9 @@ async function ttsWakeLock(on) {
   } catch (e) { /* unsupported / denied: reading still works unlocked */ }
 }
 document.addEventListener("visibilitychange", () => {
-  if (!ttsState.playing) return;
-  if (document.visibilityState === "visible") {
-    ttsWakeLock(true); // wake locks drop when hidden; re-take on return
-    if (ttsState.mode === "native" && "speechSynthesis" in window) {
-      try { speechSynthesis.resume(); } catch (e) {}
-    }
-  }
+  // Audio-element playback continues with the screen locked; nothing
+  // to revive. On return, refresh the lock-screen state.
+  if ((ttsState.playing || ttsState.paused) && document.visibilityState === "visible") ttsMediaSession();
 });
 function ttsControlsHtml(prefix) {
   return `<div class="tts-bar" role="group" aria-label="তাফসির শোনার বাটন">
@@ -2551,7 +2548,7 @@ function ttsWordWeight(w) {
 function ttsChunkWeight(chunk) {
   return chunk.words.reduce((sum, w) => sum + ttsWordWeight(w), 0);
 }
-function ttsFallbackTiming(chunk, token) {
+function ttsFallbackTiming(chunk, token, offsetMs) {
   // No boundary events (common on Android): light each word after an
   // estimated speaking time. Deliberately late and slow (v3.52.13 —
   // the highlight ran ahead of the voice): first word only after a
@@ -2560,7 +2557,12 @@ function ttsFallbackTiming(chunk, token) {
   ttsClearTimers();
   let at = 350; // voice start-up latency (middle calibration v3.52.16) before the first word sounds
   chunk.words.forEach((w, i) => {
-    const delay = at;
+    const delay = at - (offsetMs || 0);
+    if (delay <= 0) { // already spoken before a pause: light the latest
+      if (i > ttsState.lastLit) { ttsState.lastLit = i; ttsLightWord(w); }
+      at += Math.max(200, ttsWordWeight(w) * ttsState.msPerChar);
+      return;
+    }
     ttsState.timers.push(setTimeout(() => {
       if (token === ttsState.token && ttsState.playing && !ttsState.boundarySeen && i > ttsState.lastLit) {
         ttsState.lastLit = i;
@@ -2584,14 +2586,142 @@ function ttsCalibrate(chunk) {
   ttsState.msPerChar = ttsState.msPerChar * 0.4 + target * 0.6;
   try { localStorage.setItem("ttsMsPerChar2", String(Math.round(ttsState.msPerChar))); } catch (e) {}
 }
+
+/* ---------- Lock-screen media session for tafsir (v3.52.21) ----------
+   speechSynthesis never appears on the lock screen and stops when
+   the screen locks, so tafsir always plays through ONE persistent
+   <audio> element with the online male voice (Pradeep via api/tts).
+   The next chunk is preloaded while the current one plays, so the
+   hand-off at chunk end is instant and playback survives locking.
+   Lock-screen play/pause/next/previous map to chunk controls. */
+function ttsAudioEl() {
+  if (!ttsState.audio) {
+    const a = new Audio();
+    a.preload = "auto";
+    a.setAttribute("playsinline", "");
+    ttsState.audio = a;
+  }
+  return ttsState.audio;
+}
+function ttsChunkUrl(chunk) {
+  return "api/tts?q=" + encodeURIComponent(chunk.text.slice(0, 200));
+}
+function ttsPreloadNext() {
+  const nx = ttsState.idx + 1;
+  if (nx >= ttsState.chunks.length || ttsState.nextIdx === nx) return;
+  try {
+    const a = new Audio(ttsChunkUrl(ttsState.chunks[nx]));
+    a.preload = "auto";
+    a.load(); // warms HTTP cache; main element then starts instantly
+    ttsState.nextAudio = a;
+    ttsState.nextIdx = nx;
+  } catch (e) {}
+}
+function ttsMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    const m = ttsState.meta || {};
+    const where = m.surahBn ? `সূরা ${m.surahBn} · আয়াত ${bnNum(m.ayah || 1)}` : "";
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: `তাফসির${where ? " — " + where : ""}`,
+      artist: m.tafsirBn || "আক্ষরিক কোরআন",
+      album: ttsState.chunks.length
+        ? `অংশ ${bnNum(Math.min(ttsState.idx + 1, ttsState.chunks.length))}/${bnNum(ttsState.chunks.length)}`
+        : "আক্ষরিক কোরআন",
+      artwork: [
+        { src: "api/icon?size=512", sizes: "512x512", type: "image/png" },
+        { src: "icon.svg", sizes: "512x512", type: "image/svg+xml" },
+      ],
+    });
+    navigator.mediaSession.playbackState =
+      ttsState.playing ? "playing" : ttsState.paused ? "paused" : "none";
+    const a = ttsState.audio;
+    if (a && a.duration && isFinite(a.duration)) {
+      navigator.mediaSession.setPositionState({
+        duration: a.duration,
+        playbackRate: a.playbackRate || 1,
+        position: Math.min(a.currentTime || 0, a.duration),
+      });
+    }
+    if (!ttsState.mediaOwned) {
+      ttsState.mediaOwned = true;
+      const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {} };
+      set("play", () => ttsResume());
+      set("pause", () => ttsPause());
+      set("stop", () => ttsStop());
+      set("nexttrack", () => ttsJump(1));
+      set("previoustrack", () => ttsJump(-1));
+      set("seekforward", () => ttsJump(1));
+      set("seekbackward", () => ttsJump(-1));
+    }
+  } catch (e) { /* older browser: in-app buttons still work */ }
+}
+function ttsReleaseMedia() {
+  // Hand the lock screen back to the ayah player.
+  ttsState.mediaOwned = false;
+  if (!("mediaSession" in navigator)) return;
+  try {
+    if (typeof installPlayerMediaHandlers === "function") installPlayerMediaHandlers();
+    if (typeof player !== "undefined" && player.active && typeof setMediaSession === "function") setMediaSession();
+    else navigator.mediaSession.playbackState = "none";
+  } catch (e) {}
+}
+function ttsPause() {
+  if (!ttsState.playing) return;
+  ttsState.playing = false;
+  ttsState.paused = true;
+  ttsState.pausedElapsed = ttsState.chunkStartedAt ? Date.now() - ttsState.chunkStartedAt : 0;
+  ttsClearTimers();
+  if (ttsState.pendingLight) { clearTimeout(ttsState.pendingLight); ttsState.pendingLight = null; }
+  if (ttsState.audio) { try { ttsState.audio.pause(); } catch (e) {} }
+  if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+  ttsUi();
+  ttsMediaSession();
+}
+function ttsResume() {
+  if (ttsState.playing || !ttsState.chunks.length) return;
+  try { if (typeof stopPlayback === "function") stopPlayback(); } catch (e) {}
+  const a = ttsState.audio;
+  const chunk = ttsState.chunks[ttsState.idx];
+  ttsState.playing = true;
+  ttsState.paused = false;
+  ttsUi();
+  ttsMediaSession();
+  if (a && a.src && !a.ended && chunk) {
+    // Exact resume inside the chunk (lock-screen pause/play).
+    const token = ttsState.token;
+    ttsState.chunkStartedAt = Date.now() - (ttsState.pausedElapsed || 0);
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(() => { if (token === ttsState.token && ttsState.playing) ttsSpeakChunk(token); });
+    if (!ttsState.boundarySeen) ttsFallbackTiming(chunk, token, ttsState.pausedElapsed || 0);
+    ttsPreloadNext();
+  } else {
+    ttsSpeakChunk(ttsState.token);
+  }
+}
+function ttsJump(dir) {
+  if (!ttsState.chunks.length) return;
+  const target = Math.min(ttsState.chunks.length - 1, Math.max(0, ttsState.idx + dir));
+  if (target === ttsState.idx && ttsState.playing) return;
+  ttsState.idx = target;
+  ttsState.token++;
+  ttsState.playing = true;
+  ttsState.paused = false;
+  ttsState.pausedElapsed = 0;
+  if (ttsState.audio) { try { ttsState.audio.pause(); } catch (e) {} }
+  if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+  ttsSpeakChunk(ttsState.token);
+}
 function ttsStop(resetUi) {
-  ttsWakeLock(false);
+  ttsReleaseMedia();
+  ttsState.pausedElapsed = 0;
+  ttsState.nextAudio = null; ttsState.nextIdx = -1;
   ttsState.token++;
   ttsState.playing = false;
   ttsState.paused = false;
   ttsState.idx = 0;
   if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
-  if (ttsState.audio) { try { ttsState.audio.pause(); ttsState.audio.removeAttribute("src"); } catch (e) {} ttsState.audio = null; }
+  if (ttsState.audio) { try { ttsState.audio.pause(); ttsState.audio.removeAttribute("src"); ttsState.audio.load(); } catch (e) {} }
   if (ttsState.resumeTimer) { clearInterval(ttsState.resumeTimer); ttsState.resumeTimer = null; }
   ttsClearHighlight();
   if (resetUi !== false) ttsUi();
@@ -2626,18 +2756,20 @@ function ttsOnlineChunk(chunk, token) {
   // Same-origin proxy (api/tts.js): the upstream voice endpoint 404s
   // when the request carries our site as Referer, and <audio> cannot
   // reliably suppress it — that is why the laptop voice failed.
-  const url = "api/tts?q=" + encodeURIComponent(chunk.text.slice(0, 200));
-  const audio = new Audio(url);
-  audio.preload = "auto";
-  ttsState.audio = audio;
+  const url = ttsChunkUrl(chunk);
+  const audio = ttsAudioEl(); // one persistent element: lock screen keeps it
+  audio.src = url;
   let started = false;
   const begin = () => {
     if (started || token !== ttsState.token || !ttsState.playing) return;
     started = true;
     ttsState.chunkStartedAt = Date.now();
     if (!ttsState.boundarySeen) ttsFallbackTiming(chunk, token);
+    ttsMediaSession();
+    ttsPreloadNext();
   };
   audio.onplaying = begin;
+  audio.onloadedmetadata = () => { if (token === ttsState.token) ttsMediaSession(); };
   audio.onended = () => {
     if (token !== ttsState.token || !ttsState.playing) return;
     ttsCalibrate(chunk); ttsState.idx++; ttsSpeakChunk(token);
@@ -2647,9 +2779,9 @@ function ttsOnlineChunk(chunk, token) {
     if (token !== ttsState.token || !ttsState.playing) return;
     if (!retried) { retried = true; try { audio.load(); audio.play().catch(() => {}); } catch (e) {} return; }
     ttsState.playing = false; ttsState.paused = true;
-    ttsClearHighlight(); ttsUi();
+    ttsClearHighlight(); ttsUi(); ttsMediaSession();
     const st = $(ttsState.prefix + "TtsStatus");
-    if (st) st.textContent = "ল্যাপটপে বাংলা ভয়েস নেই আর অনলাইন ভয়েসও চলল না — ইন্টারনেট দেখে আবার চাপো।";
+    if (st) st.textContent = "ছেলে কণ্ঠের অনলাইন ভয়েস চলল না — ইন্টারনেট দেখে আবার চাপো।";
   };
   const pr = audio.play();
   if (pr && pr.catch) pr.catch(() => { /* onerror / status handles it */ });
@@ -2659,7 +2791,7 @@ function ttsSpeakChunk(token) {
   if (token !== ttsState.token || !ttsState.playing) return;
   if (ttsState.idx >= ttsState.chunks.length) { // finished
     ttsState.playing = false; ttsState.paused = false; ttsState.idx = 0;
-    ttsWakeLock(false);
+    ttsReleaseMedia();
     ttsClearHighlight(); ttsUi();
     const st = $(ttsState.prefix + "TtsStatus");
     if (st) st.textContent = "✓ পড়া শেষ";
@@ -2672,7 +2804,11 @@ function ttsSpeakChunk(token) {
   ttsState.chunkStartedAt = 0;
   // No word lit yet: the voice has not sounded (v3.52.13).
   ttsUi();
-  if (ttsState.mode === "online") { ttsOnlineChunk(chunk, token); return; }
+  ttsMediaSession();
+  // Always the audio-element male voice: only it shows on the lock
+  // screen and keeps playing locked (speechSynthesis does neither).
+  ttsState.mode = "online";
+  ttsOnlineChunk(chunk, token); return;
   const u = new SpeechSynthesisUtterance(chunk.text);
   u.lang = "bn-BD";
   const voice = ttsVoice();
@@ -2728,8 +2864,9 @@ function ttsSpeakChunk(token) {
   };
   speechSynthesis.speak(u);
 }
-function ttsWire(prefix, boxId) {
+function ttsWire(prefix, boxId, meta) {
   ttsStop(false);
+  ttsState.meta = meta || null;
   ttsState.prefix = prefix;
   ttsState.ready = false;
   ttsState.chunks = [];
@@ -2740,13 +2877,14 @@ function ttsWire(prefix, boxId) {
     try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
   } // no speechSynthesis: online voice fallback still works
   play.onclick = () => {
+    if (ttsState.paused && ttsState.chunks.length) { ttsResume(); return; }
     const box = $(boxId);
     if (!box) return;
-    if (!ttsState.paused || !ttsState.chunks.length) { // fresh start: rebuild from what is on screen now
-      ttsState.chunks = ttsChunksFromBox(box);
-      ttsState.idx = 0;
-      ttsState.paused = false;
-    }
+    ttsState.chunks = ttsChunksFromBox(box);
+    ttsState.idx = 0;
+    ttsState.paused = false;
+    ttsState.pausedElapsed = 0;
+    ttsState.nextAudio = null; ttsState.nextIdx = -1;
     if (!ttsState.chunks.length) {
       const st = $(prefix + "TtsStatus");
       if (st) st.textContent = "পড়ার মতো লেখা পাওয়া যায়নি।";
@@ -2754,42 +2892,21 @@ function ttsWire(prefix, boxId) {
     }
     try { if (typeof stopPlayback === "function") stopPlayback(); } catch (e) {}
     ttsState.playing = true;
-    ttsState.paused = false;
-    ttsWakeLock(true);
+    ttsState.mode = "online";
+    ttsState.note = "ছেলে কণ্ঠ";
     const token = ++ttsState.token;
     if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
     ttsUi();
-    // Decide native vs online: wait for the (async) voice list, then
-    // use the device Bengali voice if there is one, else online.
-    ttsWaitVoices(900).then(() => {
-      if (token !== ttsState.token || !ttsState.playing) return;
-      const voice = ("speechSynthesis" in window) ? ttsVoice() : null;
-      ttsState.mode = voice ? "native" : "online";
-      ttsState.note = voice ? "" : "ছেলে কণ্ঠ";
-      // Desktop Chrome can leave synthesis stuck paused; nudge it.
-      if (ttsState.resumeTimer) clearInterval(ttsState.resumeTimer);
-      if (voice) ttsState.resumeTimer = setInterval(() => {
-        if (ttsState.playing && ttsState.mode === "native") { try { speechSynthesis.resume(); } catch (e) {} }
-      }, 5000);
-      ttsSpeakChunk(token);
-    });
+    ttsMediaSession();
+    ttsSpeakChunk(token);
   };
-  pause.onclick = () => {
-    if (!ttsState.playing) return;
-    ttsState.token++; // current chunk restarts on resume
-    ttsState.playing = false;
-    ttsState.paused = true;
-    ttsWakeLock(false);
-    ttsClearHighlight();
-    try { speechSynthesis.cancel(); } catch (e) {}
-    if (ttsState.audio) { try { ttsState.audio.pause(); } catch (e) {} }
-    ttsUi();
-  };
+  pause.onclick = () => ttsPause();
   stop.onclick = () => ttsStop();
   ttsUi();
 }
-function ttsSetReady(prefix, boxId, ready) {
+function ttsSetReady(prefix, boxId, ready, meta) {
   if (ttsState.prefix !== prefix) return;
+  if (meta) ttsState.meta = meta;
   ttsStop(false);
   const box = $(boxId);
   ttsState.ready = !!ready;
@@ -2823,7 +2940,7 @@ async function openShanPopup(ayahN) {
       <div class="sheet-foot"><button id="shanCloseBtn" class="primary-btn">বন্ধ করো</button></div>
     </div>`, { kind: "shan", ayah: ayahN, sheet: true });
   $("shanCloseBtn").onclick = closeModal;
-  ttsWire("shan", "tafsirBox");
+  ttsWire("shan", "tafsirBox", { surahBn: d.surah.bn, ayah: ayahN, tafsirBn: "তাফসীর ইবনে কাসীর" });
   try {
     // Same path as tafsir popup: downloaded chapter (data/tafsir-164-N.json),
     // per-ayah cache and legacy names all read offline (QA bug 4).
@@ -2930,7 +3047,7 @@ async function openTafsirPopup(ayahN) {
     </div>`,
     { kind: "tafsir", ayah: ayahN, sheet: true });
   $("tafsirCloseBtn").onclick = closeModal;
-  ttsWire("tafsir", "tafsirOnlyBox");
+  ttsWire("tafsir", "tafsirOnlyBox", { surahBn: d.surah.bn, ayah: ayahN, tafsirBn: (TAFSIR_LIST.find((t) => t.id === selectedTafsirId()) || TAFSIR_LIST[0]).bn });
   let reqSeq = 0;
   async function load(id) {
     const seq = ++reqSeq;
@@ -2946,7 +3063,7 @@ async function openTafsirPopup(ayahN) {
       if (el) el.innerHTML = text
         ? sanitizeTafsir(text) + `<p class="credit">উৎস: ${esc(meta.credit)}</p>`
         : "এই আয়াতের তাফসির এই বইয়ে পাওয়া যায়নি। উপরের তালিকা থেকে অন্য তাফসির বেছে দেখো।";
-      if (el) ttsSetReady("tafsir", "tafsirOnlyBox", !!text);
+      if (el) ttsSetReady("tafsir", "tafsirOnlyBox", !!text, { surahBn: d.surah.bn, ayah: ayahN, tafsirBn: meta.bn });
     } catch (e) {
       if (seq !== reqSeq) return;
       const el = $("tafsirOnlyBox");
@@ -4322,6 +4439,7 @@ function updatePlayerUi() {
 }
 function setMediaSession() {
   if (!("mediaSession" in navigator) || !player.surah) return;
+  if (typeof ttsState !== "undefined" && ttsState.mediaOwned && (ttsState.playing || ttsState.paused)) return;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: player.ayah === 0 ? `সূরা ${surahName(player.surah)} — বিসমিল্লাহ (${stageLabel(player.stage)})` : `সূরা ${surahName(player.surah)} — আয়াত ${bnNum(player.ayah)} (${stageLabel(player.stage)})`,
@@ -4704,7 +4822,7 @@ function stopPlayback(msg) {
   player.active = false;
   player.preparing = false;
   player.segments = [];
-  if ("mediaSession" in navigator) {
+  if ("mediaSession" in navigator && !(typeof ttsState !== "undefined" && ttsState.mediaOwned)) {
     try { navigator.mediaSession.playbackState = "none"; } catch (e) {}
   }
   if (msg) playerStatus(msg);
@@ -4740,6 +4858,18 @@ function gotoAyah(dir) {
     return;
   }
   startPlayback(player.surah, target, false);
+}
+function installPlayerMediaHandlers() {
+  if (!("mediaSession" in navigator)) return;
+  const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {} };
+  set("play", () => playerAudio.play());
+  set("pause", () => playerAudio.pause());
+  set("stop", () => stopPlayback("অডিও বন্ধ করা হয়েছে।"));
+  set("previoustrack", () => gotoAyah(-1));
+  set("nexttrack", () => gotoAyah(1));
+  set("seekforward", () => gotoAyah(1));
+  set("seekbackward", () => gotoAyah(-1));
+  set("seekto", (d) => { if (d.seekTime != null) playerAudio.currentTime = d.seekTime; });
 }
 function initPlayer() {
   document.querySelectorAll("[data-mode]").forEach((b) =>
@@ -4822,15 +4952,7 @@ function initPlayer() {
   });
   playerAudio.addEventListener("play", () => { setMediaSession(); updatePlayerUi(); });
   playerAudio.addEventListener("pause", () => { setMediaSession(); updatePlayerUi(); setTimeout(maybeShowUpdate, 60); savePlace("hide"); });
-  if ("mediaSession" in navigator) {
-    const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {} };
-    set("play", () => playerAudio.play());
-    set("pause", () => playerAudio.pause());
-    set("stop", () => stopPlayback("অডিও বন্ধ করা হয়েছে।"));
-    set("previoustrack", () => gotoAyah(-1));
-    set("nexttrack", () => gotoAyah(1));
-    set("seekto", (d) => { if (d.seekTime != null) playerAudio.currentTime = d.seekTime; });
-  }
+  installPlayerMediaHandlers();
   updatePlayerUi();
 }
 
