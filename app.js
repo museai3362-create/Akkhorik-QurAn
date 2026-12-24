@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.12"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.13"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2358,10 +2358,19 @@ function sanitizeTafsir(html) {
    where speechSynthesis.pause() often sticks. Only the word being
    read is highlighted (v3.52.12): utterance boundary events when the
    phone sends them, otherwise a per-word timing estimate, since
-   Android Chrome often sends no boundary events. Arabic-script quotes
+   Android Chrome often sends no boundary events. The highlight ran
+   ahead of the voice on Mamun's phone (v3.52.13), so it now starts
+   late, moves slower, prefers boundary events (delayed slightly,
+   byte-offset and implausible jumps corrected), and calibrates its
+   speed from each chunk's real speaking time, remembered per device.
+   Arabic-script quotes
    are skipped (a Bengali voice mangles them) — the Bengali text
    around them is read in full. */
-const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, prefix: null, timers: [], boundarySeen: false };
+const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, prefix: null, timers: [], boundarySeen: false,
+  // Highlight pacing (v3.52.13): ms per spoken character, calibrated
+  // from real chunk durations and remembered on this device.
+  msPerChar: (() => { try { const v = parseFloat(localStorage.getItem("ttsMsPerChar")); return v >= 55 && v <= 160 ? v : 98; } catch (e) { return 98; } })(),
+  chunkStartedAt: 0, lastLit: -1, pendingLight: null };
 function ttsControlsHtml(prefix) {
   return `<div class="tts-bar" role="group" aria-label="তাফসির শোনার বাটন">
     <button type="button" class="tts-btn tts-play" id="${prefix}TtsPlay" disabled>▶ শোনো</button>
@@ -2418,7 +2427,7 @@ function ttsChunksFromBox(box) {
       if (text && text.length + 1 + spoken.length > 200) push();
       const start = text ? text.length + 1 : 0;
       text = text ? text + " " + spoken : spoken;
-      words.push({ el: w, spoken, start });
+      words.push({ el: w, spoken, start, byteStart: 0 });
       // Break at sentence ends once the chunk is long enough, so the
       // timing estimate re-syncs often instead of drifting.
       if (text.length >= 110 && /[।.!?]["'”)]*$/.test(spoken)) push();
@@ -2449,6 +2458,8 @@ function ttsClearTimers() {
 }
 function ttsClearHighlight() {
   ttsClearTimers();
+  if (ttsState.pendingLight) { clearTimeout(ttsState.pendingLight); ttsState.pendingLight = null; }
+  ttsState.lastLit = -1;
   document.querySelectorAll(".tts-word-active").forEach((el) => el.classList.remove("tts-word-active"));
 }
 function ttsLightWord(word) {
@@ -2464,27 +2475,62 @@ function ttsLightWord(word) {
   }
 }
 function ttsWordAtChar(chunk, charIndex) {
-  let hit = chunk.words[0];
-  for (const w of chunk.words) {
-    if (w.start <= charIndex) hit = w; else break;
+  // Some engines report charIndex as a UTF-8 byte offset; Bengali is
+  // 3 bytes/char, so taken as chars the light jumps far ahead. If the
+  // index is beyond the text, read it as bytes instead.
+  const byBytes = charIndex > chunk.text.length;
+  if (byBytes && !chunk.byteStartsReady) {
+    const enc = new TextEncoder();
+    chunk.words.forEach((w) => { w.byteStart = enc.encode(chunk.text.slice(0, w.start)).length; });
+    chunk.byteStartsReady = true;
   }
+  let hit = 0;
+  chunk.words.forEach((w, i) => {
+    if ((byBytes ? w.byteStart : w.start) <= charIndex) hit = i;
+  });
   return hit;
+}
+function ttsWordWeight(w) {
+  let weight = w.spoken.length + 1; // the space after it is spoken time too
+  if (/[।.!?]["'”)]*$/.test(w.spoken)) weight += 8;
+  else if (/[,;:]["'”)]*$/.test(w.spoken)) weight += 4;
+  return weight;
+}
+function ttsChunkWeight(chunk) {
+  return chunk.words.reduce((sum, w) => sum + ttsWordWeight(w), 0);
 }
 function ttsFallbackTiming(chunk, token) {
   // No boundary events (common on Android): light each word after an
-  // estimated speaking time ~ chars at rate 0.95, punctuation pauses.
+  // estimated speaking time. Deliberately late and slow (v3.52.13 —
+  // the highlight ran ahead of the voice): first word only after a
+  // start delay, then calibrated ms/char. A highlight slightly behind
+  // the voice reads fine; ahead of it does not.
   ttsClearTimers();
-  let at = 0;
-  chunk.words.forEach((w) => {
+  let at = 750; // voice start-up latency before the first word sounds
+  chunk.words.forEach((w, i) => {
     const delay = at;
     ttsState.timers.push(setTimeout(() => {
-      if (token === ttsState.token && ttsState.playing && !ttsState.boundarySeen) ttsLightWord(w);
+      if (token === ttsState.token && ttsState.playing && !ttsState.boundarySeen && i > ttsState.lastLit) {
+        ttsState.lastLit = i;
+        ttsLightWord(w);
+      }
     }, delay));
-    let weight = w.spoken.length;
-    if (/[।.!?]["'”)]*$/.test(w.spoken)) weight += 7;
-    else if (/[,;:]["'”)]*$/.test(w.spoken)) weight += 3;
-    at += Math.max(160, weight * 68);
+    at += Math.max(240, ttsWordWeight(w) * ttsState.msPerChar);
   });
+}
+function ttsCalibrate(chunk) {
+  // Learn this phone's real speaking speed from the chunk just read,
+  // so the next chunk's highlight tracks the voice instead of a guess.
+  if (!ttsState.chunkStartedAt) return;
+  const elapsed = Date.now() - ttsState.chunkStartedAt;
+  const weight = ttsChunkWeight(chunk);
+  if (elapsed < 1500 || weight < 30) return;
+  const measured = (elapsed - 500) / weight; // minus start-up latency
+  if (!(measured >= 45 && measured <= 200)) return;
+  // Slightly slower than measured keeps the light from running ahead.
+  const target = Math.min(160, Math.max(55, measured * 1.08));
+  ttsState.msPerChar = ttsState.msPerChar * 0.4 + target * 0.6;
+  try { localStorage.setItem("ttsMsPerChar", String(Math.round(ttsState.msPerChar))); } catch (e) {}
 }
 function ttsStop(resetUi) {
   ttsState.token++;
@@ -2514,7 +2560,9 @@ function ttsSpeakChunk(token) {
   const chunk = ttsState.chunks[ttsState.idx];
   ttsClearHighlight();
   ttsState.boundarySeen = false;
-  if (chunk.words.length) ttsLightWord(chunk.words[0]);
+  ttsState.lastLit = -1;
+  ttsState.chunkStartedAt = 0;
+  // No word lit yet: the voice has not sounded (v3.52.13).
   ttsUi();
   const u = new SpeechSynthesisUtterance(chunk.text);
   u.lang = "bn-BD";
@@ -2525,20 +2573,41 @@ function ttsSpeakChunk(token) {
   const beginTiming = () => {
     if (started || token !== ttsState.token || !ttsState.playing) return;
     started = true;
+    ttsState.chunkStartedAt = Date.now();
     if (!ttsState.boundarySeen) ttsFallbackTiming(chunk, token);
   };
   u.onstart = beginTiming;
   u.onboundary = (e) => {
     if (token !== ttsState.token || !ttsState.playing) return;
     if (typeof e.charIndex !== "number") return;
+    if (!started) beginTiming();
+    let i = ttsWordAtChar(chunk, e.charIndex);
+    // Plausibility guard: the voice cannot have reached a word far
+    // beyond what the elapsed time allows (some engines fire boundary
+    // events ahead of the sound). Cap at the time-plausible word.
+    const elapsed = Date.now() - (ttsState.chunkStartedAt || Date.now());
+    let budget = Math.max(0, elapsed - 400) / Math.max(45, ttsState.msPerChar * 0.55);
+    let cap = 0, acc = 0;
+    for (let k = 0; k < chunk.words.length; k++) {
+      if (acc <= budget) cap = k; else break;
+      acc += ttsWordWeight(chunk.words[k]);
+    }
+    if (i > cap + 2) i = cap + 2;
+    if (i <= ttsState.lastLit) return; // never move backwards
     ttsState.boundarySeen = true;
     ttsClearTimers();
-    const w = ttsWordAtChar(chunk, e.charIndex);
-    if (w) ttsLightWord(w);
+    // Light slightly after the event: boundary events can precede the
+    // audible word, and Mamun saw the light ahead of the voice.
+    if (ttsState.pendingLight) clearTimeout(ttsState.pendingLight);
+    ttsState.pendingLight = setTimeout(() => {
+      if (token !== ttsState.token || !ttsState.playing || i <= ttsState.lastLit) return;
+      ttsState.lastLit = i;
+      ttsLightWord(chunk.words[i]);
+    }, 320);
   };
   // Some engines never fire onstart either; start the estimate anyway.
-  ttsState.timers.push(setTimeout(beginTiming, 350));
-  u.onend = () => { if (token === ttsState.token && ttsState.playing) { ttsState.idx++; ttsSpeakChunk(token); } };
+  ttsState.timers.push(setTimeout(beginTiming, 900)); // only if onstart never fires
+  u.onend = () => { if (token === ttsState.token && ttsState.playing) { ttsCalibrate(chunk); ttsState.idx++; ttsSpeakChunk(token); } };
   u.onerror = (e) => {
     if (token !== ttsState.token || !ttsState.playing) return;
     if (e && (e.error === "interrupted" || e.error === "canceled")) return;
