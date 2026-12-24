@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.11"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.12"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2355,11 +2355,13 @@ function sanitizeTafsir(html) {
    phone's own Bengali voice (not Helio). Long text is chunked by
    sentence (Chrome/Android cut long utterances); pause cancels and
    resume restarts the current chunk, which is reliable on Android
-   where speechSynthesis.pause() often sticks. The paragraph being
-   read is highlighted and scrolled into view. Arabic-script quotes
+   where speechSynthesis.pause() often sticks. Only the word being
+   read is highlighted (v3.52.12): utterance boundary events when the
+   phone sends them, otherwise a per-word timing estimate, since
+   Android Chrome often sends no boundary events. Arabic-script quotes
    are skipped (a Bengali voice mangles them) — the Bengali text
    around them is read in full. */
-const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, prefix: null };
+const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, prefix: null, timers: [], boundarySeen: false };
 function ttsControlsHtml(prefix) {
   return `<div class="tts-bar" role="group" aria-label="তাফসির শোনার বাটন">
     <button type="button" class="tts-btn tts-play" id="${prefix}TtsPlay" disabled>▶ শোনো</button>
@@ -2374,29 +2376,52 @@ function ttsClean(text) {
     .replace(/https?:\/\/\S+/g, " ")
     .replace(/\s+/g, " ").trim();
 }
+function ttsWrapWords(box) {
+  if (box.dataset.ttsWrapped) return;
+  box.dataset.ttsWrapped = "1";
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest(".credit, script, style"))
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((n) => {
+    if (!/\S/.test(n.nodeValue)) return;
+    const frag = document.createDocumentFragment();
+    n.nodeValue.split(/(\s+)/).forEach((part) => {
+      if (!part) return;
+      if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+      const span = document.createElement("span");
+      span.className = "tts-word";
+      span.textContent = part;
+      frag.appendChild(span);
+    });
+    n.replaceWith(frag);
+  });
+}
 function ttsChunksFromBox(box) {
+  ttsWrapWords(box);
   let els = [...box.querySelectorAll("p, li, h1, h2, h3, h4, blockquote")]
     .filter((el) => !el.classList.contains("credit"));
   if (!els.length) els = [box];
   const chunks = [];
   els.forEach((el) => {
-    const text = ttsClean(el.textContent);
-    if (!text) return;
-    const sentences = text.match(/[^।.!?]+[।.!?]+["'”)]*\s*|[^।.!?]+$/g) || [text];
-    let cur = "";
-    const push = () => { if (cur.trim()) chunks.push({ text: cur.trim(), el }); cur = ""; };
-    sentences.forEach((sent) => {
-      let rest = sent.trim();
-      while (rest.length > 200) { // very long sentence: split on commas/spaces
-        let cut = rest.lastIndexOf(",", 200);
-        if (cut < 80) cut = rest.lastIndexOf(" ", 200);
-        if (cut < 80) cut = 200;
-        if (cur) push();
-        chunks.push({ text: rest.slice(0, cut + 1).trim(), el });
-        rest = rest.slice(cut + 1).trim();
-      }
-      if (cur && (cur.length + rest.length + 1) > 200) push();
-      cur = cur ? cur + " " + rest : rest;
+    let words = []; // {el, spoken, start} — start = char offset in chunk text
+    let text = "";
+    const push = () => {
+      if (words.length) chunks.push({ text, words, el });
+      words = []; text = "";
+    };
+    [...el.querySelectorAll(".tts-word")].forEach((w) => {
+      const spoken = ttsClean(w.textContent);
+      if (!spoken) return; // Arabic quote / bare punctuation: not read, never lit
+      if (text && text.length + 1 + spoken.length > 200) push();
+      const start = text ? text.length + 1 : 0;
+      text = text ? text + " " + spoken : spoken;
+      words.push({ el: w, spoken, start });
+      // Break at sentence ends once the chunk is long enough, so the
+      // timing estimate re-syncs often instead of drifting.
+      if (text.length >= 110 && /[।.!?]["'”)]*$/.test(spoken)) push();
     });
     push();
   });
@@ -2418,8 +2443,48 @@ function ttsUi() {
     : ttsState.paused ? `পজ করা আছে · অংশ ${bnNum(ttsState.idx + 1)}/${bnNum(ttsState.chunks.length)}`
     : "";
 }
+function ttsClearTimers() {
+  ttsState.timers.forEach((t) => clearTimeout(t));
+  ttsState.timers = [];
+}
 function ttsClearHighlight() {
-  document.querySelectorAll(".tts-reading").forEach((el) => el.classList.remove("tts-reading"));
+  ttsClearTimers();
+  document.querySelectorAll(".tts-word-active").forEach((el) => el.classList.remove("tts-word-active"));
+}
+function ttsLightWord(word) {
+  document.querySelectorAll(".tts-word-active").forEach((el) => {
+    if (el !== word.el) el.classList.remove("tts-word-active");
+  });
+  if (!word.el || !word.el.isConnected) return;
+  word.el.classList.add("tts-word-active");
+  const r = word.el.getBoundingClientRect();
+  const vh = window.innerHeight || 0;
+  if (r.top < vh * 0.18 || r.bottom > vh * 0.82) {
+    try { word.el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+  }
+}
+function ttsWordAtChar(chunk, charIndex) {
+  let hit = chunk.words[0];
+  for (const w of chunk.words) {
+    if (w.start <= charIndex) hit = w; else break;
+  }
+  return hit;
+}
+function ttsFallbackTiming(chunk, token) {
+  // No boundary events (common on Android): light each word after an
+  // estimated speaking time ~ chars at rate 0.95, punctuation pauses.
+  ttsClearTimers();
+  let at = 0;
+  chunk.words.forEach((w) => {
+    const delay = at;
+    ttsState.timers.push(setTimeout(() => {
+      if (token === ttsState.token && ttsState.playing && !ttsState.boundarySeen) ttsLightWord(w);
+    }, delay));
+    let weight = w.spoken.length;
+    if (/[।.!?]["'”)]*$/.test(w.spoken)) weight += 7;
+    else if (/[,;:]["'”)]*$/.test(w.spoken)) weight += 3;
+    at += Math.max(160, weight * 68);
+  });
 }
 function ttsStop(resetUi) {
   ttsState.token++;
@@ -2448,16 +2513,31 @@ function ttsSpeakChunk(token) {
   }
   const chunk = ttsState.chunks[ttsState.idx];
   ttsClearHighlight();
-  if (chunk.el && chunk.el.isConnected) {
-    chunk.el.classList.add("tts-reading");
-    try { chunk.el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
-  }
+  ttsState.boundarySeen = false;
+  if (chunk.words.length) ttsLightWord(chunk.words[0]);
   ttsUi();
   const u = new SpeechSynthesisUtterance(chunk.text);
   u.lang = "bn-BD";
   const voice = ttsVoice();
   if (voice) { u.voice = voice; u.lang = voice.lang; }
   u.rate = 0.95;
+  let started = false;
+  const beginTiming = () => {
+    if (started || token !== ttsState.token || !ttsState.playing) return;
+    started = true;
+    if (!ttsState.boundarySeen) ttsFallbackTiming(chunk, token);
+  };
+  u.onstart = beginTiming;
+  u.onboundary = (e) => {
+    if (token !== ttsState.token || !ttsState.playing) return;
+    if (typeof e.charIndex !== "number") return;
+    ttsState.boundarySeen = true;
+    ttsClearTimers();
+    const w = ttsWordAtChar(chunk, e.charIndex);
+    if (w) ttsLightWord(w);
+  };
+  // Some engines never fire onstart either; start the estimate anyway.
+  ttsState.timers.push(setTimeout(beginTiming, 350));
   u.onend = () => { if (token === ttsState.token && ttsState.playing) { ttsState.idx++; ttsSpeakChunk(token); } };
   u.onerror = (e) => {
     if (token !== ttsState.token || !ttsState.playing) return;
@@ -2504,6 +2584,7 @@ function ttsWire(prefix, boxId) {
     ttsState.token++; // current chunk restarts on resume
     ttsState.playing = false;
     ttsState.paused = true;
+    ttsClearHighlight();
     try { speechSynthesis.cancel(); } catch (e) {}
     ttsUi();
   };

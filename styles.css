@@ -2209,16 +2209,17 @@ html.dark .bm-move{background:#141414;color:#ffe98a;border-color:var(--gold-soft
 html.dark .search-mode button,html.dark .search-mode-switch{background:#0a0a0a;color:#f7e7b4}
 html.dark .search-mode button.on{background:#0a4d36;color:#f7e7b4}
 
-/* তাফসির শোনা (v3.52.11): phone Bengali TTS controls + reading highlight */
+/* তাফসির শোনা (v3.52.11, word highlight v3.52.12): phone Bengali TTS */
 .tts-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 .tts-btn{min-height:42px;padding:8px 16px;border-radius:999px;border:2px solid var(--gold-soft);background:linear-gradient(180deg,#fff8dc,#fdf0c4);color:#052018;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
 .tts-btn:disabled{opacity:.45;cursor:default}
 .tts-play{background:linear-gradient(180deg,#ffe98a,#f5cf5a)}
 .tts-status{color:#ffe98a;font-size:13.5px;font-weight:700}
 .sheet-body .tts-status{color:var(--emerald-800)}
-.tafsir-box .tts-reading{background:rgba(212,175,55,.28);border-radius:8px;box-shadow:0 0 0 4px rgba(212,175,55,.28)}
+.tts-word{border-radius:4px;padding:0 1px;margin:0 -1px;transition:background-color .12s}
+.tafsir-box .tts-word-active,.sheet-body .tts-word-active{background:#ffd83d;color:#141005;box-shadow:0 0 0 2px #ffd83d}
 html.dark .tts-btn{background:#111;color:#ffe98a;border-color:var(--gold)}
 html.dark .tts-play{background:linear-gradient(180deg,#8a6414,#6d4f0e);color:#fff}
 html.dark .sheet-body .tts-status{color:#9fd8b4}
-html.dark .tafsir-box .tts-reading{background:rgba(212,175,55,.32);box-shadow:0 0 0 4px rgba(212,175,55,.32)}
+html.dark .tafsir-box .tts-word-active,html.dark .sheet-body .tts-word-active{background:#ffd83d;color:#141005;box-shadow:0 0 0 2px #ffd83d}
 @media(max-width:420px){.tts-btn{padding:8px 12px;font-size:14px;min-height:40px}.tts-status{flex-basis:100%}}
