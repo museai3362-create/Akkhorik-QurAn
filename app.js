@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.21"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.22"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2457,6 +2457,29 @@ function ttsWrapWords(box) {
     n.replaceWith(frag);
   });
 }
+/* Abbreviation expansion for tafsir reading (v3.52.22): the written
+   text keeps (রাঃ) etc., but the voice reads the full form. The whole
+   abbreviation token stays lit for the full expansion (its spoken
+   length drives highlight timing). Gender/plural/Allah context is
+   best-effort from the preceding words in the same paragraph. */
+const TTS_FEMALE_HINTS = ["আয়েশা","খাদিজা","ফাতিমা","হাফসা","মাইমুনা","জয়নব","সাফিয়্যা","সাফিয়া","মারিয়া","আসমা","উম্মে","উম্মুল","নারী","মহিলা","স্ত্রী","কন্যা","মেয়ে","মাতা","আম্মাজান"];
+const TTS_PLURAL_HINTS = ["সাহাবীগণ","সাহাবায়ে","তাঁদের","তাদের","তাঁরা","উভয়","সবাই","সকলে","গণ","বৃন্দ","সমূহ"];
+function ttsExpandAbbrev(spoken, prevText) {
+  const m = spoken.match(/^([(\[“"']*)(সাঃ|সঃ|আঃ|রাঃ|রহঃ|রঃ|তাঃ|হাফিঃ|হাঃ)([)\]”"',;:।.!?]*)$/);
+  if (!m) return spoken;
+  const abbr = m[2], prev = prevText || "";
+  const female = TTS_FEMALE_HINTS.some((h) => prev.includes(h));
+  const plural = TTS_PLURAL_HINTS.some((h) => prev.includes(h));
+  let full;
+  if (abbr === "সাঃ" || abbr === "সঃ") full = "সাল্লাল্লাহু আলাইহি ওয়াসাল্লাম";
+  else if (abbr === "আঃ") full = /আল্লাহ/.test(prev.slice(-40)) ? "আজ্জা ওয়া জাল" : "আলাইহিস সালাম";
+  else if (abbr === "রাঃ") full = plural ? "রাদিয়াল্লাহু তাআলা আনহুম" : female ? "রাদিয়াল্লাহু তাআলা আনহা" : "রাদিআল্লাহু তাআলা আনহু";
+  else if (abbr === "রঃ" || abbr === "রহঃ") full = female ? "রহমাতুল্লাহি আলাইহা" : "রহমাতুল্লাহি আলাইহি";
+  else if (abbr === "তাঃ") full = "তাআলা";
+  else full = "হাফিজাহুল্লাহ"; // হাঃ / হাফিঃ
+  const tail = /[।.!?]$/.test(m[3]) ? m[3].slice(-1) : /[,;:]$/.test(m[3]) ? "," : "";
+  return full + tail;
+}
 function ttsChunksFromBox(box) {
   ttsWrapWords(box);
   let els = [...box.querySelectorAll("p, li, h1, h2, h3, h4, blockquote")]
@@ -2470,8 +2493,11 @@ function ttsChunksFromBox(box) {
       if (words.length) chunks.push({ text, words, el });
       words = []; text = "";
     };
+    let prevText = "";
     [...el.querySelectorAll(".tts-word")].forEach((w) => {
-      const spoken = ttsClean(w.textContent);
+      const raw = ttsClean(w.textContent);
+      const spoken = ttsExpandAbbrev(raw, prevText);
+      if (raw) prevText = (prevText + " " + raw).slice(-160);
       if (!spoken) return; // Arabic quote / bare punctuation: not read, never lit
       if (text && text.length + 1 + spoken.length > 200) push();
       const start = text ? text.length + 1 : 0;
@@ -2587,7 +2613,7 @@ function ttsCalibrate(chunk) {
   try { localStorage.setItem("ttsMsPerChar2", String(Math.round(ttsState.msPerChar))); } catch (e) {}
 }
 
-/* ---------- Lock-screen media session for tafsir (v3.52.21) ----------
+/* ---------- Lock-screen media session for tafsir (v3.52.22) ----------
    speechSynthesis never appears on the lock screen and stops when
    the screen locks, so tafsir always plays through ONE persistent
    <audio> element with the online male voice (Pradeep via api/tts).
