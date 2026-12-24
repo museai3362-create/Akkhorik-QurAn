@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.13"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.14"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2370,7 +2370,7 @@ const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, 
   // Highlight pacing (v3.52.13): ms per spoken character, calibrated
   // from real chunk durations and remembered on this device.
   msPerChar: (() => { try { const v = parseFloat(localStorage.getItem("ttsMsPerChar")); return v >= 55 && v <= 160 ? v : 98; } catch (e) { return 98; } })(),
-  chunkStartedAt: 0, lastLit: -1, pendingLight: null };
+  chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "native", audio: null, note: "", resumeTimer: null };
 function ttsControlsHtml(prefix) {
   return `<div class="tts-bar" role="group" aria-label="তাফসির শোনার বাটন">
     <button type="button" class="tts-btn tts-play" id="${prefix}TtsPlay" disabled>▶ শোনো</button>
@@ -2448,7 +2448,7 @@ function ttsUi() {
   pause.disabled = !ttsState.playing;
   stop.disabled = !(ttsState.playing || ttsState.paused);
   if (status) status.textContent = !has ? ""
-    : ttsState.playing ? `পড়া হচ্ছে… অংশ ${bnNum(ttsState.idx + 1)}/${bnNum(ttsState.chunks.length)}`
+    : ttsState.playing ? `পড়া হচ্ছে… অংশ ${bnNum(ttsState.idx + 1)}/${bnNum(ttsState.chunks.length)}${ttsState.note ? " · " + ttsState.note : ""}`
     : ttsState.paused ? `পজ করা আছে · অংশ ${bnNum(ttsState.idx + 1)}/${bnNum(ttsState.chunks.length)}`
     : "";
 }
@@ -2538,6 +2538,8 @@ function ttsStop(resetUi) {
   ttsState.paused = false;
   ttsState.idx = 0;
   if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (ttsState.audio) { try { ttsState.audio.pause(); ttsState.audio.removeAttribute("src"); } catch (e) {} ttsState.audio = null; }
+  if (ttsState.resumeTimer) { clearInterval(ttsState.resumeTimer); ttsState.resumeTimer = null; }
   ttsClearHighlight();
   if (resetUi !== false) ttsUi();
 }
@@ -2547,6 +2549,56 @@ function ttsVoice() {
       || voices.find((v) => /^bn/i.test(v.lang))
       || voices.find((v) => /bengali|বাংলা/i.test(v.name))
       || null;
+}
+
+function ttsWaitVoices(timeoutMs) {
+  // Desktop Chrome/Edge load the voice list asynchronously: getVoices()
+  // is often [] at first, so a Bengali voice that exists is missed and
+  // the utterance is silently dropped. Wait briefly for voiceschanged.
+  return new Promise((resolve) => {
+    let vs = [];
+    try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
+    if (vs.length || !("speechSynthesis" in window)) return resolve(vs);
+    let done = false;
+    const finish = () => { if (!done) { done = true; try { speechSynthesis.onvoiceschanged = null; } catch (e) {} resolve(speechSynthesis.getVoices() || []); } };
+    try { speechSynthesis.onvoiceschanged = finish; } catch (e) {}
+    setTimeout(finish, timeoutMs || 900);
+  });
+}
+function ttsOnlineChunk(chunk, token) {
+  // Laptop fallback (v3.52.14): many Windows laptops have no Bengali
+  // voice installed, so speechSynthesis says nothing at all. Read the
+  // chunk with an online Bengali voice instead (needs internet).
+  const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=bn&q="
+    + encodeURIComponent(chunk.text.slice(0, 200));
+  const audio = new Audio(url);
+  audio.preload = "auto";
+  audio.referrerPolicy = "no-referrer"; // endpoint 404s with a site referer
+  ttsState.audio = audio;
+  let started = false;
+  const begin = () => {
+    if (started || token !== ttsState.token || !ttsState.playing) return;
+    started = true;
+    ttsState.chunkStartedAt = Date.now();
+    if (!ttsState.boundarySeen) ttsFallbackTiming(chunk, token);
+  };
+  audio.onplaying = begin;
+  audio.onended = () => {
+    if (token !== ttsState.token || !ttsState.playing) return;
+    ttsCalibrate(chunk); ttsState.idx++; ttsSpeakChunk(token);
+  };
+  let retried = false;
+  audio.onerror = () => {
+    if (token !== ttsState.token || !ttsState.playing) return;
+    if (!retried) { retried = true; try { audio.load(); audio.play().catch(() => {}); } catch (e) {} return; }
+    ttsState.playing = false; ttsState.paused = true;
+    ttsClearHighlight(); ttsUi();
+    const st = $(ttsState.prefix + "TtsStatus");
+    if (st) st.textContent = "ল্যাপটপে বাংলা ভয়েস নেই আর অনলাইন ভয়েসও চলল না — ইন্টারনেট দেখে আবার চাপো।";
+  };
+  const pr = audio.play();
+  if (pr && pr.catch) pr.catch(() => { /* onerror / status handles it */ });
+  ttsState.timers.push(setTimeout(begin, 1200));
 }
 function ttsSpeakChunk(token) {
   if (token !== ttsState.token || !ttsState.playing) return;
@@ -2564,6 +2616,7 @@ function ttsSpeakChunk(token) {
   ttsState.chunkStartedAt = 0;
   // No word lit yet: the voice has not sounded (v3.52.13).
   ttsUi();
+  if (ttsState.mode === "online") { ttsOnlineChunk(chunk, token); return; }
   const u = new SpeechSynthesisUtterance(chunk.text);
   u.lang = "bn-BD";
   const voice = ttsVoice();
@@ -2611,7 +2664,11 @@ function ttsSpeakChunk(token) {
   u.onerror = (e) => {
     if (token !== ttsState.token || !ttsState.playing) return;
     if (e && (e.error === "interrupted" || e.error === "canceled")) return;
-    ttsState.idx++; ttsSpeakChunk(token); // skip a failed chunk, keep reading
+    // No Bengali voice on this device (typical laptop): switch the
+    // whole reading to the online voice instead of skipping silently.
+    ttsState.mode = "online";
+    ttsState.note = "অনলাইন বাংলা ভয়েস";
+    ttsSpeakChunk(token);
   };
   speechSynthesis.speak(u);
 }
@@ -2621,13 +2678,10 @@ function ttsWire(prefix, boxId) {
   ttsState.chunks = [];
   const play = $(prefix + "TtsPlay"), pause = $(prefix + "TtsPause"), stop = $(prefix + "TtsStop");
   if (!play) return;
-  if (!("speechSynthesis" in window)) {
-    play.disabled = true;
-    const st = $(prefix + "TtsStatus");
-    if (st) st.textContent = "এই ফোনে/ব্রাউজারে ভয়েসে পড়ার সুবিধা নেই।";
-    return;
-  }
-  try { speechSynthesis.getVoices(); } catch (e) {} // warm up voice list
+  if ("speechSynthesis" in window) {
+    try { speechSynthesis.getVoices(); } catch (e) {} // warm up voice list
+    try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) {}
+  } // no speechSynthesis: online voice fallback still works
   play.onclick = () => {
     const box = $(boxId);
     if (!box) return;
@@ -2644,9 +2698,22 @@ function ttsWire(prefix, boxId) {
     ttsState.playing = true;
     ttsState.paused = false;
     const token = ++ttsState.token;
-    try { speechSynthesis.cancel(); } catch (e) {}
-    setTimeout(() => ttsSpeakChunk(token), 60);
+    if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
     ttsUi();
+    // Decide native vs online: wait for the (async) voice list, then
+    // use the device Bengali voice if there is one, else online.
+    ttsWaitVoices(900).then(() => {
+      if (token !== ttsState.token || !ttsState.playing) return;
+      const voice = ("speechSynthesis" in window) ? ttsVoice() : null;
+      ttsState.mode = voice ? "native" : "online";
+      ttsState.note = voice ? "" : "অনলাইন বাংলা ভয়েস";
+      // Desktop Chrome can leave synthesis stuck paused; nudge it.
+      if (ttsState.resumeTimer) clearInterval(ttsState.resumeTimer);
+      if (voice) ttsState.resumeTimer = setInterval(() => {
+        if (ttsState.playing && ttsState.mode === "native") { try { speechSynthesis.resume(); } catch (e) {} }
+      }, 5000);
+      ttsSpeakChunk(token);
+    });
   };
   pause.onclick = () => {
     if (!ttsState.playing) return;
@@ -2655,6 +2722,7 @@ function ttsWire(prefix, boxId) {
     ttsState.paused = true;
     ttsClearHighlight();
     try { speechSynthesis.cancel(); } catch (e) {}
+    if (ttsState.audio) { try { ttsState.audio.pause(); } catch (e) {} }
     ttsUi();
   };
   stop.onclick = () => ttsStop();
