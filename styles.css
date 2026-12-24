@@ -2223,3 +2223,9 @@ html.dark .tts-play{background:linear-gradient(180deg,#8a6414,#6d4f0e);color:#ff
 html.dark .sheet-body .tts-status{color:#9fd8b4}
 html.dark .tafsir-box .tts-word-active,html.dark .sheet-body .tts-word-active{background:#ffd83d;color:#141005;box-shadow:0 0 0 2px #ffd83d}
 @media(max-width:420px){.tts-btn{padding:8px 12px;font-size:14px;min-height:40px}.tts-status{flex-basis:100%}}
+
+/* In-surah search stays visible under the sticky font bar (v3.52.20):
+   scrolling used to slide it under the font bar/topbar, covered. */
+.surah-search-sticky{position:sticky;top:calc(var(--topbar-h,64px) + var(--fontbar-h,52px) + 6px);z-index:14;background:var(--bg,#f7f2e3);padding:2px 0 6px;border-radius:0 0 18px 18px}
+html.dark .surah-search-sticky{background:#000}
+.surah-search-sticky .search-wrap.in-surah{margin-top:4px}

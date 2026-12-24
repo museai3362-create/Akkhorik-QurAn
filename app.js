@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.19"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.20"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -479,6 +479,8 @@ function measureSticky() {
 function updateStickyOffset() {
   const topbar = document.querySelector(".topbar");
   if (topbar) document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
+  const fontbar = document.querySelector(".fontbar");
+  if (fontbar) document.documentElement.style.setProperty("--fontbar-h", fontbar.offsetHeight + "px");
   document.documentElement.style.setProperty("--sticky-offset", measureSticky() + "px");
 }
 let landingUntil = 0; // programmatic jump in progress: read-tracking waits
@@ -976,7 +978,8 @@ function initAyahTouch() {
 function renderList(filter = "") {
   // Same fuzzy surah-name matching as the picker: partial or close
   // spellings (রহমা, Rahman, الرحم) still find the surah.
-  const items = filter.trim() ? pickerMatches(filter) : surahs;
+  const clear = filter.trim() ? pickerMatches(filter, true) : [];
+  const items = clear.length ? clear : surahs;
   $("surahList").innerHTML = items.map((s) => `
     <li><button class="surah-card" data-surah="${s.n}">
       <span class="surah-num" data-n="${bnNum(s.n)}">${bnNum(s.n)}</span>
@@ -1086,7 +1089,7 @@ function surahNameVariants(s) {
   }
   return { folded: [...folded], skeletons: [...skeletons] };
 }
-function pickerMatches(q) {
+function pickerMatches(q, clearOnly) {
   const query = foldName(q);
   if (!query) return surahs.slice();
   const qCompact = query.replace(/\s+/g, "");
@@ -1133,6 +1136,10 @@ function pickerMatches(q) {
   scored.sort((a, b) => a.score - b.score || a.dist - b.dist || a.s.n - b.s.n);
   // When a clear match exists, don't pad the list with fuzzy noise.
   const clear = scored.filter((x) => x.score <= 5);
+  // Home list (clearOnly): an ayah-word search must not shrink the
+  // surah list to fuzzy noise (v3.52.20); only a clear surah-name
+  // match filters it, exact name first (বাকারা -> সূরা বাকারা first).
+  if (clearOnly) return clear.slice(0, 24).map((x) => x.s);
   return (clear.length ? clear : scored).slice(0, 24).map((x) => x.s);
 }
 function pickerLabel(s) { return `${bnNum(s.n)}. সূরা ${s.bn}`; }
@@ -1395,6 +1402,22 @@ const BN_LEMMA_TERMS = {
   "ঈমান": ["الإيمان"], "ইমান": ["الإيمان"], "রহমত": ["الرحمة"],
   "কিতাব": ["الكتاب"],
   "ark": ["التابوت"], // the Ark/chest occurs exactly twice: 2:248, 20:39
+  // Concept words resolve to their Arabic lemma (v3.52.20): synonym
+  // expansion merged distinct concepts — নফস pulled রূহ ayahs via আত্মা
+  // and "মনে করা" via মন, সিরাত = পথ (350 ayahs), সওয়াব found 0,
+  // তারা missed তারকা/প্রদীপ ayahs, কিয়ামত missed يوم القيامة ayahs
+  // translated দণ্ডায়মান, রূহ missed 2:87 (পবিত্র আত্মা), chest pulled
+  // the Ark (20:39). Lemma search returns every form, nothing else.
+  "নফস": ["النفس"], "soul": ["النفس"],
+  "রূহ": ["الروح"], "রুহ": ["الروح"], "spirit": ["الروح"],
+  "সিরাত": ["الصراط"],
+  "সওয়াব": ["الثواب"], "ছওয়াব": ["الثواب"], "সোয়াব": ["الثواب"],
+  "তারা": ["النجم", "الكوكب", "المصباح"],
+  "নক্ষত্র": ["النجم", "الكوكب", "المصباح"],
+  "তারকা": ["النجم", "الكوكب", "المصباح"],
+  "star": ["النجم", "الكوكب", "المصباح"],
+  "কিয়ামত": ["القيامة"], "কেয়ামত": ["القيامة"], "qiyamat": ["القيامة"],
+  "chest": ["الصدر"], "বুক": ["الصدر"], "বক্ষ": ["الصدر"],
 };
 function lemmaQueryVariants(q) {
   const out = new Set();
@@ -3109,7 +3132,8 @@ const SYNONYM_GROUPS = [
   ["বাগান", "উদ্যান", "garden", "bagan"],
   ["ঘর", "বাড়ি", "গৃহ", "house", "home", "ghor"],
   ["দরজা", "দ্বার", "door", "dorja"],
-  ["রাস্তা", "পথ", "সিরাত", "road", "path", "rasta", "الصراط", "صراط"],
+  ["রাস্তা", "পথ", "road", "path", "rasta"],
+  ["সিরাত", "الصراط", "صراط"],
   ["সেতু", "পুল", "bridge", "setu"],
   ["শহর", "নগর", "city", "shohor"],
   ["মানুষ", "মানব", "ইনসান", "man", "human", "manush"],
@@ -3152,7 +3176,7 @@ const SYNONYM_GROUPS = [
   ["মাংস", "গোশত", "meat", "flesh", "mangsho"],
   ["চামড়া", "ত্বক", "skin", "chamra"],
   ["রূহ", "রুহ", "spirit", "الروح", "روح"],
-  ["নফস", "আত্মা", "মন", "soul", "self", "النفس", "نفس"],
+  ["নফস", "soul", "النفس", "نفس"],
   ["শরীর", "দেহ", "body", "shorir"],
   ["জীবন", "হায়াত", "life", "jibon"],
   ["দিন", "দিবস", "day"],
@@ -3348,6 +3372,8 @@ function hlWordMatch(nWord, nTerm) {
   }
   if (nWord === nTerm) return true;
   if (script === "bn") {
+    // মনে (thinks / মনে করা) is a verb, not মন + ে (v3.52.20).
+    if (nWord === "মনে" && nTerm === "মন") return false;
     // Inflection: সিন্দুকের/নামাজের/বুকের mark for সিন্দুক/নামাজ/বুক, and
     // the reverse for an inflected query. A short stem with a long
     // suffix is a different word (মন in মনোযোগ, দিন in দিনমজুর).
@@ -3488,6 +3514,21 @@ function tokensExactMatch(toks, eqSeqs) {
     return false;
   });
 }
+/* Whole-word rank (v3.52.20): দিল must rank ayahs with the whole word
+   দিল before দিলেন/দিলাম inflections — tokensExactMatch prefix-matched
+   both as "exact", so order was plain Quran order. Rank 0 = typed word
+   itself as a whole token, 1 = inflected form, 2 = synonym only. */
+function tokensWholeMatch(toks, eqSeqs) {
+  return eqSeqs.some((seq) => {
+    for (let i = 0; i + seq.length <= toks.length; i++)
+      if (seq.every((p, k) => {
+        const t = toks[i + k];
+        if (t.exactNorm === undefined) t.exactNorm = normalizeExact(t.text);
+        return t.exactNorm === p;
+      })) return true;
+    return false;
+  });
+}
 function highlightText(text, q, pron) {
   const raw = String(text ?? "");
   const terms = [...new Set((Array.isArray(q) ? q : [q]).map(hlNorm).filter(Boolean))];
@@ -3560,7 +3601,11 @@ function localSearch(q, terms) {
     for (const e of (fullIndex || buildLocalIndex())) {
       let matched = false;
       for (let fi = 0; fi < e.fields.length && !matched; fi++) {
-        if (fi === 5 || fi === 6) continue; // standard translation never matches
+        // Standard translation (5/6) and word-by-word glosses (3/7)
+        // never match exact search (v3.52.20): জান্নাত exact pulled
+        // বাগান ayahs (2:265, 18:32) whose gloss says জান্নাত, and
+        // কিয়ামত exact pulled ساعة ayahs glossed কিয়ামত.
+        if (fi === 3 || fi === 5 || fi === 6 || fi === 7) continue;
         if (stem && !(e.normExact[fi] || "").includes(stem)) continue;
         matched = exactTextMatch(e.fields[fi], fi, q);
       }
@@ -3591,7 +3636,7 @@ function localSearch(q, terms) {
   for (const e of (fullIndex || buildLocalIndex())) {
     // Substring prefilter only to find candidates fast; a candidate
     // counts only when a whole word in that field matches (v3.51.2).
-    let matched = false, exact = false;
+    let matched = false, exact = false, whole = false;
     for (let fi = 0; fi < e.fields.length; fi++) {
       // Standard translations (fields 5/6) never match (v3.51.2): the
       // literal layer is complete, and a word present only in the
@@ -3609,14 +3654,17 @@ function localSearch(q, terms) {
       if (tokensMatchSeqs(e._tok[fi], seqs)) {
         matched = true;
         if (!exact && tokensExactMatch(e._tok[fi], eqSeqs)) exact = true;
+        if (!whole && tokensWholeMatch(e._tok[fi], eqSeqs)) whole = true;
       }
     }
     if (!matched) continue;
     e.exact = exact;
+    e._rank = whole ? 0 : exact ? 1 : 2;
     out.push(e);
   }
-  // Exact-spelling hits first, then synonym hits; Quran order within each.
-  out.sort((a, b) => (b.exact - a.exact) || (a.sn - b.sn) || (a.an - b.an));
+  // Whole word first, then inflected, then synonym; Quran order within.
+  out.sort((a, b) => ((a._rank ?? 2) - (b._rank ?? 2)) ||
+    (a.sn - b.sn) || (a.an - b.an));
   return out;
 }
 /* Cross-language search highlight (v3.42.20, bridge v3.43.0): whatever language was
@@ -3639,11 +3687,12 @@ const HL_EQUIV = [
   ["throne", "আরশ", "العرش", "عرش"],
   ["কুরসি", "সিংহাসন", "الكرسي", "كرسي"],
   ["spirit", "রূহ", "রুহ", "الروح", "روح"],
-  ["soul", "self", "নফস", "আত্মা", "মন", "النفس", "نفس"],
+  ["soul", "নফস", "النفس", "نفس"],
   ["trumpet", "শিঙ্গা", "শিঙা", "الصور", "صور"],
   ["গাভী", "গরু", "cow", "البقرة", "بقرة"],
   ["scale", "balance", "দাঁড়িপাল্লা", "পাল্লা", "মিযান", "মীজান", "الميزان", "ميزان"],
-  ["path", "রাস্তা", "পথ", "সিরাত", "الصراط", "صراط"],
+  ["path", "রাস্তা", "পথ"],
+  ["সিরাত", "الصراط", "صراط"],
 ];
 const HL_STOP = new Set(("the of to in is that and for with from will was are were has have had not but who whom this those these upon into over under than then when what which their they them you your our his her its all any one own very can shall may do does did be been being am an as at by or if so no he she we it me him us my also indeed surely through between among against without within toward towards before after while where whose having doing done made make makes take taken give given come came go goes gone put set get got even still yet ever never always often thus therefore however moreover truly verily behold nay " +
   "সেই এই ওই এবং ও যে তা তাঁর তার আমি তুমি সে হয় হলো করে থেকে জন্য মধ্যে উপর কাছে দ্বারা না নয় আছে ছিল হবে এক সব কোনো যা যার তাদের আমাদের তোমাদের তিনি তাঁকে তাকে এটা ওটা আর কিন্তু যদি তাহলে যেন মতো করে করা করেন করো দিয়ে মাধ্যমে হতে জন্যে নিচে আগে পরে সাথে সঙ্গে প্রতি দিকে মাঝে ভিতরে বাইরে ছাড়া ব্যতীত অথবা কিংবা তবে কারণ যাতে যখন তখন এখন কখন কোথায় কিভাবে কেন কি কী কে কারা যারা তারা এরা ওরা নিজে নিজের আমার তোমার তাঁদের এদের ওদের এমন তেমন কেমন যত তত সকল প্রত্যেক কিছু কেউ অথচ বরং হলে হোক থাকবে থাকে গেল এল আসে যায় দিল নিল পেল হল করল করতে সুতরাং অবশ্যই নিশ্চয়ই নিশ্চয় সত্যিই তারপর অতঃপর এরপর প্রথমে শেষে").split(" "));
@@ -3868,19 +3917,23 @@ function inSurahSearch(q) {
         .map((d) => {
           if (exactMode) {
             const hit = (d.searchFields || []).some((f, fi) =>
-              fi !== 5 && fi !== 6 && exactTextMatch(f, fi, q));
+              fi !== 3 && fi !== 5 && fi !== 6 && fi !== 7 &&
+              exactTextMatch(f, fi, q));
             return { ...d, _hit: hit, exact: hit };
           }
           const toks = (d.searchFields || []).map((f, fi) =>
             (fi === 5 || fi === 6 ||
               (fi === 2 && scriptOf(q) === "bn" && terms.length > 1))
               ? [] : searchFieldTokens(f, fi));
+          const exact = toks.some((t) => tokensExactMatch(t, eqSeqs));
+          const whole = toks.some((t) => tokensWholeMatch(t, eqSeqs));
           return { ...d,
             _hit: toks.some((t) => tokensMatchSeqs(t, seqs)),
-            exact: toks.some((t) => tokensExactMatch(t, eqSeqs)) };
+            exact, _rank: whole ? 0 : exact ? 1 : 2 };
         })
         .filter((d) => d._hit)
-        .sort((a, b) => (b.exact - a.exact) || (a.ayahN - b.ayahN));
+        .sort((a, b) => ((a._rank ?? 2) - (b._rank ?? 2)) ||
+          (a.ayahN - b.ayahN));
   box.classList.remove("hidden");
   if (!hits.length) {
     box.innerHTML = exactMode
