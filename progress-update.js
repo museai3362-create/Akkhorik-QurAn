@@ -77,7 +77,7 @@ function updateReaderReadProgress(n) {
 function setLastRead(surah, ayah) {
   if (!surah || !ayah) return;
   if (lastRead && lastRead.surah === surah && lastRead.ayah === ayah) return;
-  lastRead = { surah, ayah };
+  lastRead = { surah, ayah, ts: Date.now() };
   try { localStorage.setItem("aq-last", JSON.stringify(lastRead)); } catch (e) {}
   if (surahs.length) renderContinue();
 }
@@ -178,7 +178,11 @@ function capturePlace(reason) {
     view: currentView === "readerView" ? "reader"
       : currentView === "panelView" ? "panel"
       : currentView === "aboutView" ? "about" : "home",
-    panel: currentView === "panelView" ? currentPanel : null,
+    panel: currentView === "panelView"
+      ? (currentPanel ||
+         (history.state && history.state.panel) ||
+         (location.hash.startsWith("#panel-") ? location.hash.slice(7) : null))
+      : null,
     surah: currentSurah, ayah, scrollY: window.scrollY,
     homeAnchorSurah: homeAnchorSurah || null,
     homeScrollY: homeScrollY || 0,
@@ -266,7 +270,8 @@ async function restorePlace(place, afterUpdate) {
         restoredAudio = place.audio; // paused at that ayah; never autoplay
         playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ চাপলে সেখান থেকে শুনতে পারবে।`);
       }
-    } else if (place.view === "panel" && place.panel) {
+    } else if (place.view === "panel" && place.panel &&
+               (typeof validPanel !== "function" || validPanel(place.panel))) {
       history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
       pushNav({ view: "panel", panel: place.panel });
       showPanelUi(place.panel, place.scrollY || 0);

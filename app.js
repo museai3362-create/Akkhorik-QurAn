@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.23"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.24"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -434,7 +434,11 @@ const PANEL_TITLES = {
   data: "ডাটা এক্সপোর্ট / ইমপোর্ট",
   offline: "অফলাইন ডাউনলোড",
 };
+const PANEL_KINDS = ["picker", "bookmarks", "diff", "data", "offline"];
+function validPanel(kind) { return PANEL_KINDS.includes(kind) ? kind : null; }
 function showPanelUi(kind, scrollY = 0) {
+  kind = validPanel(kind);
+  if (!kind) { goHome(0); return; }
   currentPanel = kind;
   if (kind === "picker" && typeof syncPickerToCurrent === "function") syncPickerToCurrent();
   $("panelTitle").textContent = PANEL_TITLES[kind] || "";
@@ -454,6 +458,8 @@ function showPanelUi(kind, scrollY = 0) {
   show("panelView", scrollY);
 }
 function openPanel(kind) {
+  kind = validPanel(kind);
+  if (!kind) return;
   closeSidebarForNav();
   if (currentView === "panelView" && history.state && history.state.panel === kind) return;
   pushNav({ view: "panel", panel: kind });
@@ -551,7 +557,7 @@ function navUrl(state) {
   if (state.view === "reader")
     return `#surah-${state.surah}${state.ayah ? "-" + state.ayah : ""}`;
   if (state.view === "about") return "#about";
-  if (state.view === "panel") return "#panel-" + (state.panel || "picker");
+  if (state.view === "panel" && validPanel(state.panel)) return "#panel-" + state.panel;
   return location.pathname;
 }
 function saveScroll() {
@@ -694,7 +700,8 @@ function onPopState(e) {
   if (modalOpen) closeModalUi();
   if (st.view === "panel") {
     openSeq++;
-    showPanelUi(st.panel || "picker", st.scrollY || 0);
+    if (validPanel(st.panel)) showPanelUi(st.panel, st.scrollY || 0);
+    else goHome(0);
   } else if (st.view === "home") {
     openSeq++;
     goHome(st.scrollY != null && st.scrollY > 0 ? st.scrollY : (homeScrollY || 0), currentView === "readerView");
@@ -2049,7 +2056,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
     updateReaderReadProgress(n);
     document.querySelectorAll("[data-mark]").forEach((b) =>
       b.addEventListener("click", () => {
-        lastRead = { surah: n, ayah: Number(b.dataset.mark) };
+        lastRead = { surah: n, ayah: Number(b.dataset.mark), ts: Date.now() };
         localStorage.setItem("aq-last", JSON.stringify(lastRead));
         markRead(n, lastRead.ayah);
         // Update the marker in place — reopening the surah re-rendered
@@ -5103,6 +5110,10 @@ async function init() {
         else openSurah(sn, an, { flash: true });
       }
     } else if (location.hash === "#about") openAbout();
+    else if (/^#panel-/.test(location.hash)) {
+      const kind = validPanel(location.hash.replace("#panel-", ""));
+      if (kind && !(currentView === "panelView" && currentPanel === kind)) openPanel(kind);
+    }
   });
   window.addEventListener("resize", () => { updateStickyOffset(); invalidateReadingTops(); });
   window.addEventListener("orientationchange", () => setTimeout(updateStickyOffset, 120));
@@ -5184,7 +5195,10 @@ async function init() {
   let justUpdated = null;
   try { justUpdated = JSON.parse(localStorage.getItem("aq-just-updated") || "null"); } catch (e) {}
   const m = location.hash.match(/^#surah-(\d+)(?:-(\d+))?$/);
-  if (!m && justUpdated && cmpVersion(APP_VERSION, justUpdated.version) >= 0) {
+  const hashPanel = /^#panel-/.test(location.hash)
+    ? validPanel(location.hash.replace("#panel-", "")) : null;
+  if (!m && !hashPanel && location.hash !== "#about" &&
+      justUpdated && cmpVersion(APP_VERSION, justUpdated.version) >= 0) {
     // Just updated: go back to exactly where he was before the reload.
     try { localStorage.removeItem("aq-just-updated"); } catch (e) {}
     let place = null;
@@ -5208,9 +5222,11 @@ async function init() {
   } else if (location.hash === "#about") {
     history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
     openAbout();
-  } else if (/^#panel-/.test(location.hash)) {
+  } else if (hashPanel) {
+    // Refresh / deep link on a sidebar page: the hash names the exact
+    // panel — restore THAT panel, never a default one.
     history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
-    openPanel(location.hash.replace("#panel-", "") || "picker");
+    openPanel(hashPanel);
   } else {
     // Exact place restore (v3.38.0): minimize, swipe from recents or
     // restart the phone — reopening lands exactly where he was

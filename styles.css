@@ -2229,3 +2229,36 @@ html.dark .tafsir-box .tts-word-active,html.dark .sheet-body .tts-word-active{ba
 .surah-search-sticky{position:sticky;top:calc(var(--topbar-h,64px) + var(--fontbar-h,52px) + 6px);z-index:14;background:var(--bg,#f7f2e3);padding:2px 0 6px;border-radius:0 0 18px 18px}
 html.dark .surah-search-sticky{background:#000}
 .surah-search-sticky .search-wrap.in-surah{margin-top:4px}
+
+/* Bookmark file manager (v3.52.24): folder rows, breadcrumb, actions */
+#bookmarkFolders{display:block}
+.folder-crumbs{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.folder-rows{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.folder-row{display:flex;align-items:center;gap:6px}
+.folder-row-open{
+  flex:1;display:flex;align-items:center;gap:9px;min-height:46px;padding:9px 13px;
+  border-radius:14px;cursor:pointer;text-align:left;
+  border:1.5px solid var(--gold-soft);background:var(--card);color:var(--emerald-800);
+  font-size:15px;font-weight:700;
+}
+.folder-row-icon{font-size:18px}
+.folder-row-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.folder-row-btn{
+  width:40px;height:40px;flex:none;border-radius:12px;cursor:pointer;
+  border:1.5px solid var(--gold-soft);background:var(--card);color:var(--emerald-800);
+  font-size:15px;font-weight:700;line-height:1;
+}
+.folder-row-btn:active,.folder-row-open:active{background:var(--gold-pale)}
+.folder-manage{margin:10px 0 0;flex-wrap:wrap}
+.bm-title{display:block;font-weight:800;color:var(--emerald-800);margin-bottom:2px;overflow-wrap:anywhere}
+.bm-hit{padding-right:16px;padding-bottom:52px}
+.bm-actions{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.bm-act{
+  height:34px;padding:0 11px;border-radius:999px;cursor:pointer;
+  border:1.5px solid var(--gold-soft);background:var(--card);color:var(--emerald-800);
+  font-size:13px;font-weight:700;line-height:1;
+}
+.bm-act:active{background:var(--gold-pale);color:var(--amber-ink)}
+html.dark .folder-row-open,html.dark .folder-row-btn,html.dark .bm-act{
+  background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
+html.dark .bm-title{color:#ffe98a}

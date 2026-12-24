@@ -11,21 +11,57 @@
    migrates to null without loss. */
 let bookmarks = [];
 let bookmarkFolders = [];
+/* Deletion tombstones (v3.52.24): an explicit delete/reset must stay
+   deleted after cloud merge — without these, another device's copy
+   would resurrect it. {bookmarks: {"surah:ayah": ts}, folders:{id:ts}} */
+let deletedData = { bookmarks: {}, folders: {} };
+try {
+  const rawD = JSON.parse(localStorage.getItem("aq-bookmark-deleted") || "null");
+  if (rawD && typeof rawD === "object")
+    deletedData = { bookmarks: cleanTombstones(rawD.bookmarks),
+                    folders: cleanTombstones(rawD.folders) };
+} catch (e) { deletedData = { bookmarks: {}, folders: {} }; }
+function cleanTombstones(obj) {
+  const out = {};
+  if (obj && typeof obj === "object")
+    for (const [k, v] of Object.entries(obj))
+      if (Number.isFinite(v) && v > 0) out[String(k)] = v;
+  return out;
+}
+function saveDeleted() {
+  try { localStorage.setItem("aq-bookmark-deleted", JSON.stringify(deletedData)); } catch (e) {}
+}
 try {
   const rawF = JSON.parse(localStorage.getItem("aq-bookmark-folders") || "[]");
   if (Array.isArray(rawF)) bookmarkFolders = rawF.filter(validFolder)
     .map((f) => ({ id: String(f.id), name: cleanFolderName(f.name),
-                   ts: Number.isFinite(f.ts) ? f.ts : 0 }))
+                   ts: Number.isFinite(f.ts) ? f.ts : 0,
+                   updatedAt: Number.isFinite(f.updatedAt) ? f.updatedAt
+                     : (Number.isFinite(f.ts) ? f.ts : 0),
+                   parentId: (typeof f.parentId === "string" && f.parentId !== String(f.id))
+                     ? f.parentId : null }))
     .filter((f) => f.name);
+  fixFolderParents();
 } catch (e) { bookmarkFolders = []; }
 try {
   const raw = JSON.parse(localStorage.getItem("aq-bookmarks") || "[]");
   if (Array.isArray(raw)) bookmarks = raw.filter(validBookmark).map((b) => ({
-    ...b,
+    surah: b.surah, ayah: b.ayah,
+    ts: Number.isFinite(b.ts) ? b.ts : 0,
+    updatedAt: Number.isFinite(b.updatedAt) ? b.updatedAt
+      : (Number.isFinite(b.ts) ? b.ts : 0),
+    title: typeof b.title === "string" ? b.title.slice(0, 80) : "",
+    ar: typeof b.ar === "string" ? b.ar : "",
+    bn: typeof b.bn === "string" ? b.bn : "",
     folderId: (typeof b.folderId === "string" &&
       bookmarkFolders.some((f) => f.id === b.folderId)) ? b.folderId : null,
   }));
 } catch (e) { bookmarks = []; }
+/* Drop anything a tombstone already deleted (newer re-add survives). */
+bookmarks = bookmarks.filter((b) => {
+  const t = deletedData.bookmarks[`${b.surah}:${b.ayah}`] || 0;
+  return !(t > 0 && t >= (b.ts || 0));
+});
 let bookmarkSort = "recent"; // "recent" | "surah"
 let bookmarkFilter = "all"; // "all" | "none" | folderId
 
@@ -43,6 +79,44 @@ function folderName(id) {
   const f = folderById(id);
   return f ? f.name : "সাধারণ";
 }
+function folderPath(id) {
+  const parts = []; let cur = folderById(id), guard = 0;
+  while (cur && guard++ < 50) { parts.unshift(cur.name); cur = folderById(cur.parentId); }
+  return parts.join(" / ");
+}
+function folderDepth(id) {
+  let d = 0, cur = folderById(id), guard = 0;
+  while (cur && cur.parentId && guard++ < 50) { d++; cur = folderById(cur.parentId); }
+  return d;
+}
+function isDescendantFolder(id, ancestorId) {
+  let cur = folderById(id), guard = 0;
+  while (cur && guard++ < 50) {
+    if (cur.parentId === ancestorId) return true;
+    cur = folderById(cur.parentId);
+  }
+  return false;
+}
+/* Invalid / cyclic parents fall back to root — data is never dropped. */
+function fixFolderParents() {
+  for (const f of bookmarkFolders) {
+    if (f.parentId && !bookmarkFolders.some((x) => x.id === f.parentId))
+      f.parentId = null;
+  }
+  for (const f of bookmarkFolders) {
+    const seen = new Set([f.id]); let cur = f;
+    while (cur.parentId) {
+      if (seen.has(cur.parentId)) { f.parentId = null; break; }
+      seen.add(cur.parentId);
+      cur = bookmarkFolders.find((x) => x.id === cur.parentId);
+      if (!cur) break;
+    }
+  }
+}
+function childFolders(parentId) {
+  return bookmarkFolders.filter((f) => (f.parentId || null) === (parentId || null))
+    .sort((a, b) => a.name.localeCompare(b.name, "bn"));
+}
 function saveFolders() {
   try { localStorage.setItem("aq-bookmark-folders", JSON.stringify(bookmarkFolders)); } catch (e) {}
 }
@@ -50,12 +124,15 @@ function newFolderId() {
   return "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 /* Returns {folder} or {error} — duplicate names (any case) are refused. */
-function createFolder(name) {
+function createFolder(name, parentId) {
   const clean = cleanFolderName(name);
   if (!clean) return { error: "ফোল্ডারের নাম লেখো।" };
-  if (bookmarkFolders.some((f) => f.name.toLowerCase() === clean.toLowerCase()))
-    return { error: `“${clean}” নামে ফোল্ডার আগেই আছে।` };
-  const folder = { id: newFolderId(), name: clean, ts: Date.now() };
+  const parent = (parentId && folderById(parentId)) ? parentId : null;
+  if (bookmarkFolders.some((f) => (f.parentId || null) === parent &&
+      f.name.toLowerCase() === clean.toLowerCase()))
+    return { error: `“${clean}” নামে ফোল্ডার এখানে আগেই আছে।` };
+  const now = Date.now();
+  const folder = { id: newFolderId(), name: clean, ts: now, updatedAt: now, parentId: parent };
   bookmarkFolders.push(folder);
   saveFolders();
   return { folder };
@@ -66,29 +143,90 @@ function renameFolder(id, name) {
   const clean = cleanFolderName(name);
   if (!clean) return { error: "ফোল্ডারের নাম লেখো।" };
   if (bookmarkFolders.some((x) => x.id !== id &&
+      (x.parentId || null) === (f.parentId || null) &&
       x.name.toLowerCase() === clean.toLowerCase()))
-    return { error: `“${clean}” নামে ফোল্ডার আগেই আছে।` };
+    return { error: `“${clean}” নামে ফোল্ডার এখানে আগেই আছে।` };
   f.name = clean;
+  f.updatedAt = Date.now();
   saveFolders();
   return { folder: f };
 }
-/* Deleting a folder never deletes bookmarks: they become সাধারণ. */
+/* Deleting a folder never deletes bookmarks or subfolders: they move
+   up to the deleted folder's parent (file-manager behaviour). The
+   folder itself gets a tombstone so cloud merge cannot resurrect it. */
 function deleteFolder(id) {
   const f = folderById(id);
   if (!f) return null;
+  const parent = f.parentId || null;
   let moved = 0;
-  for (const b of bookmarks) if (b.folderId === id) { b.folderId = null; moved++; }
+  for (const b of bookmarks) if (b.folderId === id) {
+    b.folderId = parent; b.updatedAt = Date.now(); moved++;
+  }
+  for (const x of bookmarkFolders) if (x.parentId === id) {
+    x.parentId = parent; x.updatedAt = Date.now();
+  }
   bookmarkFolders = bookmarkFolders.filter((x) => x.id !== id);
-  if (bookmarkFilter === id) bookmarkFilter = "all";
+  deletedData.folders[id] = Date.now(); saveDeleted();
+  if (bookmarkFilter === id) bookmarkFilter = parent || "all";
   saveFolders(); saveBookmarks();
   return { folder: f, moved };
+}
+function moveFolder(id, parentId) {
+  const f = folderById(id);
+  if (!f) return { error: "ফোল্ডারটা পাওয়া যায়নি।" };
+  const parent = (parentId && folderById(parentId)) ? parentId : null;
+  if (parent === id || (parent && isDescendantFolder(parent, id)))
+    return { error: "ফোল্ডারটা নিজের ভেতরে সরানো যাবে না।" };
+  if (bookmarkFolders.some((x) => x.id !== id &&
+      (x.parentId || null) === parent &&
+      x.name.toLowerCase() === f.name.toLowerCase()))
+    return { error: `“${f.name}” নামে ফোল্ডার ওখানে আগেই আছে।` };
+  f.parentId = parent;
+  f.updatedAt = Date.now();
+  saveFolders();
+  return { folder: f };
 }
 function setBookmarkFolder(surah, ayah, folderId) {
   const b = bookmarks.find((x) => x.surah === surah && x.ayah === ayah);
   if (!b) return false;
   b.folderId = (folderId && folderById(folderId)) ? folderId : null;
+  b.updatedAt = Date.now();
   saveBookmarks();
   return true;
+}
+function renameBookmark(surah, ayah, title) {
+  const b = bookmarks.find((x) => x.surah === surah && x.ayah === ayah);
+  if (!b) return false;
+  b.title = String(title == null ? "" : title).trim().replace(/\s+/g, " ").slice(0, 80);
+  b.updatedAt = Date.now();
+  saveBookmarks();
+  return true;
+}
+/* Explicit delete: tombstone first, so merge never brings it back.
+   Re-bookmarking the same ayah later (newer ts) survives the tombstone. */
+function deleteBookmark(surah, ayah) {
+  const i = bookmarks.findIndex((b) => b.surah === surah && b.ayah === ayah);
+  if (i < 0) return false;
+  deletedData.bookmarks[`${surah}:${ayah}`] = Date.now(); saveDeleted();
+  bookmarks.splice(i, 1);
+  saveBookmarks();
+  refreshBookmarkButtons();
+  renderBookmarksHome();
+  return true;
+}
+/* Reset: every bookmark + folder tombstoned, then cleared — cloud
+   merge propagates the reset instead of resurrecting everything. */
+function resetBookmarks() {
+  const now = Date.now();
+  for (const b of bookmarks) deletedData.bookmarks[`${b.surah}:${b.ayah}`] = now;
+  for (const f of bookmarkFolders) deletedData.folders[f.id] = now;
+  saveDeleted();
+  const n = bookmarks.length, nf = bookmarkFolders.length;
+  bookmarks = []; bookmarkFolders = []; bookmarkFilter = "all";
+  saveFolders(); saveBookmarks();
+  refreshBookmarkButtons();
+  renderBookmarksHome();
+  return { bookmarks: n, folders: nf };
 }
 
 function validBookmark(b) {
@@ -123,8 +261,9 @@ function captureBookmark(surah, ayah, folderId) {
   const d = (typeof renderedSurah !== "undefined" && renderedSurah === surah &&
     typeof currentData !== "undefined" && currentData[ayah]) || null;
   const lit = (window.LITERAL || {})[`${surah}:${ayah}`];
+  const now = Date.now();
   bookmarks.push({
-    surah, ayah, ts: Date.now(), folderId: folderId || null,
+    surah, ayah, ts: now, updatedAt: now, title: "", folderId: folderId || null,
     ar: d ? (d.fields.arabic || "").slice(0, 160) : "",
     bn: d ? (d.fields.bn || "").slice(0, 220) : (lit ? lit.literal.slice(0, 220) : ""),
   });
@@ -136,11 +275,8 @@ function captureBookmark(surah, ayah, folderId) {
 function toggleBookmark(surah, ayah) {
   const i = bookmarks.findIndex((b) => b.surah === surah && b.ayah === ayah);
   if (i >= 0) {
-    bookmarks.splice(i, 1);
-    saveBookmarks();
+    deleteBookmark(surah, ayah);
     showToast(`বুকমার্ক সরানো হয়েছে: সূরা ${bmSurahName(surah)} · আয়াত ${bnNum(ayah)}`);
-    refreshBookmarkButtons();
-    renderBookmarksHome();
   } else {
     openFolderPicker(surah, ayah, null, (folderId) => captureBookmark(surah, ayah, folderId));
   }
@@ -151,9 +287,11 @@ function openFolderPicker(surah, ayah, currentFolderId, onPick) {
   const rows = [
     `<button class="folder-pick${!currentFolderId ? " on" : ""}" data-pick-folder="">` +
       `<span>সাধারণ (কোনো ফোল্ডার নয়)</span></button>`,
-    ...bookmarkFolders.map((f) =>
+    ...[...bookmarkFolders]
+      .sort((a, b) => folderPath(a.id).localeCompare(folderPath(b.id), "bn"))
+      .map((f) =>
       `<button class="folder-pick${currentFolderId === f.id ? " on" : ""}" data-pick-folder="${esc(f.id)}">` +
-      `<span>${esc(f.name)}</span><span class="folder-count">${bnNum(bookmarks.filter((b) => b.folderId === f.id).length)}টি</span></button>`),
+      `<span>${"&nbsp;&nbsp;".repeat(folderDepth(f.id))}📁 ${esc(folderPath(f.id))}</span><span class="folder-count">${bnNum(bookmarks.filter((b) => b.folderId === f.id).length)}টি</span></button>`),
   ].join("");
   openModal(`
     <h3>কোন ফোল্ডারে রাখবে?</h3>
@@ -173,7 +311,8 @@ function openFolderPicker(surah, ayah, currentFolderId, onPick) {
     }));
   $("folderPickCancel").onclick = closeModal;
   const create = () => {
-    const r = createFolder($("newFolderInput").value);
+    const parent = folderById(bookmarkFilter) ? bookmarkFilter : null;
+    const r = createFolder($("newFolderInput").value, parent);
     if (r.error) { showToast(r.error); return; }
     closeModal();
     onPick(r.folder.id);
@@ -182,9 +321,10 @@ function openFolderPicker(surah, ayah, currentFolderId, onPick) {
   $("newFolderInput").addEventListener("keydown", (e) => { if (e.key === "Enter") create(); });
 }
 function openCreateFolder() {
+  const parent = folderById(bookmarkFilter);
   openModal(`
     <h3>নতুন ফোল্ডার</h3>
-    <p class="modal-sub">ইচ্ছামতো নাম দাও — যেমন দোয়া, প্রিয় আয়াত, মুখস্থ করার জন্য।</p>
+    <p class="modal-sub">${parent ? `“${esc(folderPath(parent.id))}” ফোল্ডারের ভেতরে তৈরি হবে। ` : ""}ইচ্ছামতো নাম দাও — যেমন দোয়া, প্রিয় আয়াত, মুখস্থ করার জন্য।</p>
     <div class="folder-new-row">
       <input id="createFolderInput" type="text" maxlength="40" placeholder="ফোল্ডারের নাম লেখো" aria-label="ফোল্ডারের নাম">
       <button id="createFolderBtn" class="primary-btn" type="button">ফোল্ডার তৈরি করো</button>
@@ -192,7 +332,7 @@ function openCreateFolder() {
     <div class="modal-actions"><button id="createFolderCancel" class="act-btn" type="button">বাতিল</button></div>`,
     { kind: "folder-create" });
   const create = () => {
-    const r = createFolder($("createFolderInput").value);
+    const r = createFolder($("createFolderInput").value, parent ? parent.id : null);
     if (r.error) { showToast(r.error); return; }
     bookmarkFilter = r.folder.id;
     closeModal();
@@ -232,7 +372,7 @@ function openDeleteFolder(id) {
   const n = bookmarks.filter((b) => b.folderId === id).length;
   openModal(`
     <h3>ফোল্ডার মুছে ফেলবে?</h3>
-    <p class="modal-sub">“${esc(f.name)}” ফোল্ডারটা মুছে যাবে। ভেতরের ${bnNum(n)}টি বুকমার্ক মুছবে না — সেগুলো <strong>সাধারণ</strong>-এ চলে যাবে।</p>
+    <p class="modal-sub">“${esc(folderPath(f.id))}” ফোল্ডারটা মুছে যাবে। ভেতরের ${bnNum(n)}টি বুকমার্ক আর ভেতরের ফোল্ডার মুছবে না — সেগুলো <strong>${f.parentId ? esc(folderPath(f.parentId)) : "সাধারণ"}</strong>-এ চলে যাবে।</p>
     <div class="modal-actions">
       <button id="deleteFolderBtn" class="primary-btn" type="button">হ্যাঁ, ফোল্ডার মুছো</button>
       <button id="deleteFolderCancel" class="act-btn" type="button">বাতিল</button>
@@ -241,9 +381,97 @@ function openDeleteFolder(id) {
     const r = deleteFolder(id);
     closeModal();
     renderBookmarksHome();
-    if (r) showToast(`ফোল্ডার মোছা হয়েছে: ${r.folder.name}। ${bnNum(r.moved)}টি বুকমার্ক সাধারণ-এ গেছে।`);
+    if (r) showToast(`ফোল্ডার মোছা হয়েছে: ${r.folder.name}। ${bnNum(r.moved)}টি বুকমার্ক উপরের ফোল্ডারে গেছে।`);
   };
   $("deleteFolderCancel").onclick = closeModal;
+}
+function openMoveFolder(id) {
+  const f = folderById(id);
+  if (!f) return;
+  const targets = [...bookmarkFolders]
+    .filter((x) => x.id !== id && !isDescendantFolder(x.id, id))
+    .sort((a, b) => folderPath(a.id).localeCompare(folderPath(b.id), "bn"));
+  const rows = [
+    `<button class="folder-pick${!f.parentId ? " on" : ""}" data-move-folder="">` +
+      `<span>সাধারণ (সবার উপরে)</span></button>`,
+    ...targets.map((x) =>
+      `<button class="folder-pick${f.parentId === x.id ? " on" : ""}" data-move-folder="${esc(x.id)}">` +
+      `<span>${"&nbsp;&nbsp;".repeat(folderDepth(x.id))}📁 ${esc(folderPath(x.id))}</span></button>`),
+  ].join("");
+  openModal(`
+    <h3>ফোল্ডার সরাও</h3>
+    <p class="modal-sub">“${esc(folderPath(f.id))}” কোন ফোল্ডারের ভেতরে যাবে বেছে নাও।</p>
+    <div class="folder-pick-list">${rows}</div>
+    <div class="modal-actions"><button id="moveFolderCancel" class="act-btn" type="button">বাতিল</button></div>`,
+    { kind: "folder-move" });
+  document.querySelectorAll("[data-move-folder]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const r = moveFolder(id, el.dataset.moveFolder || null);
+      if (r.error) { showToast(r.error); return; }
+      closeModal();
+      renderBookmarksHome();
+      showToast(`✓ ফোল্ডার সরানো হয়েছে: ${folderPath(id)}`);
+    }));
+  $("moveFolderCancel").onclick = closeModal;
+}
+function openRenameBookmark(surah, ayah) {
+  const b = bookmarks.find((x) => x.surah === surah && x.ayah === ayah);
+  if (!b) return;
+  openModal(`
+    <h3>বুকমার্কের নাম দাও</h3>
+    <p class="modal-sub">সূরা ${esc(bmSurahName(surah))} · আয়াত ${bnNum(ayah)} — নিজের মতো নাম রাখতে পারো, ফাঁকা রাখলে নাম থাকবে না।</p>
+    <div class="folder-new-row">
+      <input id="renameBookmarkInput" type="text" maxlength="80" value="${esc(b.title || "")}" placeholder="যেমন: কঠিন সময়ের দোয়া" aria-label="বুকমার্কের নাম">
+      <button id="renameBookmarkBtn" class="primary-btn" type="button">নাম রাখো</button>
+    </div>
+    <div class="modal-actions"><button id="renameBookmarkCancel" class="act-btn" type="button">বাতিল</button></div>`,
+    { kind: "bookmark-rename", ayah });
+  const save = () => {
+    renameBookmark(surah, ayah, $("renameBookmarkInput").value);
+    closeModal();
+    renderBookmarksHome();
+    showToast("✓ বুকমার্কের নাম রাখা হয়েছে।");
+  };
+  $("renameBookmarkBtn").onclick = save;
+  $("renameBookmarkCancel").onclick = closeModal;
+  $("renameBookmarkInput").addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+  setTimeout(() => { const i = $("renameBookmarkInput"); if (i) i.focus(); }, 60);
+}
+function openDeleteBookmark(surah, ayah) {
+  const b = bookmarks.find((x) => x.surah === surah && x.ayah === ayah);
+  if (!b) return;
+  openModal(`
+    <h3>বুকমার্ক মুছে ফেলবে?</h3>
+    <p class="modal-sub">${b.title ? `“${esc(b.title)}” — ` : ""}সূরা ${esc(bmSurahName(surah))} · আয়াত ${bnNum(ayah)}-এর বুকমার্ক মুছে যাবে। লগইন করা থাকলে ক্লাউড থেকেও মুছবে।</p>
+    <div class="modal-actions">
+      <button id="deleteBookmarkBtn" class="primary-btn" type="button">হ্যাঁ, মুছো</button>
+      <button id="deleteBookmarkCancel" class="act-btn" type="button">বাতিল</button>
+    </div>`, { kind: "bookmark-delete", ayah });
+  $("deleteBookmarkBtn").onclick = () => {
+    deleteBookmark(surah, ayah);
+    closeModal();
+    showToast(`বুকমার্ক মোছা হয়েছে: সূরা ${bmSurahName(surah)} · আয়াত ${bnNum(ayah)}`);
+  };
+  $("deleteBookmarkCancel").onclick = closeModal;
+}
+function openResetBookmarks() {
+  if (!bookmarks.length && !bookmarkFolders.length) {
+    showToast("বুকমার্ক এমনিতেই ফাঁকা আছে।");
+    return;
+  }
+  openModal(`
+    <h3>সব বুকমার্ক রিসেট করবে?</h3>
+    <p class="modal-sub">সব ${bnNum(bookmarks.length)}টি বুকমার্ক আর ${bnNum(bookmarkFolders.length)}টি ফোল্ডার মুছে যাবে। লগইন করা থাকলে ক্লাউড থেকেও মুছবে, অন্য ফোনেও আর ফিরে আসবে না। পড়ার অগ্রগতি মুছবে না।</p>
+    <div class="modal-actions">
+      <button id="resetBookmarksBtn" class="primary-btn" type="button">হ্যাঁ, সব রিসেট করো</button>
+      <button id="resetBookmarksCancel" class="act-btn" type="button">বাতিল</button>
+    </div>`, { kind: "bookmark-reset" });
+  $("resetBookmarksBtn").onclick = () => {
+    const r = resetBookmarks();
+    closeModal();
+    showToast(`রিসেট হয়েছে: ${bnNum(r.bookmarks)}টি বুকমার্ক, ${bnNum(r.folders)}টি ফোল্ডার মোছা হয়েছে।`);
+  };
+  $("resetBookmarksCancel").onclick = closeModal;
 }
 function bmSurahName(n) {
   const s = (typeof surahs !== "undefined" ? surahs : []).find((x) => x.n === n);
@@ -278,13 +506,38 @@ function renderFolderChips() {
     : bookmarks.filter((b) => b.folderId === id).length;
   const chip = (id, label) =>
     `<button class="folder-chip${bookmarkFilter === id ? " on" : ""}" data-folder-filter="${esc(id)}" aria-pressed="${bookmarkFilter === id}">${esc(label)} <span class="folder-count">${bnNum(count(id))}</span></button>`;
-  let html = chip("all", "সব") + chip("none", "সাধারণ") +
-    bookmarkFolders.map((f) => chip(f.id, f.name)).join("");
   const sel = folderById(bookmarkFilter);
+  // Breadcrumb: সব / সাধারণ / … / current folder (file-manager style)
+  let crumbs = chip("all", "সব") + chip("none", "সাধারণ");
+  if (sel) {
+    const chain = []; let cur = sel, guard = 0;
+    while (cur && guard++ < 50) { chain.unshift(cur); cur = folderById(cur.parentId); }
+    crumbs += chain.map((f) => chip(f.id, "📁 " + f.name)).join("");
+  }
+  let html = `<div class="folder-crumbs">${crumbs}</div>`;
   if (sel) html += `<span class="folder-manage">
-      <button class="act-btn folder-manage-btn" data-folder-rename="${esc(sel.id)}" type="button">নাম বদলাও</button>
-      <button class="act-btn folder-manage-btn" data-folder-delete="${esc(sel.id)}" type="button">ফোল্ডার মুছো</button>
+      <button class="act-btn folder-manage-btn" data-folder-rename="${esc(sel.id)}" type="button">✎ নাম বদলাও</button>
+      <button class="act-btn folder-manage-btn" data-folder-move="${esc(sel.id)}" type="button">📁 সরাও</button>
+      <button class="act-btn folder-manage-btn" data-folder-delete="${esc(sel.id)}" type="button">🗑 ফোল্ডার মুছো</button>
     </span>`;
+  // Folder rows: subfolders of the open folder (root folders otherwise),
+  // each with rename / move / delete — exactly like a file manager.
+  const rows = childFolders(sel ? sel.id : null);
+  if (rows.length) {
+    html += `<div class="folder-rows">` + rows.map((f) => {
+      const sub = childFolders(f.id).length;
+      return `<div class="folder-row">
+        <button class="folder-row-open" data-folder-filter="${esc(f.id)}" type="button">
+          <span class="folder-row-icon" aria-hidden="true">📁</span>
+          <span class="folder-row-name">${esc(f.name)}</span>
+          <span class="folder-count">${bnNum(count(f.id))}টি বুকমার্ক${sub ? ` · ${bnNum(sub)}টি ফোল্ডার` : ""}</span>
+        </button>
+        <button class="folder-row-btn" data-folder-rename="${esc(f.id)}" type="button" aria-label="${esc(f.name)} ফোল্ডারের নাম বদলাও" title="নাম বদলাও">✎</button>
+        <button class="folder-row-btn" data-folder-move="${esc(f.id)}" type="button" aria-label="${esc(f.name)} ফোল্ডার সরাও" title="অন্য ফোল্ডারে সরাও">⇪</button>
+        <button class="folder-row-btn" data-folder-delete="${esc(f.id)}" type="button" aria-label="${esc(f.name)} ফোল্ডার মুছো" title="ফোল্ডার মুছো">🗑</button>
+      </div>`;
+    }).join("") + `</div>`;
+  }
   bar.innerHTML = html;
   bar.querySelectorAll("[data-folder-filter]").forEach((el) =>
     el.addEventListener("click", () => {
@@ -293,6 +546,8 @@ function renderFolderChips() {
     }));
   bar.querySelectorAll("[data-folder-rename]").forEach((el) =>
     el.addEventListener("click", () => openRenameFolder(el.dataset.folderRename)));
+  bar.querySelectorAll("[data-folder-move]").forEach((el) =>
+    el.addEventListener("click", () => openMoveFolder(el.dataset.folderMove)));
   bar.querySelectorAll("[data-folder-delete]").forEach((el) =>
     el.addEventListener("click", () => openDeleteFolder(el.dataset.folderDelete)));
 }
@@ -307,7 +562,7 @@ function renderBookmarksHome() {
   const list = sortedBookmarks();
   if (!list.length) {
     box.innerHTML = bookmarks.length
-      ? `<p class="search-count bm-empty">এই ফোল্ডারে এখনো কোনো বুকমার্ক নেই। আয়াত বুকমার্ক করার সময় এই ফোল্ডার বেছে নিলে, বা তালিকা থেকে “ফোল্ডার” বোতামে সরালে, এখানে আসবে।</p>`
+      ? `<p class="search-count bm-empty">এই ফোল্ডারে এখনো কোনো বুকমার্ক নেই। আয়াত বুকমার্ক করার সময় এই ফোল্ডার বেছে নিলে, বা তালিকা থেকে “মুভ” বোতামে সরালে, এখানে আসবে। “নতুন ফোল্ডার” চাপলে এর ভেতরেই ফোল্ডার তৈরি হবে।</p>`
       : `<p class="search-count bm-empty">এখনো কোনো বুকমার্ক নেই। যেকোনো আয়াতের “বুকমার্ক” বোতামে চাপ দিলে ফোল্ডার বেছে রাখা যাবে — যেমন দোয়া, প্রিয় আয়াত, মুখস্থ করার জন্য। পরে চাপ দিলেই সরাসরি ওই আয়াতে যাওয়া যাবে।</p>`;
     return;
   }
@@ -316,15 +571,20 @@ function renderBookmarksHome() {
     const bn = b.bn || (lit ? lit.literal : "");
     return `<div class="bm-item">
       <button class="search-hit bm-hit" data-bm-go="${b.surah}:${b.ayah}">
-        <span class="ayah-ref">সূরা ${esc(bmSurahName(b.surah))} · আয়াত ${bnNum(b.ayah)} <span class="bm-ref">(${bnNum(b.surah)}:${bnNum(b.ayah)})</span> <span class="bm-folder-tag">${esc(folderName(b.folderId))}</span></span>
+        ${b.title ? `<span class="bm-title">${esc(b.title)}</span>` : ""}
+        <span class="ayah-ref">সূরা ${esc(bmSurahName(b.surah))} · আয়াত ${bnNum(b.ayah)} <span class="bm-ref">(${bnNum(b.surah)}:${bnNum(b.ayah)})</span> <span class="bm-folder-tag">${esc(b.folderId ? folderPath(b.folderId) : "সাধারণ")}</span></span>
         ${b.ar ? `<span class="hit-ar" lang="ar" dir="rtl">${esc(b.ar)}</span>` : ""}
         ${bn ? `<span class="hit-snippet">${esc(bn)}</span>` : ""}
         ${b.ts ? `<span class="bm-date">বুকমার্ক করা: ${esc(bmDate(b.ts))}</span>` : ""}
       </button>
-      <button class="bm-move" data-bm-move="${b.surah}:${b.ayah}" type="button"
-        aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)} অন্য ফোল্ডারে সরাও" title="ফোল্ডার বদলাও">📁 ফোল্ডার</button>
-      <button class="bm-remove" data-bm-remove="${b.surah}:${b.ayah}"
-        aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)}-এর বুকমার্ক সরাও" title="বুকমার্ক সরাও">✕</button>
+      <span class="bm-actions">
+        <button class="bm-act" data-bm-rename="${b.surah}:${b.ayah}" type="button"
+          aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)} বুকমার্কের নাম দাও" title="নাম দাও / বদলাও">✎ নাম</button>
+        <button class="bm-act" data-bm-move="${b.surah}:${b.ayah}" type="button"
+          aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)} অন্য ফোল্ডারে সরাও" title="অন্য ফোল্ডারে সরাও">📁 মুভ</button>
+        <button class="bm-act bm-act-del" data-bm-remove="${b.surah}:${b.ayah}" type="button"
+          aria-label="সূরা ${esc(bmSurahName(b.surah))} আয়াত ${bnNum(b.ayah)}-এর বুকমার্ক মুছো" title="বুকমার্ক মুছো">🗑 মুছো</button>
+      </span>
     </div>`;
   }).join("");
   if (typeof applyActiveHit === "function") applyActiveHit(box);
@@ -338,7 +598,12 @@ function renderBookmarksHome() {
   box.querySelectorAll("[data-bm-remove]").forEach((el) =>
     el.addEventListener("click", () => {
       const [sn, an] = el.dataset.bmRemove.split(":").map(Number);
-      toggleBookmark(sn, an);
+      openDeleteBookmark(sn, an);
+    }));
+  box.querySelectorAll("[data-bm-rename]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const [sn, an] = el.dataset.bmRename.split(":").map(Number);
+      openRenameBookmark(sn, an);
     }));
   box.querySelectorAll("[data-bm-move]").forEach((el) =>
     el.addEventListener("click", () => {
@@ -347,7 +612,7 @@ function renderBookmarksHome() {
       openFolderPicker(sn, an, cur ? cur.folderId : null, (folderId) => {
         if (setBookmarkFolder(sn, an, folderId)) {
           renderBookmarksHome();
-          showToast(`✓ ফোল্ডার বদল হয়েছে: ${folderName(folderId)}`);
+          showToast(`✓ সরানো হয়েছে: ${folderId ? folderPath(folderId) : "সাধারণ"}`);
         }
       });
     }));
@@ -360,11 +625,13 @@ function collectExportData() {
   return {
     app: "akkhorik-quran",
     type: "akkhorik-quran-data",
-    formatVersion: 2,
+    formatVersion: 3,
     appVersion: APP_VERSION,
     exportedAt: new Date().toISOString(),
-    bookmarkFolders: bookmarkFolders.map((f) => ({ ...f })),
+    bookmarkFolders: bookmarkFolders.map((f) => ({ ...f, parentId: f.parentId || null })),
     bookmarks: bookmarks.map((b) => ({ ...b, folderId: b.folderId || null })),
+    deletedBookmarks: { ...deletedData.bookmarks },
+    deletedFolders: { ...deletedData.folders },
     readingProgress: JSON.parse(JSON.stringify(readAyahs || {})),
     lastRead: lastRead ? { ...lastRead } : null,
     settings: { fonts: { ...fonts }, audioMode },
@@ -423,7 +690,11 @@ function validateImport(data) {
       if (folderIds.has(id) ||
           folders.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue;
       folderIds.add(id);
-      folders.push({ id, name, ts: Number.isFinite(f.ts) ? f.ts : 0 });
+      folders.push({ id, name, ts: Number.isFinite(f.ts) ? f.ts : 0,
+        updatedAt: Number.isFinite(f.updatedAt) ? f.updatedAt
+          : (Number.isFinite(f.ts) ? f.ts : 0),
+        parentId: (typeof f.parentId === "string" && f.parentId !== id)
+          ? f.parentId : null });
     }
   }
   const seen = new Set();
@@ -436,6 +707,9 @@ function validateImport(data) {
     bms.push({
       surah: b.surah, ayah: b.ayah,
       ts: Number.isFinite(b.ts) ? b.ts : Date.now(),
+      updatedAt: Number.isFinite(b.updatedAt) ? b.updatedAt
+        : (Number.isFinite(b.ts) ? b.ts : Date.now()),
+      title: typeof b.title === "string" ? b.title.slice(0, 80) : "",
       ar: typeof b.ar === "string" ? b.ar.slice(0, 160) : "",
       bn: typeof b.bn === "string" ? b.bn.slice(0, 220) : "",
       folderId: (typeof b.folderId === "string" && folderIds.has(b.folderId))
@@ -455,7 +729,8 @@ function validateImport(data) {
   let lr = null;
   if (data.lastRead && validBookmark(data.lastRead) &&
       data.lastRead.ayah <= maxAyah(data.lastRead.surah))
-    lr = { surah: data.lastRead.surah, ayah: data.lastRead.ayah };
+    lr = { surah: data.lastRead.surah, ayah: data.lastRead.ayah,
+           ts: Number.isFinite(data.lastRead.ts) ? data.lastRead.ts : 0 };
   let settings = null;
   if (data.settings && typeof data.settings === "object") {
     const f = data.settings.fonts || {};
@@ -469,13 +744,19 @@ function validateImport(data) {
     };
   }
   return { bookmarks: bms, bookmarkFolders: folders,
+           deletedBookmarks: cleanTombstones(data.deletedBookmarks),
+           deletedFolders: cleanTombstones(data.deletedFolders),
            readingProgress: progress, lastRead: lr, settings,
            appVersion: typeof data.appVersion === "string" ? data.appVersion : "" };
 }
-function applyImport(incoming, mode) {
+function applyImport(incoming, mode, opts) {
+  const silent = !!(opts && opts.silent);
   if (mode === "replace") {
     bookmarkFolders = (incoming.bookmarkFolders || []).map((f) => ({ ...f }));
+    fixFolderParents();
     bookmarks = incoming.bookmarks;
+    deletedData = { bookmarks: { ...(incoming.deletedBookmarks || {}) },
+                    folders: { ...(incoming.deletedFolders || {}) } };
     bookmarkFilter = "all";
     for (const k of Object.keys(readAyahs)) delete readAyahs[k];
     Object.assign(readAyahs, incoming.readingProgress);
@@ -486,33 +767,95 @@ function applyImport(incoming, mode) {
       try { localStorage.setItem("aq-audio-mode", incoming.settings.audioMode); } catch (e) {}
       if (typeof player !== "undefined") { player.mode = incoming.settings.audioMode; updatePlayerUi(); }
     }
-  } else { // merge: keep everything current, add what is missing
-    // Map imported folders onto existing ones by name (no duplicates);
-    // a clashing id with a different name gets a fresh id.
+  } else {
+    /* MERGE (cloud login / import): both sides survive. Nothing is
+       deleted by merging itself — only an explicit delete/reset
+       tombstone removes an item, and a newer re-add beats it.
+       Empty local data can therefore never wipe cloud data, and
+       offline local data is never wiped by cloud data. */
+    for (const [k, v] of Object.entries(incoming.deletedBookmarks || {}))
+      deletedData.bookmarks[k] = Math.max(deletedData.bookmarks[k] || 0, v);
+    for (const [k, v] of Object.entries(incoming.deletedFolders || {}))
+      deletedData.folders[k] = Math.max(deletedData.folders[k] || 0, v);
+    // Folders: same id = same folder (newer updatedAt wins name/parent);
+    // otherwise same name under same parent maps onto the existing one.
     const idMap = {};
-    for (const f of incoming.bookmarkFolders || []) {
-      const sameName = bookmarkFolders.find(
-        (x) => x.name.toLowerCase() === f.name.toLowerCase());
+    const incomingFolders = [...(incoming.bookmarkFolders || [])];
+    // Parents first so name+parent matching sees mapped parents.
+    incomingFolders.sort((a, b) =>
+      (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0));
+    for (const f of incomingFolders) {
+      const parent = f.parentId ? (idMap[f.parentId] || null) : null;
+      const sameId = folderById(f.id);
+      if (sameId) {
+        idMap[f.id] = sameId.id;
+        if ((f.updatedAt || 0) > (sameId.updatedAt || 0)) {
+          sameId.name = f.name;
+          sameId.parentId = parent;
+          sameId.updatedAt = f.updatedAt;
+        }
+        continue;
+      }
+      const sameName = bookmarkFolders.find((x) =>
+        (x.parentId || null) === parent &&
+        x.name.toLowerCase() === f.name.toLowerCase());
       if (sameName) { idMap[f.id] = sameName.id; continue; }
-      const id = folderById(f.id) ? newFolderId() : f.id;
-      bookmarkFolders.push({ id, name: f.name, ts: f.ts || Date.now() });
+      const id = f.id;
+      bookmarkFolders.push({ id, name: f.name, ts: f.ts || Date.now(),
+        updatedAt: f.updatedAt || f.ts || Date.now(), parentId: parent });
       idMap[f.id] = id;
     }
+    fixFolderParents();
+    // Bookmarks: union; newer updatedAt wins title/folder for same ayah.
     for (const b of incoming.bookmarks) {
       const mapped = { ...b, folderId: b.folderId ? (idMap[b.folderId] || null) : null };
       const existing = bookmarks.find((x) => x.surah === b.surah && x.ayah === b.ayah);
       if (!existing) bookmarks.push(mapped);
-      else if (!existing.folderId && mapped.folderId) existing.folderId = mapped.folderId;
+      else if ((mapped.updatedAt || 0) > (existing.updatedAt || 0)) {
+        existing.title = mapped.title || "";
+        existing.folderId = mapped.folderId;
+        existing.updatedAt = mapped.updatedAt;
+        if (!existing.ar && mapped.ar) existing.ar = mapped.ar;
+        if (!existing.bn && mapped.bn) existing.bn = mapped.bn;
+      } else {
+        if (!existing.folderId && mapped.folderId) existing.folderId = mapped.folderId;
+        if (!existing.title && mapped.title) existing.title = mapped.title;
+      }
     }
+    // Tombstones: remove only what was explicitly deleted/reset and
+    // not re-added afterwards.
+    bookmarks = bookmarks.filter((b) => {
+      const t = deletedData.bookmarks[`${b.surah}:${b.ayah}`] || 0;
+      return !(t > 0 && t >= (b.ts || 0));
+    });
+    const deadFolders = bookmarkFolders.filter((f) => {
+      const t = deletedData.folders[f.id] || 0;
+      return t > 0 && t >= (f.ts || 0);
+    });
+    for (const f of deadFolders) {
+      for (const b of bookmarks) if (b.folderId === f.id) b.folderId = f.parentId || null;
+      for (const x of bookmarkFolders) if (x.parentId === f.id) x.parentId = f.parentId || null;
+    }
+    if (deadFolders.length) {
+      const dead = new Set(deadFolders.map((f) => f.id));
+      bookmarkFolders = bookmarkFolders.filter((f) => !dead.has(f.id));
+      if (dead.has(bookmarkFilter)) bookmarkFilter = "all";
+      fixFolderParents();
+    }
+    for (const b of bookmarks)
+      if (b.folderId && !folderById(b.folderId)) b.folderId = null;
     for (const [k, v] of Object.entries(incoming.readingProgress)) {
       const cur = new Set(readAyahs[k] || []);
       v.forEach((a) => cur.add(a));
       readAyahs[k] = [...cur].sort((a, b) => a - b);
     }
-    if (!lastRead && incoming.lastRead) lastRead = incoming.lastRead;
+    if (incoming.lastRead &&
+        (!lastRead || (incoming.lastRead.ts || 0) > (lastRead.ts || 0)))
+      lastRead = incoming.lastRead;
   }
   saveFolders();
   saveBookmarks();
+  saveDeleted();
   saveRead();
   try {
     if (lastRead) localStorage.setItem("aq-last", JSON.stringify(lastRead));
@@ -524,7 +867,8 @@ function applyImport(incoming, mode) {
   renderList($("searchInput") ? $("searchInput").value : "");
   if (renderedSurah) updateReaderReadProgress(renderedSurah);
   const readTotal = Object.values(readAyahs).reduce((t, v) => t + v.length, 0);
-  showToast(`✓ ডাটা ইমপোর্ট হয়েছে: বুকমার্ক ${bnNum(bookmarks.length)}টি, ফোল্ডার ${bnNum(bookmarkFolders.length)}টি, পড়া আয়াত ${bnNum(readTotal)}টি।`);
+  if (!silent)
+    showToast(`✓ ডাটা ইমপোর্ট হয়েছে: বুকমার্ক ${bnNum(bookmarks.length)}টি, ফোল্ডার ${bnNum(bookmarkFolders.length)}টি, পড়া আয়াত ${bnNum(readTotal)}টি।`);
 }
 function importDataFile(file) {
   if (!file) return;
@@ -571,6 +915,8 @@ function initBookmarks() {
   };
   const newFolder = $("bookmarkNewFolderBtn");
   if (newFolder) newFolder.onclick = openCreateFolder;
+  const resetBtn = $("bookmarkResetBtn");
+  if (resetBtn) resetBtn.onclick = openResetBookmarks;
   const exp = $("dataExportBtn");
   if (exp) exp.onclick = exportData;
   const imp = $("dataImportBtn"), fileInput = $("dataImportFile");

@@ -11,6 +11,11 @@
 
   var user = null, db = null, auth = null, unsub = null;
   var lastUploadedHash = "", applyingRemote = false, uploadTimer = null;
+  /* MERGE-FIRST GATE: nothing uploads until the first cloud copy has
+     been fetched and merged with local data. An empty/fresh app can
+     therefore never overwrite (delete) existing cloud bookmarks, and
+     offline local data merges in instead of being replaced. */
+  var initialSyncDone = false;
 
   function loadScript(src) {
     return new Promise(function (res, rej) {
@@ -40,10 +45,14 @@
     if (!incoming) return;
     applyingRemote = true;
     try {
-      applyImport(incoming, "merge");
+      applyImport(incoming, "merge", { silent: true });
       if (data.extraSettings) {
         Object.keys(data.extraSettings).forEach(function (k) {
-          if (data.extraSettings[k] != null)
+          // Fill only what this device has not set — never overwrite
+          // a local choice with the cloud copy during merge.
+          var cur = null;
+          try { cur = localStorage.getItem(k); } catch (e) {}
+          if (data.extraSettings[k] != null && cur == null)
             try { localStorage.setItem(k, data.extraSettings[k]); } catch (e) {}
         });
       }
@@ -51,7 +60,7 @@
   }
 
   function upload() {
-    if (!user || !db || applyingRemote) return;
+    if (!user || !db || applyingRemote || !initialSyncDone) return;
     var data = collectAll(), h = hashOf(data);
     if (h === lastUploadedHash) return;
     lastUploadedHash = h;
@@ -74,7 +83,7 @@
 
   /* localStorage বদল ধরার সহজ উপায়: মাঝে মাঝে hash মিলিয়ে দেখা */
   setInterval(function () {
-    if (!user || applyingRemote) return;
+    if (!user || applyingRemote || !initialSyncDone) return;
     if (hashOf(collectAll()) !== lastUploadedHash) scheduleUpload();
   }, 4000);
 
@@ -127,6 +136,7 @@
 
   function onUser(u) {
     user = u;
+    initialSyncDone = false;
     renderBtn();
     if (unsub) { unsub(); unsub = null; }
     if (!u) return;
@@ -134,18 +144,24 @@
     var ref = db.collection("users").doc(u.uid);
     ref.get().then(function (snap) {
       if (snap.exists && snap.data() && snap.data().data) {
-        applyRemote(snap.data().data);   // cloud + local merge
+        applyRemote(snap.data().data);   // cloud + local MERGE, কিছুই মুছবে না
       }
-      lastUploadedHash = "";             // merged অবস্থা আবার আপলোড
+      initialSyncDone = true;            // merge শেষ — এখনই প্রথম আপলোড
+      lastUploadedHash = "";             // merged অবস্থা আপলোড
       upload();
       unsub = ref.onSnapshot(function (s) {
         if (!s.exists || !s.data() || !s.data().data) return;
         if (s.metadata.hasPendingWrites) return;  // নিজের আপলোড
-        applyRemote(s.data().data);
-        lastUploadedHash = hashOf(collectAll());
+        applyRemote(s.data().data);      // অন্য ডিভাইসের ডাটা merge
+        scheduleUpload();                // merged union ফেরত পাঠাও
         setStatus("☁️ অন্য ডিভাইস থেকে আপডেট এসেছে");
       });
-    }).catch(function () { setStatus("☁️ ক্লাউডে পৌঁছানো যায়নি — ইন্টারনেট দেখো"); });
+    }).catch(function () {
+      // Cloud copy not fetched: keep the gate CLOSED so local (possibly
+      // empty) data can never overwrite the cloud copy. Retry on focus.
+      setStatus("☁️ ক্লাউডে পৌঁছানো যায়নি — ইন্টারনেট দেখো");
+      setTimeout(function () { if (user === u && !initialSyncDone) onUser(u); }, 15000);
+    });
   }
 
   var V = "10.14.1";
