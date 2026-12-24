@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.8"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.9"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -3651,6 +3651,140 @@ function refreshModeButtons() {
   else if (!player.active)
     playerStatus("আরবি ও বাংলা আক্ষরিক অডিও সব আয়াতে আছে।");
 }
+/* ----- Follow-along scroll (v3.52.9) -----
+   Mamun's screenshot (50:2, Arabic+Bengali): when the Bengali stage
+   started, the translation sat half-hidden behind the player — scroll
+   only happened on ayah change, never on the Arabic->Bengali switch,
+   and a tall card was top-aligned so its translation fell below the
+   player. Now every stage scrolls its own text into the middle of the
+   space between the sticky bars and the player:
+   - Arabic stage -> Arabic block centred; Bengali stage -> Bengali
+     translation (with its label) centred, fully above the player.
+   - Both mode, short ayah: if Arabic..translation together fit that
+     space, the combined block is centred once and does not move
+     between stages.
+   - Block taller than the space (long ayah): start at its top, then
+     scroll gradually with the audio so the bottom is fully above the
+     player before the stage ends — the whole text gets read.
+   A manual touch/wheel/key scroll cancels the gradual follow for that
+   stage; the next ayah/stage follows again. Pause/resume never yanks. */
+let playerScrollPlan = null; // {key,startY,endY,fromY,t0,lastY,cancelled,running}
+function cancelPlayerScrollPlan() {
+  if (playerScrollPlan) playerScrollPlan.cancelled = true;
+  playerScrollPlan = null;
+}
+["touchstart", "wheel", "keydown"].forEach((ev) =>
+  window.addEventListener(ev, () => {
+    if (playerScrollPlan) playerScrollPlan.cancelled = true;
+  }, { passive: true }));
+function playerVisibleBox() {
+  updateStickyOffset();
+  const panel = document.querySelector(".player-panel");
+  const playerH = panel ? panel.offsetHeight + 20 : 170;
+  return { top: stickyOffset(), bottom: window.innerHeight - playerH - 8 };
+}
+function stageBlockRect(card, stage) {
+  // Absolute {top,bottom} of the text being heard, label included.
+  let el = null;
+  if (stage === "bn")
+    el = card.querySelector(".literal:not(.en-text),.general:not(.en-text)");
+  else if (!noArabic) el = card.querySelector(".arabic");
+  if (!el) el = card.querySelector(".pron") || card.querySelector(".arabic");
+  if (!el) return null;
+  let topEl = el;
+  const prev = el.previousElementSibling;
+  if (prev && prev.classList.contains("label")) topEl = prev;
+  const r1 = topEl.getBoundingClientRect(), r2 = el.getBoundingClientRect();
+  return { top: r1.top + window.scrollY, bottom: r2.bottom + window.scrollY };
+}
+function playerSegmentTimes() {
+  const segs = player.segments || [];
+  if (segs.length) {
+    let seg = segmentAt(playerAudio.currentTime);
+    if (!seg || seg.ayah !== player.ayah || seg.stage !== player.stage)
+      seg = segs.find((s) => s.ayah === player.ayah && s.stage === player.stage);
+    if (seg) return { start: seg.start, end: seg.end || playerAudio.duration };
+  }
+  return { start: 0, end: playerAudio.duration };
+}
+function runPlayerScrollPlan(plan) {
+  if (plan.running) return;
+  plan.running = true;
+  const tick = () => {
+    if (playerScrollPlan !== plan || plan.cancelled || !player.active ||
+        currentView !== "readerView") { plan.running = false; return; }
+    const now = performance.now();
+    let y;
+    if (now - plan.t0 < 650) { // glide to the block top first
+      const k = (now - plan.t0) / 650, e = 1 - Math.pow(1 - k, 3);
+      y = plan.fromY + (plan.startY - plan.fromY) * e;
+    } else {
+      // Reader grabbed the page themselves: stop following this stage.
+      if (plan.lastY != null && Math.abs(window.scrollY - plan.lastY) > 90) {
+        plan.cancelled = true; plan.running = false; return;
+      }
+      const t = playerSegmentTimes();
+      let q = 0;
+      if (t.end && isFinite(t.end) && t.end > t.start) {
+        const p = (playerAudio.currentTime - t.start) / (t.end - t.start);
+        q = Math.min(1, Math.max(0, (p - 0.08) / 0.78)); // hold, then reveal, bottom readable before the end
+      }
+      y = plan.startY + (plan.endY - plan.startY) * q;
+      if (q >= 1 && Math.abs(window.scrollY - plan.endY) < 2) {
+        plan.running = false; return;
+      }
+    }
+    if (Math.abs(window.scrollY - y) > 0.5) window.scrollTo(0, Math.max(0, y));
+    plan.lastY = window.scrollY;
+    if (playerAudio.paused && now - plan.t0 >= 650) { plan.running = false; return; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+playerAudio.addEventListener("play", () => {
+  if (playerScrollPlan && !playerScrollPlan.cancelled)
+    runPlayerScrollPlan(playerScrollPlan);
+});
+function scrollStageIntoView() {
+  const box = playerVisibleBox();
+  const visibleH = box.bottom - box.top;
+  if (visibleH < 80) return;
+  let block = null;
+  if (player.ayah === 0) {
+    const b = document.querySelector("#ayahList .bismillah");
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    block = { top: r.top + window.scrollY, bottom: r.bottom + window.scrollY };
+  } else {
+    const card = $("ayah-" + player.ayah);
+    if (!card) return;
+    block = stageBlockRect(card, player.stage);
+    if (!block) return;
+    if (player.mode === "both") {
+      // Short ayah: centre Arabic..translation together, no stage jump.
+      const ar = stageBlockRect(card, "ar"), bn = stageBlockRect(card, "bn");
+      if (ar && bn && bn.bottom - ar.top <= visibleH)
+        block = { top: ar.top, bottom: bn.bottom };
+    }
+  }
+  const h = block.bottom - block.top;
+  cancelPlayerScrollPlan();
+  if (h <= visibleH) {
+    const y = block.top - box.top - (visibleH - h) / 2; // centred in the free space
+    if (Math.abs(window.scrollY - y) > 36)
+      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+  } else {
+    const plan = {
+      key: lastPlayerScrollKey,
+      startY: Math.max(0, block.top - box.top),
+      endY: Math.max(0, block.bottom - box.bottom),
+      fromY: window.scrollY, t0: performance.now(),
+      lastY: null, cancelled: false, running: false,
+    };
+    playerScrollPlan = plan;
+    runPlayerScrollPlan(plan);
+  }
+}
 function updatePlayerUi() {
   document.body.classList.toggle("player-active", !!player.active);
   refreshModeButtons();
@@ -3668,7 +3802,7 @@ function updatePlayerUi() {
     .forEach((el) => el.classList.remove("playing", "playing-ar", "playing-bn", "playing-paused"));
   document.querySelectorAll(".bismillah.playing-ar,.bismillah.playing-bn,.bismillah.playing-paused")
     .forEach((el) => el.classList.remove("playing-ar", "playing-bn", "playing-paused"));
-  if (!player.active) lastPlayerScrollKey = null;
+  if (!player.active) { lastPlayerScrollKey = null; cancelPlayerScrollPlan(); }
   // Language highlight: Arabic stage lights the Arabic text, Bengali stage
   // lights the Bengali translation; both-mode switches with player.stage.
   const stageClass = player.stage === "bn" ? "playing-bn" : "playing-ar";
@@ -3684,15 +3818,18 @@ function updatePlayerUi() {
     if (el) {
       el.classList.add("playing", stageClass);
       if (playerAudio.paused) el.classList.add("playing-paused");
-      // Scroll only when the ayah changes (not on pause/resume or the
-      // Arabic->Bengali stage switch), landing the card top fully below
-      // the sticky bars instead of centring a tall card off-screen.
-      const key = player.surah + ":" + player.ayah;
-      if (document.visibilityState === "visible" && currentView === "readerView" &&
-          key !== lastPlayerScrollKey) {
-        lastPlayerScrollKey = key;
-        scrollToAyah(player.ayah, "smooth");
-      }
+    }
+  }
+  // Follow-along scroll on every ayah AND stage change (Arabic->Bengali
+  // included, v3.52.9), never on pause/resume. While preparing (merged
+  // file building) wait — the key is set only when audio really starts,
+  // so the starting ayah still scrolls into view then.
+  if (player.active && !player.preparing && player.surah === currentSurah &&
+      document.visibilityState === "visible" && currentView === "readerView") {
+    const key = player.surah + ":" + player.ayah + ":" + player.stage;
+    if (key !== lastPlayerScrollKey) {
+      lastPlayerScrollKey = key;
+      scrollStageIntoView();
     }
   }
 }
