@@ -1,9 +1,9 @@
-// আক্ষরিক কোরআন service worker — v3.52.17
+// আক্ষরিক কোরআন service worker — v3.52.18
 // Cache-first app shell (v3.42.12): offline open is instant from cache —
 // network-first made every script wait for the network to fail, leaving a
 // blank green screen on desktop. Updates arrive via the version banner +
 // a new worker precaching the new shell. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.52.17";
+const CACHE = "akkhorik-quran-v3.52.18";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
 const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
@@ -153,6 +153,12 @@ self.addEventListener("fetch", (e) => {
   // never from cache, or a running app would never see a new version.
   if (url.pathname.endsWith("/version.json")) {
     e.respondWith(fetch(e.request, { cache: "no-store" }));
+    return;
+  }
+  // Online tafsir voice proxy: always network, never shell cache
+  // (ignoreSearch matching would replay the wrong chunk).
+  if (url.pathname.includes("/api/tts")) {
+    e.respondWith(fetch(e.request));
     return;
   }
   // Bengali literal audio: cache-first (kept across versions), full file so

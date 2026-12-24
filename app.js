@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.17"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.18"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2414,7 +2414,7 @@ function ttsWrapWords(box) {
   // No early return on dataset.ttsWrapped: selecting another tafsir
   // replaces box.innerHTML, so the flag survives on the box while the
   // new text has no .tts-word spans — chunks came out empty and the
-  // play button stayed disabled forever (v3.52.17). Wrap whatever
+  // play button stayed disabled forever (v3.52.18). Wrap whatever
   // text is not wrapped yet; already-wrapped words are skipped.
   box.dataset.ttsWrapped = "1";
   const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {
@@ -2599,11 +2599,12 @@ function ttsOnlineChunk(chunk, token) {
   // Laptop fallback (v3.52.16): many Windows laptops have no Bengali
   // voice installed, so speechSynthesis says nothing at all. Read the
   // chunk with an online Bengali voice instead (needs internet).
-  const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=bn&q="
-    + encodeURIComponent(chunk.text.slice(0, 200));
+  // Same-origin proxy (api/tts.js): the upstream voice endpoint 404s
+  // when the request carries our site as Referer, and <audio> cannot
+  // reliably suppress it — that is why the laptop voice failed.
+  const url = "api/tts?q=" + encodeURIComponent(chunk.text.slice(0, 200));
   const audio = new Audio(url);
   audio.preload = "auto";
-  audio.referrerPolicy = "no-referrer"; // endpoint 404s with a site referer
   ttsState.audio = audio;
   let started = false;
   const begin = () => {
