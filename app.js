@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.16"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.17"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2370,7 +2370,7 @@ const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, 
   // Highlight pacing (v3.52.13): ms per spoken character, calibrated
   // from real chunk durations and remembered on this device.
   msPerChar: (() => { try { const v = parseFloat(localStorage.getItem("ttsMsPerChar2")); return v >= 55 && v <= 160 ? v : 86; } catch (e) { return 86; } })(),
-  chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "native", audio: null, note: "", resumeTimer: null, wakeLock: null };
+  chunkStartedAt: 0, lastLit: -1, pendingLight: null, mode: "native", audio: null, note: "", resumeTimer: null, wakeLock: null, ready: false };
 
 async function ttsWakeLock(on) {
   // Browser TTS stops when the screen locks (OS limit, no web API can
@@ -2411,10 +2411,14 @@ function ttsClean(text) {
     .replace(/\s+/g, " ").trim();
 }
 function ttsWrapWords(box) {
-  if (box.dataset.ttsWrapped) return;
+  // No early return on dataset.ttsWrapped: selecting another tafsir
+  // replaces box.innerHTML, so the flag survives on the box while the
+  // new text has no .tts-word spans — chunks came out empty and the
+  // play button stayed disabled forever (v3.52.17). Wrap whatever
+  // text is not wrapped yet; already-wrapped words are skipped.
   box.dataset.ttsWrapped = "1";
   const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement && n.parentElement.closest(".credit, script, style"))
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest(".credit, script, style, .tts-word"))
       ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   const nodes = [];
@@ -2467,7 +2471,7 @@ function ttsUi() {
   const play = $(prefix + "TtsPlay"), pause = $(prefix + "TtsPause"),
         stop = $(prefix + "TtsStop"), status = $(prefix + "TtsStatus");
   if (!play) return;
-  const has = ttsState.chunks.length > 0;
+  const has = ttsState.ready;
   play.disabled = !has || ttsState.playing;
   play.textContent = ttsState.paused ? "▶ আবার চালাও" : "▶ শোনো";
   pause.disabled = !ttsState.playing;
@@ -2702,6 +2706,7 @@ function ttsSpeakChunk(token) {
 function ttsWire(prefix, boxId) {
   ttsStop(false);
   ttsState.prefix = prefix;
+  ttsState.ready = false;
   ttsState.chunks = [];
   const play = $(prefix + "TtsPlay"), pause = $(prefix + "TtsPause"), stop = $(prefix + "TtsStop");
   if (!play) return;
@@ -2712,9 +2717,10 @@ function ttsWire(prefix, boxId) {
   play.onclick = () => {
     const box = $(boxId);
     if (!box) return;
-    if (!ttsState.paused) { // fresh start: rebuild from what is on screen now
+    if (!ttsState.paused || !ttsState.chunks.length) { // fresh start: rebuild from what is on screen now
       ttsState.chunks = ttsChunksFromBox(box);
       ttsState.idx = 0;
+      ttsState.paused = false;
     }
     if (!ttsState.chunks.length) {
       const st = $(prefix + "TtsStatus");
@@ -2761,6 +2767,7 @@ function ttsSetReady(prefix, boxId, ready) {
   if (ttsState.prefix !== prefix) return;
   ttsStop(false);
   const box = $(boxId);
+  ttsState.ready = !!ready;
   ttsState.chunks = ready && box ? ttsChunksFromBox(box) : [];
   ttsState.idx = 0;
   ttsUi();
