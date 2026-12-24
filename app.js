@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.10"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.11"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2093,6 +2093,7 @@ function openModal(html, meta = {}) {
   document.body.style.overflow = "hidden";
 }
 function closeModalUi() {
+  if (typeof ttsStop === "function") ttsStop(false);
   modalOpen = false;
   $("modalBox").classList.remove("sheet-mode");
   $("modalOverlay").classList.add("hidden");
@@ -2348,6 +2349,176 @@ function sanitizeTafsir(html) {
   });
   return doc.body.innerHTML;
 }
+
+/* ---------- তাফসির শোনা: phone/browser Bengali TTS (v3.52.11) ----------
+   No audio files: speechSynthesis reads the opened tafsir in the
+   phone's own Bengali voice (not Helio). Long text is chunked by
+   sentence (Chrome/Android cut long utterances); pause cancels and
+   resume restarts the current chunk, which is reliable on Android
+   where speechSynthesis.pause() often sticks. The paragraph being
+   read is highlighted and scrolled into view. Arabic-script quotes
+   are skipped (a Bengali voice mangles them) — the Bengali text
+   around them is read in full. */
+const ttsState = { chunks: [], idx: 0, playing: false, paused: false, token: 0, prefix: null };
+function ttsControlsHtml(prefix) {
+  return `<div class="tts-bar" role="group" aria-label="তাফসির শোনার বাটন">
+    <button type="button" class="tts-btn tts-play" id="${prefix}TtsPlay" disabled>▶ শোনো</button>
+    <button type="button" class="tts-btn" id="${prefix}TtsPause" disabled>⏸ পজ</button>
+    <button type="button" class="tts-btn" id="${prefix}TtsStop" disabled>⏹ বন্ধ</button>
+    <span class="tts-status" id="${prefix}TtsStatus" aria-live="polite"></span>
+  </div>`;
+}
+function ttsClean(text) {
+  return String(text || "")
+    .replace(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function ttsChunksFromBox(box) {
+  let els = [...box.querySelectorAll("p, li, h1, h2, h3, h4, blockquote")]
+    .filter((el) => !el.classList.contains("credit"));
+  if (!els.length) els = [box];
+  const chunks = [];
+  els.forEach((el) => {
+    const text = ttsClean(el.textContent);
+    if (!text) return;
+    const sentences = text.match(/[^।.!?]+[।.!?]+["'”)]*\s*|[^।.!?]+$/g) || [text];
+    let cur = "";
+    const push = () => { if (cur.trim()) chunks.push({ text: cur.trim(), el }); cur = ""; };
+    sentences.forEach((sent) => {
+      let rest = sent.trim();
+      while (rest.length > 200) { // very long sentence: split on commas/spaces
+        let cut = rest.lastIndexOf(",", 200);
+        if (cut < 80) cut = rest.lastIndexOf(" ", 200);
+        if (cut < 80) cut = 200;
+        if (cur) push();
+        chunks.push({ text: rest.slice(0, cut + 1).trim(), el });
+        rest = rest.slice(cut + 1).trim();
+      }
+      if (cur && (cur.length + rest.length + 1) > 200) push();
+      cur = cur ? cur + " " + rest : rest;
+    });
+    push();
+  });
+  return chunks;
+}
+function ttsUi() {
+  const prefix = ttsState.prefix;
+  if (!prefix) return;
+  const play = $(prefix + "TtsPlay"), pause = $(prefix + "TtsPause"),
+        stop = $(prefix + "TtsStop"), status = $(prefix + "TtsStatus");
+  if (!play) return;
+  const has = ttsState.chunks.length > 0;
+  play.disabled = !has || ttsState.playing;
+  play.textContent = ttsState.paused ? "▶ আবার চালাও" : "▶ শোনো";
+  pause.disabled = !ttsState.playing;
+  stop.disabled = !(ttsState.playing || ttsState.paused);
+  if (status) status.textContent = !has ? ""
+    : ttsState.playing ? `পড়া হচ্ছে… অংশ ${bnNum(ttsState.idx + 1)}/${bnNum(ttsState.chunks.length)}`
+    : ttsState.paused ? `পজ করা আছে · অংশ ${bnNum(ttsState.idx + 1)}/${bnNum(ttsState.chunks.length)}`
+    : "";
+}
+function ttsClearHighlight() {
+  document.querySelectorAll(".tts-reading").forEach((el) => el.classList.remove("tts-reading"));
+}
+function ttsStop(resetUi) {
+  ttsState.token++;
+  ttsState.playing = false;
+  ttsState.paused = false;
+  ttsState.idx = 0;
+  if ("speechSynthesis" in window) { try { speechSynthesis.cancel(); } catch (e) {} }
+  ttsClearHighlight();
+  if (resetUi !== false) ttsUi();
+}
+function ttsVoice() {
+  const voices = speechSynthesis.getVoices() || [];
+  return voices.find((v) => /^bn[-_]BD/i.test(v.lang))
+      || voices.find((v) => /^bn/i.test(v.lang))
+      || voices.find((v) => /bengali|বাংলা/i.test(v.name))
+      || null;
+}
+function ttsSpeakChunk(token) {
+  if (token !== ttsState.token || !ttsState.playing) return;
+  if (ttsState.idx >= ttsState.chunks.length) { // finished
+    ttsState.playing = false; ttsState.paused = false; ttsState.idx = 0;
+    ttsClearHighlight(); ttsUi();
+    const st = $(ttsState.prefix + "TtsStatus");
+    if (st) st.textContent = "✓ পড়া শেষ";
+    return;
+  }
+  const chunk = ttsState.chunks[ttsState.idx];
+  ttsClearHighlight();
+  if (chunk.el && chunk.el.isConnected) {
+    chunk.el.classList.add("tts-reading");
+    try { chunk.el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+  }
+  ttsUi();
+  const u = new SpeechSynthesisUtterance(chunk.text);
+  u.lang = "bn-BD";
+  const voice = ttsVoice();
+  if (voice) { u.voice = voice; u.lang = voice.lang; }
+  u.rate = 0.95;
+  u.onend = () => { if (token === ttsState.token && ttsState.playing) { ttsState.idx++; ttsSpeakChunk(token); } };
+  u.onerror = (e) => {
+    if (token !== ttsState.token || !ttsState.playing) return;
+    if (e && (e.error === "interrupted" || e.error === "canceled")) return;
+    ttsState.idx++; ttsSpeakChunk(token); // skip a failed chunk, keep reading
+  };
+  speechSynthesis.speak(u);
+}
+function ttsWire(prefix, boxId) {
+  ttsStop(false);
+  ttsState.prefix = prefix;
+  ttsState.chunks = [];
+  const play = $(prefix + "TtsPlay"), pause = $(prefix + "TtsPause"), stop = $(prefix + "TtsStop");
+  if (!play) return;
+  if (!("speechSynthesis" in window)) {
+    play.disabled = true;
+    const st = $(prefix + "TtsStatus");
+    if (st) st.textContent = "এই ফোনে/ব্রাউজারে ভয়েসে পড়ার সুবিধা নেই।";
+    return;
+  }
+  try { speechSynthesis.getVoices(); } catch (e) {} // warm up voice list
+  play.onclick = () => {
+    const box = $(boxId);
+    if (!box) return;
+    if (!ttsState.paused) { // fresh start: rebuild from what is on screen now
+      ttsState.chunks = ttsChunksFromBox(box);
+      ttsState.idx = 0;
+    }
+    if (!ttsState.chunks.length) {
+      const st = $(prefix + "TtsStatus");
+      if (st) st.textContent = "পড়ার মতো লেখা পাওয়া যায়নি।";
+      return;
+    }
+    try { if (typeof stopPlayback === "function") stopPlayback(); } catch (e) {}
+    ttsState.playing = true;
+    ttsState.paused = false;
+    const token = ++ttsState.token;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    setTimeout(() => ttsSpeakChunk(token), 60);
+    ttsUi();
+  };
+  pause.onclick = () => {
+    if (!ttsState.playing) return;
+    ttsState.token++; // current chunk restarts on resume
+    ttsState.playing = false;
+    ttsState.paused = true;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    ttsUi();
+  };
+  stop.onclick = () => ttsStop();
+  ttsUi();
+}
+function ttsSetReady(prefix, boxId, ready) {
+  if (ttsState.prefix !== prefix) return;
+  ttsStop(false);
+  const box = $(boxId);
+  ttsState.chunks = ready && box ? ttsChunksFromBox(box) : [];
+  ttsState.idx = 0;
+  ttsUi();
+}
+
 async function openShanPopup(ayahN) {
   const d = currentData[ayahN];
   if (!d) return;
@@ -2367,11 +2538,13 @@ async function openShanPopup(ayahN) {
       <div class="sheet-body">
         ${shanHtml}
         <div class="label">তাফসীর — ইবনে কাসীর (বাংলা)</div>
+        ${ttsControlsHtml("shan")}
         <div id="tafsirBox" class="tafsir-box">লোড হচ্ছে…</div>
       </div>
       <div class="sheet-foot"><button id="shanCloseBtn" class="primary-btn">বন্ধ করো</button></div>
     </div>`, { kind: "shan", ayah: ayahN, sheet: true });
   $("shanCloseBtn").onclick = closeModal;
+  ttsWire("shan", "tafsirBox");
   try {
     // Same path as tafsir popup: downloaded chapter (data/tafsir-164-N.json),
     // per-ayah cache and legacy names all read offline (QA bug 4).
@@ -2379,6 +2552,7 @@ async function openShanPopup(ayahN) {
     $("tafsirBox").innerHTML = text
       ? sanitizeTafsir(text) + '<p class="credit">উৎস: তাফসীর ইবনে কাসীর (বাংলা), Tawheed Publication — Quran.com</p>'
       : "এই আয়াতের তাফসীর পাওয়া যায়নি।";
+    ttsSetReady("shan", "tafsirBox", !!text);
   } catch (e) {
     $("tafsirBox").textContent = "তাফসীর লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।";
   }
@@ -2470,17 +2644,20 @@ async function openTafsirPopup(ayahN) {
       <div class="sheet-head">
         <div class="sheet-head-row"><h3>তাফসির</h3><span class="sheet-sub">সূরা ${esc(d.surah.bn)} · আয়াত ${bnNum(ayahN)}</span></div>
         <select id="tafsirSelect" class="tafsir-select" aria-label="কোন তাফসির পড়বে বেছে নাও">${options}</select>
+        ${ttsControlsHtml("tafsir")}
       </div>
       <div class="sheet-body"><div id="tafsirOnlyBox" class="tafsir-box">লোড হচ্ছে…</div></div>
       <div class="sheet-foot"><button id="tafsirCloseBtn" class="primary-btn">বন্ধ করো</button></div>
     </div>`,
     { kind: "tafsir", ayah: ayahN, sheet: true });
   $("tafsirCloseBtn").onclick = closeModal;
+  ttsWire("tafsir", "tafsirOnlyBox");
   let reqSeq = 0;
   async function load(id) {
     const seq = ++reqSeq;
     const box = $("tafsirOnlyBox");
     if (!box) return;
+    ttsSetReady("tafsir", "tafsirOnlyBox", false);
     box.textContent = "লোড হচ্ছে…";
     const meta = TAFSIR_LIST.find((t) => t.id === id) || TAFSIR_LIST[0];
     try {
@@ -2490,6 +2667,7 @@ async function openTafsirPopup(ayahN) {
       if (el) el.innerHTML = text
         ? sanitizeTafsir(text) + `<p class="credit">উৎস: ${esc(meta.credit)}</p>`
         : "এই আয়াতের তাফসির এই বইয়ে পাওয়া যায়নি। উপরের তালিকা থেকে অন্য তাফসির বেছে দেখো।";
+      if (el) ttsSetReady("tafsir", "tafsirOnlyBox", !!text);
     } catch (e) {
       if (seq !== reqSeq) return;
       const el = $("tafsirOnlyBox");
