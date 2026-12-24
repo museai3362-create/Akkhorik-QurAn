@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.9"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.10"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -3651,7 +3651,7 @@ function refreshModeButtons() {
   else if (!player.active)
     playerStatus("আরবি ও বাংলা আক্ষরিক অডিও সব আয়াতে আছে।");
 }
-/* ----- Follow-along scroll (v3.52.9) -----
+/* ----- Follow-along scroll (v3.52.10) -----
    Mamun's screenshot (50:2, Arabic+Bengali): when the Bengali stage
    started, the translation sat half-hidden behind the player — scroll
    only happened on ayah change, never on the Arabic->Bengali switch,
@@ -3821,7 +3821,7 @@ function updatePlayerUi() {
     }
   }
   // Follow-along scroll on every ayah AND stage change (Arabic->Bengali
-  // included, v3.52.9), never on pause/resume. While preparing (merged
+  // included, v3.52.10), never on pause/resume. While preparing (merged
   // file building) wait — the key is set only when audio really starts,
   // so the starting ayah still scrolls into view then.
   if (player.active && !player.preparing && player.surah === currentSurah &&
