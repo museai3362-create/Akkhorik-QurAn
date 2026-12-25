@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.24"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.25"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1567,16 +1567,62 @@ function exactTextMatch(text, fi, q) {
       return true;
   return false;
 }
+/* Multi-word search (v3.52.25): typing several words finds ayahs that
+   contain ALL of them, anywhere in the ayah, in any order — মাথা দাড়ি
+   finds 20:94 although the words are not side by side (the old search
+   treated the whole query as one consecutive phrase, so it found
+   nothing). General mode: each word may match approximately — synonym,
+   spelling variant, inflection, or its Arabic lemma's every form.
+   Exact mode: every typed word must stand in the text exactly
+   (inflection of that same word still counts, as before). Ayahs where
+   the words stand side by side as a phrase rank first. */
+function queryWords(q) {
+  return String(q || "").trim().split(/\s+/)
+    .map((w) => w.replace(/^[,.;:!?()\[\]{}"“”']+|[,.;:!?()\[\]{}"“”']+$/g, ""))
+    .filter((w) => normalizeSearch(w).length >= 1);
+}
+function multiWordPlan(q) {
+  const words = queryWords(q);
+  if (words.length < 2) return null;
+  if (isExactSearch())
+    return { words, exactMode: true, terms: words,
+      parts: words.map((word) => ({ word, terms: [word], lemma: null })),
+      note: "হুবহু খোঁজা হচ্ছে — সবগুলো শব্দ হুবহু আছে এমন আয়াত" };
+  const parts = words.map((word) => ({
+    word, terms: expandQuery(word).terms, lemma: resolveLemmaSearch(word),
+  }));
+  const synNotes = parts.filter((pt) => !pt.lemma && pt.terms.length > 1)
+    .map((pt) => `${pt.word} → ${pt.terms[1]}`);
+  return { words, exactMode: false, parts,
+    terms: [...new Set(parts.flatMap((pt) => pt.terms))],
+    note: `সবগুলো শব্দ (${words.join(" + ")}) আছে এমন আয়াত খোঁজা হচ্ছে` +
+      (synNotes.length ? ` — সমার্থকসহ: ${synNotes.join(", ")}` : "") };
+}
+function multiPartMatches(pt, key, fields, getToks, exactMode) {
+  if (exactMode)
+    return fields.some((f, fi) =>
+      fi !== 3 && fi !== 5 && fi !== 6 && fi !== 7 &&
+      exactTextMatch(f, fi, pt.word));
+  if (pt.lemma) return pt.lemma.byAyah.has(key);
+  const seqs = termSeqsOf(pt.terms);
+  return fields.some((f, fi) => {
+    if (fi === 5 || fi === 6) return false;
+    if (fi === 2 && scriptOf(pt.word) === "bn" && pt.terms.length > 1)
+      return false;
+    return tokensMatchSeqs(getToks(fi), seqs);
+  });
+}
 async function liveSearch(q) {
   const box = $("searchResults");
   const seq = ++searchSeq;
   if (q.trim().length < 2) { box.innerHTML = ""; box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
   const exactMode = isExactSearch();
-  const { terms, note } = exactMode
+  const plan = multiWordPlan(q.trim());
+  const { terms, note } = plan ? plan : exactMode
     ? { terms: [q.trim()], note: "হুবহু খোঁজা হচ্ছে — সমার্থক ছাড়া" }
     : expandQuery(q.trim());
-  const lemma = exactMode ? null : resolveLemmaSearch(q.trim());
+  const lemma = (exactMode || plan) ? null : resolveLemmaSearch(q.trim());
   if (lemma) {
     // All-forms results need the full index for Arabic + translation of
     // every ayah, so the count is the true whole-Quran count.
@@ -1682,11 +1728,13 @@ function renderSearchHits(box, q, terms, note, local, partial, lemma) {
     let next = 1;
     local.forEach((e) => {
       const f = e.fields || [];
-      const c = hitOccCount(q, terms, {
-        bn: [f[0], f[2], f[3]],
-        en: [f[1], f[7]],
-        ar: [e.arabic, f[4]],
-      });
+      const texts = { bn: [f[0], f[2], f[3]], en: [f[1], f[7]],
+        ar: [e.arabic, f[4]] };
+      const plan = multiWordPlan(q);
+      const c = plan ? plan.parts.reduce((sum, pt) => sum +
+          (pt.lemma ? (pt.lemma.byAyah.get(e.key) || []).length
+            : hitOccCount(pt.word, pt.terms, texts)), 0)
+        : hitOccCount(q, terms, texts);
       e._nums = Array.from({ length: c }, () => next++);
     });
     totalOcc = next - 1;
@@ -1708,7 +1756,7 @@ function renderSearchHits(box, q, terms, note, local, partial, lemma) {
       const snippet = e.lit ? e.lit.literal : (e.fields[5] || e.fields[0] || "");
       const arabic = e.arabic || (e.lit ? e.lit.words.map((w) => w[0]).join(" ") : "");
       const hlTerms = crossHighlight(q,
-        lemma ? [...terms, ...(e._lemmaForms || [])] : terms, e.words || [],
+        [...terms, ...(e._lemmaForms || [])], e.words || [],
         { ar: arabic,
           bn: [snippet, (e.fields || [])[5] || ""],
           en: [(e.fields || [])[1] || (e.fields || [])[6] || "",
@@ -3745,6 +3793,53 @@ function exactTerms(q, terms) {
     .map(normalizeExact).filter((t) => t.length >= 2);
 }
 function localSearch(q, terms) {
+  const plan = multiWordPlan(q);
+  if (plan) {
+    const out = [];
+    const eqSeqs = exactTerms(q, [q])
+      .map((t) => t.split(/[\s-]+/).filter(Boolean)).filter((x) => x.length);
+    for (const e of (fullIndex || buildLocalIndex())) {
+      const candidate = plan.parts.every((pt) => {
+        if (pt.lemma) return pt.lemma.byAyah.has(e.key);
+        if (plan.exactMode) {
+          const stem = normalizeExact(pt.word);
+          return e.fields.some((f, fi) =>
+            fi !== 3 && fi !== 5 && fi !== 6 && fi !== 7 &&
+            (e.normExact[fi] || "").includes(stem));
+        }
+        return pt.terms.some((t) => {
+          const stem = prefilterStem(normalizeSearch(t).split(/[\s-]+/)[0] || "");
+          return stem && e.fields.some((f, fi) =>
+            fi !== 5 && fi !== 6 && (e.norm[fi] || "").includes(stem));
+        });
+      });
+      if (!candidate) continue;
+      const getToks = (fi) => {
+        if (!e._tok) e._tok = [];
+        if (!e._tok[fi]) e._tok[fi] = searchFieldTokens(e.fields[fi], fi);
+        return e._tok[fi];
+      };
+      if (!plan.parts.every((pt) =>
+          multiPartMatches(pt, e.key, e.fields, getToks, plan.exactMode)))
+        continue;
+      e._lemmaForms = plan.parts.flatMap((pt) =>
+        pt.lemma ? (pt.lemma.byAyah.get(e.key) || []) : []);
+      const allToks = e.fields.map((f, fi) =>
+        (fi === 5 || fi === 6) ? [] : getToks(fi));
+      const phrase = !plan.exactMode &&
+        allToks.some((t) => tokensMatchSeqs(t, eqSeqs));
+      const whole = plan.words.every((w) => {
+        const seq = exactTerms(w, [w]).map((t) => t.split(/[\s-]+/));
+        return allToks.some((t) => tokensWholeMatch(t, seq));
+      });
+      e.exact = whole || plan.exactMode;
+      e._rank = phrase ? 0 : whole ? 1 : 2;
+      out.push(e);
+    }
+    out.sort((a, b) => ((a._rank ?? 2) - (b._rank ?? 2)) ||
+      (a.sn - b.sn) || (a.an - b.an));
+    return out;
+  }
   if (isExactSearch()) {
     const out = [];
     const stem = normalizeExact(String(q).trim()).split(/[\s-]+/)[0] || "";
@@ -3886,11 +3981,14 @@ function cardHlTokens(card, queryTerms) {
    indices and the cross-language highlight terms from those cards. */
 function crossHighlight(q, terms, cards, ayahText) {
   if (isExactSearch()) {
+    const words = queryWords(q);
     const matched = [];
     (cards || []).forEach((card, i) => {
-      if (card.slice(0, 3).some((f) => exactTextMatch(f, 0, q))) matched.push(i);
+      if (words.some((w) =>
+          card.slice(0, 3).some((f) => exactTextMatch(f, 0, w))))
+        matched.push(i);
     });
-    return { matched, terms: [String(q || "").trim()] };
+    return { matched, terms: words.length ? words : [String(q || "").trim()] };
   }
   // ayahText may be a plain string or {ar, bn:[], en:[], all} fields;
   // the structured form lets the gloss-divergence bridge below align a
@@ -3905,14 +4003,16 @@ function crossHighlight(q, terms, cards, ayahText) {
   // "ship" would mark التابوت in 2:248 via the shared gloss "ark".
   const cardToks = (cards || []).map((card) =>
     card.slice(0, 3).flatMap((f) => hlTokens(String(f || "")).map((t) => t.norm)));
-  const qNorm = hlNorm(String(q || "").trim());
-  const qPresent = !ayahText ||
-    hlTokens(String(ayahText)).some((t) => hlWordMatch(t.norm, qNorm)) ||
-    cardToks.some((toks) => toks.some((t) => hlWordMatch(t, qNorm)));
+  const qWords = queryWords(q);
+  const qPresent = !ayahText || qWords.some((w) => {
+    const qNorm = hlNorm(w);
+    return hlTokens(String(ayahText)).some((t) => hlWordMatch(t.norm, qNorm)) ||
+      cardToks.some((toks) => toks.some((t) => hlWordMatch(t, qNorm)));
+  });
   const hyphenParts = baseTerms.flatMap((t) => t.split(/[-–—]/))
     .filter((t) => t.length >= 3 || (t.length >= 2 && hlScript(t) !== "en"));
   const queryTerms = [...new Set([...baseTerms, ...hyphenParts,
-    ...(qPresent ? hlEquivTerms(q) : [])])];
+    ...(qPresent ? qWords.flatMap((w) => hlEquivTerms(w)) : [])])];
   const nTerms = queryTerms.map(hlNorm);
   const matched = [], extra = [];
   (cards || []).forEach((card, i) => {
@@ -3935,7 +4035,8 @@ function crossHighlight(q, terms, cards, ayahText) {
      cards are exactly as many as needed are they marked — never a
      guess among equals, so no false highlight can come from here. */
   const qScript = hlScript(hlNorm(String(q || "").trim()));
-  if (fields && (qScript === "bn" || qScript === "en") && (cards || []).length >= 1) {
+  if (fields && qWords.length < 2 &&
+      (qScript === "bn" || qScript === "en") && (cards || []).length >= 1) {
     const other = qScript === "bn" ? "en" : "bn";
     const trans = (fields[qScript] || []).filter(Boolean);
     const otherTrans = (fields[other] || []).filter(Boolean);
@@ -3992,9 +4093,12 @@ function crossHighlight(q, terms, cards, ayahText) {
 function applySearchHighlight(q, ayahN) {
   const root = ayahN ? document.getElementById("ayah-" + ayahN) : $("ayahList");
   if (!root) return;
+  const plan = normalizeSearch(q || "").length >= 2 ? multiWordPlan(q) : null;
   const baseTerms = normalizeSearch(q || "").length >= 2
-    ? (isExactSearch() ? [String(q).trim()] : expandQuery(q).terms) : null;
-  const lemma = baseTerms && !isExactSearch() ? resolveLemmaSearch(String(q).trim()) : null;
+    ? (plan ? plan.terms
+      : isExactSearch() ? [String(q).trim()] : expandQuery(q).terms) : null;
+  const lemma = baseTerms && !plan && !isExactSearch()
+    ? resolveLemmaSearch(String(q).trim()) : null;
   const ayahEls = ayahN ? [root] : [...root.querySelectorAll(".ayah")];
   // Bismillah banner sits outside ayah cards.
   root.querySelectorAll(":scope > .bismillah").forEach((el) => {
@@ -4018,6 +4122,9 @@ function applySearchHighlight(q, ayahN) {
           .filter((o) => o.sn === currentSurah && o.an === an)
           .map((o) => o.form));
       }
+      if (plan) for (const pt of plan.parts)
+        if (pt.lemma)
+          terms.push(...(pt.lemma.byAyah.get(`${currentSurah}:${an}`) || []));
       const cards = (currentData[an] || {}).wordCards || [];
       const cd = currentData[an] || {};
       const cross = crossHighlight(q, terms, cards,
@@ -4046,10 +4153,11 @@ function inSurahSearch(q) {
   }
   applySearchHighlight(q);
   const exactMode = isExactSearch();
-  const { terms, note } = exactMode
+  const plan = multiWordPlan(q.trim());
+  const { terms, note } = plan ? plan : exactMode
     ? { terms: [q.trim()], note: "হুবহু খোঁজা হচ্ছে — সমার্থক ছাড়া" }
     : expandQuery(q.trim());
-  const lemma = exactMode ? null : resolveLemmaSearch(q.trim());
+  const lemma = (exactMode || plan) ? null : resolveLemmaSearch(q.trim());
   const lemmaInSurah = lemma ? lemma.occ.filter((o) => o.sn === currentSurah) : [];
   const seqs = termSeqsOf(terms);
   const eqSeqs = exactTerms(q, [q])
@@ -4065,6 +4173,21 @@ function inSurahSearch(q) {
         // বুক must not match রব্বুকা in pronunciation, nor a word that
         // exists only in the standard translation, inside a surah either.
         .map((d) => {
+          if (plan) {
+            const key = `${currentSurah}:${d.ayahN}`;
+            const getToks = (fi) => searchFieldTokens(d.searchFields[fi], fi);
+            const hit = plan.parts.every((pt) => multiPartMatches(
+              pt, key, d.searchFields || [], getToks, plan.exactMode));
+            const whole = hit && plan.words.every((w) => {
+              const seq = exactTerms(w, [w]).map((t) => t.split(/[\s-]+/));
+              return (d.searchFields || []).some((f, fi) =>
+                fi !== 5 && fi !== 6 && tokensWholeMatch(getToks(fi), seq));
+            });
+            return { ...d, _hit: hit, exact: whole || plan.exactMode,
+              _rank: whole ? 1 : 2,
+              _lemmaForms: plan.parts.flatMap((pt) =>
+                pt.lemma ? (pt.lemma.byAyah.get(key) || []) : []) };
+          }
           if (exactMode) {
             const hit = (d.searchFields || []).some((f, fi) =>
               fi !== 3 && fi !== 5 && fi !== 6 && fi !== 7 &&
@@ -4111,11 +4234,13 @@ function inSurahSearch(q) {
   } else {
     let next = 1;
     hits.forEach((d) => {
-      const c = hitOccCount(q, terms, {
-        bn: [d.fields.bn, d.fields.pron],
-        en: [d.fields.en],
-        ar: [d.fields.arabic],
-      });
+      const texts = { bn: [d.fields.bn, d.fields.pron],
+        en: [d.fields.en], ar: [d.fields.arabic] };
+      const c = plan ? plan.parts.reduce((sum, pt) => sum +
+          (pt.lemma
+            ? (pt.lemma.byAyah.get(`${currentSurah}:${d.ayahN}`) || []).length
+            : hitOccCount(pt.word, pt.terms, texts)), 0)
+        : hitOccCount(q, terms, texts);
       d._nums = Array.from({ length: c }, () => next++);
     });
     surahTotalOcc = next - 1;
@@ -4129,7 +4254,7 @@ function inSurahSearch(q) {
       // Full ayah always (v3.42.12): full Bengali translation, no snippet cut.
       const snip = d.fields.bn || d.fields.en || "";
       const hlTerms = crossHighlight(q,
-        lemma ? [...terms, ...(d._lemmaForms || [])] : terms, d.wordCards || [],
+        [...terms, ...(d._lemmaForms || [])], d.wordCards || [],
         { ar: (d.fields || {}).arabic || "",
           bn: [(d.fields || {}).bn || "", d.bnGeneral || ""],
           en: [(d.fields || {}).en || "", d.enGeneral || ""],
