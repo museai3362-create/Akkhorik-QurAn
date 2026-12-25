@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.27"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.28"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -4309,7 +4309,8 @@ const preloadAudio = new Audio();
 preloadAudio.preload = "auto";
 let player = { surah: null, ayah: null, stage: "ar", part: 1, single: false, active: false,
                mode: localStorage.getItem("aq-audio-mode") || "both", triedFallback: false,
-               kind: "chain", segments: [], preparing: false };
+               kind: "chain", segments: [], preparing: false,
+               userPaused: false, retry: 0, window: null };
 let playSeq = 0; // cancels stale async builds when user taps again/stops
 let mergedCache = null; // {key, url, segments} — last merged surah file
 const chapterCache = new Map(); // surah -> Promise<{url, segments}>
@@ -4647,6 +4648,7 @@ function seekToAyah(ayah) {
 function playContinuous(surah, ayah, kind, url, segments, wholeStart) {
   player.surah = surah; player.kind = kind; player.segments = segments || [];
   player.active = true; player.preparing = false; player.triedFallback = false;
+  player.userPaused = false; player.retry = 0;
   playerAudio.src = url;
   const seg = (((wholeStart || ayah <= 1)) && player.segments[0] && player.segments[0].ayah === 0)
     ? player.segments[0]
@@ -4707,7 +4709,7 @@ function tracksFor(surah, singleAyah) {
   }
   return tracks;
 }
-let mergeAbort = null;
+const mergeAborts = new Set();
 async function fetchTrackBuffer(track, signal) {
   try {
     const res = await fetch(track.url, signal ? { signal } : undefined);
@@ -4751,29 +4753,29 @@ function wavBlob(chunks, totalSamples) {
   v.setUint16(34, 16, true); wstr(36, "data"); v.setUint32(40, dataBytes, true);
   return new Blob([header, ...chunks], { type: "audio/wav" });
 }
-async function buildMerged(surah, singleAyah, seq) {
-  const key = `${surah}|${player.mode}|${singleAyah || 0}`;
-  if (mergedCache && mergedCache.key === key) return mergedCache;
-  const tracks = tracksFor(surah, singleAyah);
+async function buildMergedTracks(tracks, seq) {
   if (!tracks.length) throw new Error("no tracks");
   const ctx = getAudioCtx();
   const buffers = new Array(tracks.length);
   let done = 0, next = 0;
-  mergeAbort = new AbortController();
-  const signal = mergeAbort.signal;
-  async function worker() {
-    while (next < tracks.length) {
-      if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
-      const i = next++;
-      const raw = await fetchTrackBuffer(tracks[i], signal);
-      if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
-      buffers[i] = toMono16(await ctx.decodeAudioData(raw));
-      done++;
-      if (seq === playSeq && tracks.length > 4)
-        playerStatus(`অডিও প্রস্তুত হচ্ছে… ${bnNum(Math.round((done / tracks.length) * 100))}% (স্ক্রিন লক করলেও পুরো সূরা বাজবে বলে একটানা ফাইল বানানো হচ্ছে)`);
+  const ctrl = new AbortController();
+  mergeAborts.add(ctrl);
+  const signal = ctrl.signal;
+  try {
+    async function worker() {
+      while (next < tracks.length) {
+        if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
+        const i = next++;
+        const raw = await fetchTrackBuffer(tracks[i], signal);
+        if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
+        buffers[i] = toMono16(await ctx.decodeAudioData(raw));
+        done++;
+        if (seq === playSeq && player.preparing && tracks.length > 4)
+          playerStatus(`অডিও প্রস্তুত হচ্ছে… ${bnNum(Math.round((done / tracks.length) * 100))}% (স্ক্রিন লক করলেও পুরো সূরা বাজবে বলে একটানা ফাইল বানানো হচ্ছে)`);
+      }
     }
-  }
-  await Promise.all(Array.from({ length: Math.min(6, tracks.length) }, worker));
+    await Promise.all(Array.from({ length: Math.min(6, tracks.length) }, worker));
+  } finally { mergeAborts.delete(ctrl); }
   if (seq !== playSeq) throw new Error("cancelled");
   const gap = new Int16Array(Math.round(MERGE_RATE * 0.15));
   const chunks = [], segments = [];
@@ -4788,9 +4790,81 @@ async function buildMerged(surah, singleAyah, seq) {
     if (i < tracks.length - 1) { chunks.push(gap); samples += gap.length; }
   });
   const url = URL.createObjectURL(wavBlob(chunks, samples));
+  return { url, segments };
+}
+async function buildMerged(surah, singleAyah, seq) {
+  const key = `${surah}|${player.mode}|${singleAyah || 0}`;
+  if (mergedCache && mergedCache.key === key) return mergedCache;
+  const built = await buildMergedTracks(tracksFor(surah, singleAyah), seq);
   if (mergedCache) URL.revokeObjectURL(mergedCache.url);
-  mergedCache = { key, url, segments };
+  mergedCache = { key, url: built.url, segments: built.segments };
   return mergedCache;
+}
+
+/* ----- Long surahs (Bengali / Arabic+Bengali): rolling merged windows -----
+   Per-ayah chaining dies on a locked screen: each ayah end needs JS to
+   start the next file, and the network may sleep between ayahs — a few
+   ayahs play, then silence. Merging the WHOLE long surah (Al-Baqara
+   both-mode) would be a hundreds-of-MB WAV. So merge a window of tracks
+   into one continuous file, and pre-build the NEXT window while this one
+   plays; the handoff then needs no network and no decode, just a src swap
+   to an already-ready blob every few minutes. */
+const WINDOW_TRACKS = 24;
+function prebuildNextWindow() {
+  const w = player.window;
+  if (!w || w.nextPromise) return;
+  const nextOffset = w.offset + WINDOW_TRACKS;
+  if (nextOffset >= w.tracks.length) return;
+  const slice = w.tracks.slice(nextOffset, nextOffset + WINDOW_TRACKS);
+  w.nextPromise = buildMergedTracks(slice, w.seq)
+    .then((built) => ({ offset: nextOffset, built }))
+    .catch(() => null);
+}
+async function startWindowPlayback(surah, start, seq, wholeStart) {
+  const tracks = tracksFor(surah, 0);
+  let offset = wholeStart ? 0 : tracks.findIndex((t) => t.ayah >= start);
+  if (offset < 0) offset = 0;
+  player.window = { tracks, offset, seq, nextPromise: null };
+  player.preparing = true; player.active = true; player.ayah = start;
+  player.stage = player.mode === "bn" ? "bn" : "ar";
+  playerStatus("অডিও প্রস্তুত হচ্ছে…");
+  updatePlayerUi();
+  const slice = tracks.slice(offset, offset + WINDOW_TRACKS);
+  const built = await buildMergedTracks(slice, seq);
+  if (seq !== playSeq) return;
+  playContinuous(surah, slice[0].ayah, "window", built.url, built.segments, wholeStart);
+  prebuildNextWindow();
+}
+async function advanceWindow() {
+  const w = player.window;
+  if (!w) { stopPlayback("সূরা শেষ। আলহামদুলিল্লাহ।"); return; }
+  if (player.ayah > 0) markRead(player.surah, player.ayah);
+  if (!w.nextPromise) { stopPlayback("সূরা শেষ। আলহামদুলিল্লাহ।"); return; }
+  const seq = w.seq;
+  player.preparing = true;
+  playerStatus("অডিও প্রস্তুত হচ্ছে…");
+  updatePlayerUi();
+  const nxt = await w.nextPromise;
+  if (seq !== playSeq || player.window !== w) return;
+  if (!nxt) { // pre-build failed (network slept): rebuild this window now
+    w.nextPromise = null;
+    try {
+      const slice = w.tracks.slice(w.offset + WINDOW_TRACKS,
+                                   w.offset + WINDOW_TRACKS * 2);
+      const built = await buildMergedTracks(slice, seq);
+      if (seq !== playSeq || player.window !== w) return;
+      w.offset += WINDOW_TRACKS; w.nextPromise = null;
+      playContinuous(player.surah, slice[0].ayah, "window", built.url, built.segments);
+      prebuildNextWindow();
+    } catch (e) {
+      if (seq === playSeq) chainFallback(player.surah, (player.ayah || 1) + 1);
+    }
+    return;
+  }
+  w.offset = nxt.offset; w.nextPromise = null;
+  playContinuous(player.surah, nxt.built.segments[0].ayah, "window",
+                 nxt.built.url, nxt.built.segments);
+  prebuildNextWindow();
 }
 
 /* ----- Chapter stream + Bismillah prepended -----
@@ -4806,8 +4880,9 @@ async function buildChapterWithBismillah(surah, ch, seq) {
   if (chapterMergedCache && chapterMergedCache.key === key) return chapterMergedCache;
   const pre = bismillahTracks(player.mode);
   const ctx = getAudioCtx();
-  mergeAbort = new AbortController();
-  const signal = mergeAbort.signal;
+  const ctrl = new AbortController();
+  mergeAborts.add(ctrl);
+  const signal = ctrl.signal;
   const parts = [];
   for (const tr of pre) {
     if (seq !== playSeq || signal.aborted) throw new Error("cancelled");
@@ -4830,6 +4905,7 @@ async function buildChapterWithBismillah(surah, ch, seq) {
   const offset = samples / MERGE_RATE - (parts[parts.length - 1].length / MERGE_RATE);
   for (const s of ch.segments)
     segments.push({ ayah: s.ayah, stage: "ar", start: s.start + offset, end: s.end + offset });
+  mergeAborts.delete(ctrl);
   const url = URL.createObjectURL(wavBlob(chunks, samples));
   if (chapterMergedCache) URL.revokeObjectURL(chapterMergedCache.url);
   chapterMergedCache = { key, url, segments };
@@ -4861,8 +4937,8 @@ function advanceBismillahQueue() {
 /* ----- Chain fallback (old behaviour, only if continuous fails) ----- */
 function playStep(surah, ayah, stage, part = 1) {
   player.surah = surah; player.ayah = ayah; player.stage = stage; player.part = part;
-  player.kind = "chain"; player.segments = [];
-  player.active = true; player.preparing = false;
+  player.kind = "chain"; player.segments = []; player.window = null;
+  player.active = true; player.preparing = false; player.userPaused = false;
   const track = trackFor(surah, ayah, stage, part);
   player.currentTrack = track;
   playerAudio.src = track.url;
@@ -4871,8 +4947,24 @@ function playStep(surah, ayah, stage, part = 1) {
   playingStatus();
   const nx = nextStep();
   if (nx) preloadAudio.src = trackFor(player.surah, nx.ayah, nx.stage, nx.part).url;
+  prefetchChainAhead(surah, ayah, stage, part);
   setMediaSession();
   updatePlayerUi();
+}
+/* Chain fallback only: pull the next several ayah files into the service
+   worker cache NOW, while the network is awake, so a locked screen (Wi-Fi
+   sleep) cannot starve the chain a few ayahs in. */
+function prefetchChainAhead(surah, ayah, stage, part) {
+  try {
+    const save = { ayah: player.ayah, stage: player.stage, part: player.part };
+    let cur = { ayah, stage, part };
+    for (let i = 0; i < 10 && cur; i++) {
+      player.ayah = cur.ayah; player.stage = cur.stage; player.part = cur.part;
+      cur = nextStep();
+      if (cur) fetch(trackFor(surah, cur.ayah, cur.stage, cur.part).url).catch(() => {});
+    }
+    player.ayah = save.ayah; player.stage = save.stage; player.part = save.part;
+  } catch (e) {}
 }
 function chainFallback(surah, ayah, wholeStart) {
   player.triedFallback = true;
@@ -4917,12 +5009,10 @@ async function startPlayback(surah, fromAyah, single) {
       if (seq !== playSeq) return;
       playContinuous(surah, start, "merged", merged.url, merged.segments, wholeStart);
     } else if (player.mode !== "ar" || (downloaded && !navigator.onLine)) {
-      // Long Bengali / Arabic+Bengali: per-ayah chain (Arabic then Bengali where
-      // it exists), Bismillah first — no giant merged file, no hang.
-      player.preparing = false;
-      if (wholeStart && needsBismillah(surah))
-        playStep(surah, 0, player.mode === "bn" ? "bn" : "ar");
-      else playStep(surah, start, player.mode === "bn" ? "bn" : "ar");
+      // Long Bengali / Arabic+Bengali: rolling merged windows (pre-built
+      // next window), Bismillah first — no giant merged file, no per-ayah
+      // chain to die on a locked screen.
+      await startWindowPlayback(surah, start, seq, wholeStart);
     } else {
       // Arabic only:
       // one full-surah stream keeps playing with the screen locked.
@@ -4960,8 +5050,10 @@ function playSingleAyah(surah, ayah) {
 }
 function stopPlayback(msg) {
   playSeq++;
-  if (mergeAbort) { try { mergeAbort.abort(); } catch (e) {} mergeAbort = null; }
+  mergeAborts.forEach((c) => { try { c.abort(); } catch (e) {} });
+  mergeAborts.clear();
   bismillahQueue = null;
+  player.window = null; player.userPaused = true; player.retry = 0;
   playerAudio.pause();
   playerAudio.removeAttribute("src");
   player.active = false;
@@ -5007,8 +5099,8 @@ function gotoAyah(dir) {
 function installPlayerMediaHandlers() {
   if (!("mediaSession" in navigator)) return;
   const set = (action, fn) => { try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {} };
-  set("play", () => playerAudio.play());
-  set("pause", () => playerAudio.pause());
+  set("play", () => { player.userPaused = false; playerAudio.play().catch(() => {}); });
+  set("pause", () => { player.userPaused = true; playerAudio.pause(); });
   set("stop", () => stopPlayback("অডিও বন্ধ করা হয়েছে।"));
   set("previoustrack", () => gotoAyah(-1));
   set("nexttrack", () => gotoAyah(1));
@@ -5101,6 +5193,12 @@ function initTopActionBar() {
   refreshTopActionBar();
 }
 
+function resumeIfNeeded() {
+  if (player.active && !player.preparing && !player.userPaused &&
+      playerAudio.paused && !playerAudio.ended &&
+      playerAudio.getAttribute("src"))
+    playerAudio.play().catch(() => {});
+}
 function initPlayer() {
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -5113,7 +5211,8 @@ function initPlayer() {
     if (player.preparing) { stopPlayback("অডিও বন্ধ করা হয়েছে।"); return; }
     if (player.active && !player.single && player.surah === currentSurah &&
         !player.preparing) {
-      if (playerAudio.paused) playerAudio.play(); else playerAudio.pause();
+      if (playerAudio.paused) { player.userPaused = false; playerAudio.play().catch(() => {}); }
+      else { player.userPaused = true; playerAudio.pause(); }
       return;
     }
     if (currentSurah) startPlayback(currentSurah, 1, false);
@@ -5129,7 +5228,8 @@ function initPlayer() {
       if (currentSurah) startPlayback(currentSurah, 1, false);
       return;
     }
-    if (playerAudio.paused) playerAudio.play(); else playerAudio.pause();
+    if (playerAudio.paused) { player.userPaused = false; playerAudio.play().catch(() => {}); }
+      else { player.userPaused = true; playerAudio.pause(); }
   });
   $("stopBtn").addEventListener("click", () => stopPlayback("অডিও বন্ধ করা হয়েছে।"));
   $("prevAyahBtn").addEventListener("click", () => gotoAyah(-1));
@@ -5137,10 +5237,11 @@ function initPlayer() {
   playerAudio.addEventListener("timeupdate", () => { syncFromTime(); updatePlayerProgress(); });
   playerAudio.addEventListener("durationchange", updatePlayerProgress);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") { syncFromTime(); setMediaSession(); }
+    if (document.visibilityState === "visible") { syncFromTime(); setMediaSession(); resumeIfNeeded(); }
   });
   playerAudio.addEventListener("ended", () => {
     if (player.kind === "bismillah") { advanceBismillahQueue(); return; }
+    if (player.kind === "window") { advanceWindow(); return; }
     if (player.kind !== "chain") {
       if (player.ayah > 0) markRead(player.surah, player.ayah);
       stopPlayback(player.single ? "আয়াত শেষ।" : "সূরা শেষ। আলহামদুলিল্লাহ।");
@@ -5166,6 +5267,10 @@ function initPlayer() {
       advanceBismillahQueue();
       return;
     }
+    if (player.kind === "window") {
+      if (!player.triedFallback) chainFallback(player.surah, player.ayah || 1);
+      return;
+    }
     if (player.kind !== "chain") {
       if (!player.triedFallback) chainFallback(player.surah, player.ayah || 1);
       return;
@@ -5177,12 +5282,37 @@ function initPlayer() {
       playerAudio.play().catch(() => {});
       return;
     }
+    // Locked-screen network sleep must not skip the rest of the surah:
+    // retry this same ayah with backoff before ever skipping it.
+    if (player.retry < 4 && !player.userPaused) {
+      player.retry++;
+      const wait = [2000, 5000, 10000, 20000][player.retry - 1];
+      const at = { surah: player.surah, ayah: player.ayah, stage: player.stage, part: player.part };
+      playerStatus("ইন্টারনেট ঘুমিয়ে গেছে মনে হচ্ছে — আবার চেষ্টা করছি…");
+      setTimeout(() => {
+        if (player.active && player.kind === "chain" && !player.userPaused &&
+            player.surah === at.surah && player.ayah === at.ayah)
+          playStep(at.surah, at.ayah, at.stage, at.part);
+      }, wait);
+      return;
+    }
+    player.retry = 0;
     const nx = nextStep();
     if (nx) { playerStatus("একটি অডিও লোড হয়নি, পরেরটায় যাচ্ছি…"); playStep(player.surah, nx.ayah, nx.stage, nx.part); }
     else stopPlayback("অডিও লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।");
   });
-  playerAudio.addEventListener("play", () => { setMediaSession(); updatePlayerUi(); });
-  playerAudio.addEventListener("pause", () => { setMediaSession(); updatePlayerUi(); setTimeout(maybeShowUpdate, 60); savePlace("hide"); });
+  playerAudio.addEventListener("play", () => { player.retry = 0; setMediaSession(); updatePlayerUi(); });
+  playerAudio.addEventListener("pause", () => {
+    setMediaSession(); updatePlayerUi(); setTimeout(maybeShowUpdate, 60); savePlace("hide");
+    // Unexpected pause while locked (not the user's own pause, not the
+    // end): nudge playback back instead of going silent for good.
+    if (player.active && !player.preparing && !player.userPaused &&
+        !playerAudio.ended && document.hidden)
+      setTimeout(resumeIfNeeded, 800);
+  });
+  // Watchdog: if playback should be running but the element is paused
+  // (locked-screen freeze, rejected play(), audio-focus hiccup), resume.
+  setInterval(resumeIfNeeded, 4000);
   installPlayerMediaHandlers();
   updatePlayerUi();
 }
