@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.25"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.26"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -1567,7 +1567,7 @@ function exactTextMatch(text, fi, q) {
       return true;
   return false;
 }
-/* Multi-word search (v3.52.25): typing several words finds ayahs that
+/* Multi-word search (v3.52.26): typing several words finds ayahs that
    contain ALL of them, anywhere in the ayah, in any order — মাথা দাড়ি
    finds 20:94 although the words are not side by side (the old search
    treated the whole query as one consecutive phrase, so it found

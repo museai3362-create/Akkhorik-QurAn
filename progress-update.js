@@ -336,8 +336,7 @@ function maybeShowUpdate() {
   if (!pendingUpdate) return;
   // Never show for a version already running or already applied (v2.4.2 fix:
   // banner kept reappearing after updating because APP_VERSION was stale).
-  if (cmpVersion(pendingUpdate.version, APP_VERSION) <= 0 ||
-      cmpVersion(pendingUpdate.version, appliedVersion() || "0") <= 0) {
+  if (cmpVersion(pendingUpdate.version, APP_VERSION) <= 0) {
     pendingUpdate = null;
     $("updateBanner").classList.add("hidden");
     return;
@@ -363,7 +362,6 @@ async function checkForUpdate() {
     if (!res.ok) return;
     const v = await res.json();
     if (v.version && cmpVersion(v.version, APP_VERSION) > 0 &&
-        cmpVersion(v.version, appliedVersion() || "0") > 0 &&
         !updateDismissed(v.version)) {
       pendingUpdate = v;
       maybeShowUpdate();
@@ -474,13 +472,16 @@ function initLiveUpdate() {
     $("updateBanner").classList.add("hidden");
   });
   checkForUpdate();
-  setInterval(checkForUpdate, 60000);
+  setInterval(checkForUpdate, 30000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") checkForUpdate();
     else savePlace("hide");
   });
   window.addEventListener("focus", checkForUpdate);
   window.addEventListener("online", checkForUpdate);
+  window.addEventListener("pageshow", checkForUpdate);
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker.addEventListener("controllerchange", () => setTimeout(checkForUpdate, 300));
   window.addEventListener("pagehide", () => savePlace("hide"));
 }
 
