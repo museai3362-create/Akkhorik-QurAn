@@ -256,6 +256,7 @@ function refreshBookmarkButtons() {
     const label = b.querySelector("span");
     if (label) label.textContent = on ? "বুকমার্ক করা" : "বুকমার্ক";
   });
+  if (typeof refreshTopActionBar === "function") refreshTopActionBar();
 }
 function captureBookmark(surah, ayah, folderId) {
   const d = (typeof renderedSurah !== "undefined" && renderedSurah === surah &&

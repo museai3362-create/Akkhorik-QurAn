@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.26"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.27"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -476,17 +476,17 @@ let cachedSticky = 140;
 function stickyOffset() { return cachedSticky; }
 function measureSticky() {
   const topbar = document.querySelector(".topbar");
-  const fontbar = document.querySelector(".fontbar");
+  const toolbar = document.querySelector(".reader-toolbar");
   let h = topbar ? topbar.offsetHeight : 0;
-  if (currentView === "readerView" && fontbar) h += fontbar.offsetHeight;
+  if (currentView === "readerView" && toolbar) h += toolbar.offsetHeight;
   cachedSticky = h + 14;
   return cachedSticky;
 }
 function updateStickyOffset() {
   const topbar = document.querySelector(".topbar");
   if (topbar) document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
-  const fontbar = document.querySelector(".fontbar");
-  if (fontbar) document.documentElement.style.setProperty("--fontbar-h", fontbar.offsetHeight + "px");
+  const toolbar = document.querySelector(".reader-toolbar");
+  if (toolbar) document.documentElement.style.setProperty("--fontbar-h", toolbar.offsetHeight + "px");
   document.documentElement.style.setProperty("--sticky-offset", measureSticky() + "px");
 }
 let landingUntil = 0; // programmatic jump in progress: read-tracking waits
@@ -900,6 +900,7 @@ function setReadingAyah(ayahN) {
     if (ayahN) { const c = $("ayah-" + ayahN); if (c) c.classList.add("reading-active"); }
     if (ayahN && renderedSurah && typeof trackReadingAyah === "function")
       trackReadingAyah(renderedSurah, ayahN);
+    if (typeof refreshTopActionBar === "function") refreshTopActionBar();
     return;
   }
   document.querySelectorAll("#ayahList .ayah.reading-active")
@@ -911,6 +912,7 @@ function setReadingAyah(ayahN) {
   if (sel && document.activeElement !== sel) sel.value = String(ayahN);
   if (renderedSurah && typeof trackReadingAyah === "function")
     trackReadingAyah(renderedSurah, ayahN);
+  if (typeof refreshTopActionBar === "function") refreshTopActionBar();
 }
 let readingRaf = 0;
 let readingTops = null; // cached document tops of ayah cards
@@ -1567,7 +1569,7 @@ function exactTextMatch(text, fi, q) {
       return true;
   return false;
 }
-/* Multi-word search (v3.52.26): typing several words finds ayahs that
+/* Multi-word search (v3.52.25): typing several words finds ayahs that
    contain ALL of them, anywhere in the ayah, in any order — মাথা দাড়ি
    finds 20:94 although the words are not side by side (the old search
    treated the whole query as one consecutive phrase, so it found
@@ -2052,15 +2054,8 @@ function ayahHtml(surah, verse) {
       <span class="ayah-ref">${bnNum(surahN)}:${bnNum(ayahN)}</span>
       <span class="ayah-actions">
         <button class="act-btn" data-play="${ayahN}">▶ শোনো</button>
-        <button class="act-btn" data-copy="${ayahN}">কপি</button>
-        <button class="act-btn share-btn" data-share="${ayahN}">শেয়ার</button>
-        <button class="act-btn" data-image="${ayahN}">ছবি</button>
-        <button class="act-btn" data-shan="${ayahN}">শানে নুযূল</button>
-        <button class="act-btn tafsir-btn" data-tafsir="${ayahN}">তাফসির</button>
-        ${bookmarkBtnHtml(surahN, ayahN)}
-        <button class="mark-btn${marked ? " on" : ""}" data-mark="${ayahN}">${marked ? "✓ এখানে থেমেছো" : "এখানে থামলাম"}</button>
       </span>
-    </div>${diffOf(key) ? `<button class="diff-badge" data-diff="${ayahN}">⚠ পার্থক্য আছে — ${diffCatLabels(diffOf(key)).map(esc).join(" · ")}</button>` : ""}${body}</article>`;
+    </div>${body}</article>`;
 }
 
 async function openSurah(n, jumpAyah, opts = {}) {
@@ -2099,49 +2094,19 @@ async function openSurah(n, jumpAyah, opts = {}) {
     setTimeout(invalidateReadingTops, 900); // fonts settle -> remeasure once
     readingAyah = null; touchedAyah = null;
     setReadingAyah(jumpAyah || 1);
+    if (typeof refreshTopActionBar === "function") refreshTopActionBar();
+    updateStickyOffset();
     if (opts.searchQ && jumpAyah) applySearchHighlight(opts.searchQ, jumpAyah);
     setupReadTracking(n);
     updateReaderReadProgress(n);
-    document.querySelectorAll("[data-mark]").forEach((b) =>
-      b.addEventListener("click", () => {
-        lastRead = { surah: n, ayah: Number(b.dataset.mark), ts: Date.now() };
-        localStorage.setItem("aq-last", JSON.stringify(lastRead));
-        markRead(n, lastRead.ayah);
-        // Update the marker in place — reopening the surah re-rendered
-        // and could lose/move the marker (QA bug 8).
-        document.querySelectorAll("#ayahList .ayah.marked")
-          .forEach((el) => el.classList.remove("marked"));
-        const card = $("ayah-" + lastRead.ayah);
-        if (card) card.classList.add("marked");
-        document.querySelectorAll("[data-mark]").forEach((x) => {
-          const on = Number(x.dataset.mark) === lastRead.ayah;
-          x.classList.toggle("on", on);
-          x.textContent = on ? "✓ এখানে থেমেছো" : "এখানে থামলাম";
-        });
-        replaceNav({ view: "reader", surah: n, ayah: lastRead.ayah });
-      }));
     document.querySelectorAll("[data-play]").forEach((b) =>
       b.addEventListener("click", () => playSingleAyah(n, Number(b.dataset.play))));
-    document.querySelectorAll("[data-copy]").forEach((b) =>
-      b.addEventListener("click", () => openCopyPopup(Number(b.dataset.copy))));
-    document.querySelectorAll("[data-share]").forEach((b) =>
-      b.addEventListener("click", () => openSharePopup(Number(b.dataset.share))));
     document.querySelectorAll("[data-word-audio]").forEach((b) => {
       b.addEventListener("click", () => playWordAudio(b.dataset.wordAudio, b));
       b.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playWordAudio(b.dataset.wordAudio, b); }
       });
     });
-    document.querySelectorAll("[data-image]").forEach((b) =>
-      b.addEventListener("click", () => openImagePopup(Number(b.dataset.image))));
-    document.querySelectorAll("[data-shan]").forEach((b) =>
-      b.addEventListener("click", () => openShanPopup(Number(b.dataset.shan))));
-    document.querySelectorAll("[data-tafsir]").forEach((b) =>
-      b.addEventListener("click", () => openTafsirPopup(Number(b.dataset.tafsir))));
-    document.querySelectorAll("[data-diff]").forEach((b) =>
-      b.addEventListener("click", () => openDiffPopup(Number(b.dataset.diff))));
-    document.querySelectorAll("[data-bookmark]").forEach((b) =>
-      b.addEventListener("click", () => toggleBookmark(n, Number(b.dataset.bookmark))));
     if (opts.scrollY != null) {
       window.scrollTo(0, opts.scrollY);
     } else if (jumpAyah) {
@@ -4547,6 +4512,24 @@ function scrollStageIntoView() {
     runPlayerScrollPlan(plan);
   }
 }
+
+function updatePlayerProgress() {
+  const fill = $("playerProgressFill");
+  if (!fill) return;
+  let pct = 0;
+  const d = playerAudio.duration;
+  if (player.active && d && isFinite(d) && d > 0) {
+    // Merged whole-surah file: progress inside the current ayah segment.
+    const seg = (player.segments || []).find(
+      (x) => x.ayah === player.ayah && x.stage === player.stage);
+    if (seg && seg.end > seg.start)
+      pct = (playerAudio.currentTime - seg.start) / (seg.end - seg.start);
+    else pct = playerAudio.currentTime / d;
+  }
+  pct = Math.max(0, Math.min(1, pct || 0));
+  fill.style.width = (pct * 100).toFixed(1) + "%";
+}
+
 function updatePlayerUi() {
   document.body.classList.toggle("player-active", !!player.active);
   refreshModeButtons();
@@ -4555,11 +4538,15 @@ function updatePlayerUi() {
     document.body.style.setProperty("--player-space", (panel.offsetHeight + 16) + "px");
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.classList.toggle("on", b.dataset.mode === player.mode));
-  $("playPauseBtn").textContent = player.active && !playerAudio.paused ? "⏸" : "▶";
+  $("playPauseBtn").textContent = player.active && !playerAudio.paused ? "❚❚" : "▶";
   const psb = $("playSurahBtn");
-  if (psb) psb.textContent = player.active && !player.single &&
-      player.surah === currentSurah && !playerAudio.paused
-    ? "⏸ পুরো সূরা চলছে" : "▶ পুরো সূরা শোনো";
+  if (psb) psb.textContent = player.active && player.surah === currentSurah
+    ? (player.single
+        ? `${playerAudio.paused ? "▶" : "❚❚"} এই আয়াত ${playerAudio.paused ? "থেমে আছে" : "চলছে"} — আয়াত ${bnNum(player.ayah || 1)}`
+        : `${playerAudio.paused ? "▶" : "❚❚"} পুরো সূরা ${playerAudio.paused ? "থেমে আছে" : "চলছে"} — আয়াত ${bnNum(player.ayah || 1)}`)
+    : "▶ পুরো সূরা শোনো";
+  if (typeof refreshTopActionBar === "function") refreshTopActionBar();
+  updatePlayerProgress();
   document.querySelectorAll(".ayah.playing,.ayah.playing-ar,.ayah.playing-bn,.ayah.playing-paused")
     .forEach((el) => el.classList.remove("playing", "playing-ar", "playing-bn", "playing-paused"));
   document.querySelectorAll(".bismillah.playing-ar,.bismillah.playing-bn,.bismillah.playing-paused")
@@ -5029,6 +5016,91 @@ function installPlayerMediaHandlers() {
   set("seekbackward", () => gotoAyah(-1));
   set("seekto", (d) => { if (d.seekTime != null) playerAudio.currentTime = d.seekTime; });
 }
+
+/* ---------- C5 top action bar (v3.52.27) ----------
+   বুকমার্ক · কপি · শেয়ার · তাফসির · শানে নুযূল · আরও — one sticky row
+   on top acting on the current ayah: the playing ayah while audio is
+   active in this surah, otherwise the ayah being read/touched.
+   আরও holds ছবি শেয়ার, এই আয়াত শোনো and পার্থক্য আছে (when present). */
+function currentTopAyah() {
+  if (typeof player !== "undefined" && player.active &&
+      player.surah === currentSurah && player.ayah > 0) return player.ayah;
+  return readingAyah || 1;
+}
+function refreshTopActionBar() {
+  const bar = document.querySelector(".reader-actionbar");
+  if (!bar || !currentSurah) return;
+  const a = currentTopAyah();
+  const bm = $("topBookmarkBtn");
+  if (bm && typeof isBookmarked === "function") {
+    const on = isBookmarked(currentSurah, a);
+    bm.classList.toggle("on", on);
+    bm.setAttribute("aria-pressed", String(on));
+    bm.setAttribute("aria-label", `আয়াত ${bnNum(a)} বুকমার্ক ${on ? "সরাও" : "করো"}`);
+    const lab = bm.querySelector("span");
+    if (lab) lab.textContent = on ? "বুকমার্ক করা" : "বুকমার্ক";
+  }
+  const mark = $("topMarkBtn");
+  if (mark) {
+    const on = !!(lastRead && lastRead.surah === currentSurah && lastRead.ayah === a);
+    mark.classList.toggle("on", on);
+    mark.textContent = on ? "✓ এখানে থেমেছো" : "এখানে থামলাম";
+    mark.setAttribute("aria-label", `আয়াত ${bnNum(a)} এখানে থামলাম বলে চিহ্ন দাও`);
+  }
+  const diff = (typeof diffOf === "function") ? diffOf(`${currentSurah}:${a}`) : null;
+  const diffBtn = $("topDiffBtn");
+  if (diffBtn) {
+    diffBtn.classList.toggle("hidden", !diff);
+    if (diff) diffBtn.textContent =
+      `⚠ পার্থক্য আছে — ${diffCatLabels(diff).join(" · ")}`;
+  }
+  const more = $("topMoreBtn");
+  if (more) more.classList.toggle("has-diff", !!diff);
+}
+function closeTopMoreMenu() {
+  const menu = $("topMoreMenu"), more = $("topMoreBtn");
+  if (menu) menu.classList.add("hidden");
+  if (more) more.setAttribute("aria-expanded", "false");
+}
+function initTopActionBar() {
+  const need = () => (currentSurah && renderedSurah === currentSurah)
+    ? currentTopAyah() : null;
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
+  on("topBookmarkBtn", () => { const a = need(); if (a) toggleBookmark(currentSurah, a); });
+  on("topCopyBtn", () => { const a = need(); if (a) openCopyPopup(a); });
+  on("topShareBtn", () => { const a = need(); if (a) openSharePopup(a); });
+  on("topTafsirBtn", () => { const a = need(); if (a) openTafsirPopup(a); });
+  on("topShanBtn", () => { const a = need(); if (a) openShanPopup(a); });
+  on("topPlayBtn", () => { const a = need(); closeTopMoreMenu(); if (a) playSingleAyah(currentSurah, a); });
+  on("topImageBtn", () => { const a = need(); closeTopMoreMenu(); if (a) openImagePopup(a); });
+  on("topDiffBtn", () => { const a = need(); closeTopMoreMenu(); if (a) openDiffPopup(a); });
+  on("topMoreBtn", (e) => {
+    e.stopPropagation();
+    const menu = $("topMoreMenu");
+    if (!menu) return;
+    const open = menu.classList.toggle("hidden") === false;
+    $("topMoreBtn").setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", (e) => {
+    const menu = $("topMoreMenu");
+    if (menu && !menu.classList.contains("hidden") &&
+        !e.target.closest(".reader-actionbar")) closeTopMoreMenu();
+  });
+  on("topMarkBtn", () => {
+    const a = need(); if (!a) return;
+    lastRead = { surah: currentSurah, ayah: a, ts: Date.now() };
+    localStorage.setItem("aq-last", JSON.stringify(lastRead));
+    markRead(currentSurah, a);
+    document.querySelectorAll("#ayahList .ayah.marked")
+      .forEach((el) => el.classList.remove("marked"));
+    const card = $("ayah-" + a);
+    if (card) card.classList.add("marked");
+    replaceNav({ view: "reader", surah: currentSurah, ayah: a });
+    refreshTopActionBar();
+  });
+  refreshTopActionBar();
+}
+
 function initPlayer() {
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -5062,7 +5134,8 @@ function initPlayer() {
   $("stopBtn").addEventListener("click", () => stopPlayback("অডিও বন্ধ করা হয়েছে।"));
   $("prevAyahBtn").addEventListener("click", () => gotoAyah(-1));
   $("nextAyahBtn").addEventListener("click", () => gotoAyah(1));
-  playerAudio.addEventListener("timeupdate", syncFromTime);
+  playerAudio.addEventListener("timeupdate", () => { syncFromTime(); updatePlayerProgress(); });
+  playerAudio.addEventListener("durationchange", updatePlayerProgress);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") { syncFromTime(); setMediaSession(); }
   });
@@ -5218,6 +5291,7 @@ async function init() {
     setTimeout(() => savePlace("search"), 900);
   });
   initPlayer();
+  initTopActionBar();
   initLiveUpdate();
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   window.addEventListener("popstate", onPopState);

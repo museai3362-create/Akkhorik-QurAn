@@ -2262,3 +2262,167 @@ html.dark .surah-search-sticky{background:#000}
 html.dark .folder-row-open,html.dark .folder-row-btn,html.dark .bm-act{
   background:#141414;color:#ffe98a;border-color:var(--gold-soft)}
 html.dark .bm-title{color:#ffe98a}
+
+/* ---------- C5 compact reader (v3.52.27) ----------
+   Demo C5: search+font+wudu one row, সাধারণ/হুবহু directly under the
+   search box with এখানে থামলাম, then বুকমার্ক·কপি·শেয়ার·তাফসির·
+   শানে নুযূল·আরও action bar on top; low player at the bottom. */
+.reader-toolbar{
+  position:sticky;top:var(--topbar-h,64px);z-index:15;
+  background:var(--bg,#f7f2e3);padding:6px 0 6px;margin-bottom:6px;
+  border-radius:0 0 18px 18px;
+}
+html.dark .reader-toolbar{background:#000}
+.reader-search-row{display:flex;align-items:center;gap:6px}
+.reader-search-row .search-wrap.in-surah{flex:1 1 auto;min-width:0;margin:0}
+.reader-search-row .search-wrap input{width:100%;min-height:42px}
+.reader-toolbar .fontbar{
+  position:static;flex:none;gap:2px;padding:2px;margin:0;border:0;
+  background:transparent;box-shadow:none;backdrop-filter:none;
+  -webkit-backdrop-filter:none;border-radius:999px;
+}
+.reader-toolbar .fontbar button{
+  border:0;background:transparent;box-shadow:none;min-height:38px;
+  padding:4px 5px;font-size:14.5px;color:var(--emerald-800);font-weight:800;
+}
+html.dark .reader-toolbar .fontbar button{background:transparent;color:#f7e7b4}
+.reader-toolbar .no-arabic-btn{
+  flex:none;white-space:nowrap;min-height:38px;padding:6px 12px;
+  border-radius:999px;border:1.5px solid var(--gold-soft);
+  background:#e4f2e8;color:var(--emerald-800);font:inherit;
+  font-size:13.5px;font-weight:700;cursor:pointer;
+}
+html.dark .reader-toolbar .no-arabic-btn{background:#0a0a0a;color:#f7e7b4}
+.reader-mode-row{display:flex;gap:8px;align-items:stretch;margin-top:6px}
+.reader-mode-row .search-mode{
+  flex:1 1 auto;display:flex;gap:0;margin:0;padding:3px;
+  background:#ece5d2;border-radius:999px;min-width:0;
+}
+html.dark .reader-mode-row .search-mode{background:#161616}
+.reader-mode-row .search-mode button{
+  flex:1;min-height:36px;padding:6px 4px;border:0;background:transparent;
+  border-radius:999px;font-size:14.5px;white-space:nowrap;
+}
+.reader-mode-row .search-mode button.on{
+  background:var(--emerald-800,#0a4d36);color:#f7e7b4;
+}
+.top-mark-btn{
+  flex:none;min-height:42px;padding:6px 16px;border-radius:999px;cursor:pointer;
+  border:1.5px solid var(--gold-soft);background:var(--card);color:var(--muted);
+  font:inherit;font-size:14px;font-weight:700;white-space:nowrap;
+}
+.top-mark-btn.on{
+  background:linear-gradient(135deg,#d9ae55,var(--gold));
+  border-color:var(--gold);color:#2c1f04;
+}
+html.dark .top-mark-btn{background:#0a0a0a;color:#f7e7b4}
+html.dark .top-mark-btn.on{color:#2c1f04}
+.reader-actionbar{
+  position:relative;display:flex;margin-top:6px;
+  border:1.5px solid var(--gold-soft);border-radius:16px;
+  background:var(--card);overflow:visible;
+}
+html.dark .reader-actionbar{background:#0a0a0a}
+.top-act{
+  position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;min-height:52px;
+  padding:6px 2px;border:0;background:transparent;cursor:pointer;
+  color:var(--emerald-800);font:inherit;font-size:12.5px;font-weight:700;
+  white-space:nowrap;
+}
+.top-act + .top-act{border-left:1px solid var(--line-soft,#e7dcc0)}
+.top-act svg{width:21px;height:21px;fill:currentColor;flex:none}
+.top-act:active{background:var(--gold-pale)}
+.top-act.on{color:var(--gold-dark)}
+.top-act.on svg{fill:var(--gold)}
+.top-act.has-diff::after{
+  content:"";position:absolute;top:7px;right:calc(50% - 17px);
+  width:8px;height:8px;border-radius:50%;background:#d97706;
+  border:1.5px solid var(--card);
+}
+html.dark .top-act{color:#f7e7b4}
+html.dark .top-act:active{background:#241c05}
+.top-more-menu{
+  position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:230px;
+  display:flex;flex-direction:column;gap:4px;padding:8px;
+  border:1.5px solid var(--gold-soft);border-radius:16px;
+  background:var(--card);box-shadow:var(--shadow-lg);
+}
+.top-more-menu.hidden{display:none}
+.top-more-menu button{
+  min-height:44px;padding:9px 14px;border:0;border-radius:12px;cursor:pointer;
+  background:transparent;color:var(--emerald-800);font:inherit;
+  font-size:15px;font-weight:700;text-align:left;white-space:nowrap;
+}
+.top-more-menu button:active{background:var(--gold-pale)}
+html.dark .top-more-menu{background:#0a0a0a}
+html.dark .top-more-menu button{color:#f7e7b4}
+html.dark .top-more-menu button:active{background:#241c05}
+
+/* Low player (C5): progress line, mode row, now-text + round controls */
+.player-panel{padding:10px 14px 12px;border-radius:22px}
+.player-progress{
+  position:relative;height:4px;border-radius:999px;margin:2px 2px 9px;
+  background:rgba(231,207,147,.28);
+}
+.player-progress span{
+  position:absolute;left:0;top:0;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,#d9ae55,var(--gold));
+}
+.player-progress span::after{
+  content:"";position:absolute;right:-6px;top:50%;transform:translateY(-50%);
+  width:12px;height:12px;border-radius:50%;background:var(--gold);
+  border:2px solid #f0d48a;
+}
+.player-modes{margin-bottom:8px;flex-wrap:nowrap}
+.player-modes button{min-height:36px;padding:6px 4px;font-size:14px}
+.player-controls{gap:8px}
+.player-now{flex:1 1 auto;min-width:0}
+.player-now-btn{
+  display:block;max-width:100%;padding:2px 0;border:0;background:transparent;
+  color:#fdf6e0;font:inherit;font-size:16.5px;font-weight:800;cursor:pointer;
+  text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.player-status{
+  margin:1px 0 0;font-size:12.5px;line-height:1.45;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.player-round{
+  flex:none;width:44px;height:44px;border-radius:50%;cursor:pointer;
+  border:1.5px solid rgba(231,207,147,.65);
+  background:rgba(255,255,255,.07);color:#f6e3ae;
+  font-size:14px;font-weight:800;line-height:1;
+}
+.player-round:active{background:rgba(231,207,147,.30)}
+.player-main{
+  width:52px;height:52px;border-color:#f0d48a;font-size:17px;color:#2c1f04;
+  background:linear-gradient(135deg,#d9ae55,var(--gold));
+  box-shadow:0 6px 16px rgba(0,0,0,.30);
+}
+.player-stop{border-radius:14px;color:#f2b8a0;border-color:rgba(242,184,160,.6)}
+body.player-active .player-panel{padding:9px 12px 10px;border-radius:20px}
+body.player-active .player-modes{margin-bottom:6px}
+body.player-active .player-modes button{min-height:32px;padding:4px 3px}
+body.player-active .player-progress{margin-bottom:7px}
+@media(max-width:520px){
+  body.player-active{--player-space:132px}
+  .reader-toolbar .fontbar button{padding:4px 3px;font-size:13.5px}
+  .reader-toolbar .no-arabic-btn{padding:6px 9px;font-size:12.5px}
+  .reader-search-row{gap:4px}
+  .reader-search-row .search-wrap input{font-size:14px;padding-left:34px}
+  .top-mark-btn{padding:6px 11px;font-size:13px}
+  .reader-mode-row .search-mode button{font-size:13.5px}
+  .top-act{font-size:11.5px;min-height:50px}
+  .top-act svg{width:19px;height:19px}
+  .player-round{width:40px;height:40px}
+  .player-main{width:48px;height:48px}
+  .player-now-btn{font-size:15px}
+}
+@media(max-width:360px){
+  .reader-toolbar .fontbar button{padding:4px 2px;font-size:12.5px}
+  .top-act{font-size:10.5px}
+  .top-mark-btn{padding:6px 8px;font-size:12px}
+  .reader-mode-row{gap:5px}
+}
+.reader-search-row .search-icon{left:12px;font-size:19px}
+.reader-search-row #surahSearchInput{padding:9px 10px 9px 38px;border-radius:999px}
