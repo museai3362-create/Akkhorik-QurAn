@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.28"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.29"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -4532,7 +4532,12 @@ function updatePlayerProgress() {
 }
 
 function updatePlayerUi() {
-  document.body.classList.toggle("player-active", !!player.active);
+  // Paused place restored after reload/update: keep the floating player
+  // visible with a clear resume button, instead of hiding it at the top
+  // of the reader where he cannot find it (Mamun, 2026-12-26).
+  const restored = !player.active && typeof restoredAudio !== "undefined" &&
+    restoredAudio && restoredAudio.surah === currentSurah && restoredAudio.ayah;
+  document.body.classList.toggle("player-active", !!player.active || !!restored);
   refreshModeButtons();
   const panel = document.querySelector(".player-panel");
   if (player.active && panel)
@@ -4542,10 +4547,14 @@ function updatePlayerUi() {
   $("playPauseBtn").textContent = player.active && !playerAudio.paused ? "❚❚" : "▶";
   const psb = $("playSurahBtn");
   if (psb) psb.textContent = player.active && player.surah === currentSurah
-    ? (player.single
-        ? `${playerAudio.paused ? "▶" : "❚❚"} এই আয়াত ${playerAudio.paused ? "থেমে আছে" : "চলছে"} — আয়াত ${bnNum(player.ayah || 1)}`
-        : `${playerAudio.paused ? "▶" : "❚❚"} পুরো সূরা ${playerAudio.paused ? "থেমে আছে" : "চলছে"} — আয়াত ${bnNum(player.ayah || 1)}`)
-    : "▶ পুরো সূরা শোনো";
+    ? (playerAudio.paused && !player.preparing
+        ? `▶ আবার চালাও — ${player.single ? "এই আয়াত" : "পুরো সূরা"}, আয়াত ${bnNum(player.ayah || 1)} থেকে`
+        : player.single
+          ? `❚❚ এই আয়াত চলছে — আয়াত ${bnNum(player.ayah || 1)}`
+          : `❚❚ পুরো সূরা চলছে — আয়াত ${bnNum(player.ayah || 1)}`)
+    : restored
+      ? `▶ আবার চালাও — ${restoredAudio.single ? "এই আয়াত" : "পুরো সূরা"}, আয়াত ${bnNum(restoredAudio.ayah)} থেকে`
+      : "▶ পুরো সূরা শোনো";
   if (typeof refreshTopActionBar === "function") refreshTopActionBar();
   updatePlayerProgress();
   document.querySelectorAll(".ayah.playing,.ayah.playing-ar,.ayah.playing-bn,.ayah.playing-paused")
@@ -5049,6 +5058,7 @@ function playSingleAyah(surah, ayah) {
   return startPlayback(surah, ayah, true);
 }
 function stopPlayback(msg) {
+  restoredAudio = null;
   playSeq++;
   mergeAborts.forEach((c) => { try { c.abort(); } catch (e) {} });
   mergeAborts.clear();
@@ -5213,6 +5223,11 @@ function initPlayer() {
         !player.preparing) {
       if (playerAudio.paused) { player.userPaused = false; playerAudio.play().catch(() => {}); }
       else { player.userPaused = true; playerAudio.pause(); }
+      return;
+    }
+    if (restoredAudio && restoredAudio.surah === currentSurah) {
+      const r = restoredAudio; restoredAudio = null;
+      startPlayback(r.surah, r.ayah || 1, r.single);
       return;
     }
     if (currentSurah) startPlayback(currentSurah, 1, false);

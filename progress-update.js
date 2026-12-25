@@ -190,9 +190,9 @@ function capturePlace(reason) {
     surahSearch: $("surahSearchInput") ? $("surahSearchInput").value : "",
     searchReturn: searchReturn || null,
     activeHitKey: activeHitKey || null,
-    audio: player.surah ? {
+    audio: (player.surah && player.active) ? {
       mode: player.mode, surah: player.surah, ayah: player.ayah,
-      single: !!player.single, active: !!player.active,
+      single: !!player.single, active: true,
       position: playerAudio ? playerAudio.currentTime : 0,
     } : null,
     ts: Date.now(),
@@ -268,7 +268,8 @@ async function restorePlace(place, afterUpdate) {
       }
       if (place.audio && place.audio.surah && place.audio.ayah) {
         restoredAudio = place.audio; // paused at that ayah; never autoplay
-        playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ চাপলে সেখান থেকে শুনতে পারবে।`);
+        playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ আবার চালাও চাপলে সেখান থেকে শুনতে পারবে।`);
+        updatePlayerUi(); // floating resume player, not hidden at reader top
       }
     } else if (place.view === "panel" && place.panel &&
                (typeof validPanel !== "function" || validPanel(place.panel))) {
