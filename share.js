@@ -124,7 +124,7 @@ function prepareShareFile(surah, ayah, kind) {
         catch (e) { // future ayah not pre-encoded yet: best-effort merge
           const buffers = [await fetchAudioBuffer(arAudioUrl(surah, ayah), arAudioFallback(surah, ayah))];
           for (let part = 1; part <= bnPartCount(surah, ayah); part++)
-            buffers.push(await fetchAudioBuffer(bnAudioUrl(surah, ayah, part), null));
+            buffers.push(await fetchAudioBuffer(bnAudioUrl(surah, ayah, part), bnAudioFallback(surah, ayah)));
           bytes = window.concatMp3(buffers);
         }
       } else {
@@ -133,7 +133,7 @@ function prepareShareFile(surah, ayah, kind) {
           buffers.push(await fetchAudioBuffer(arAudioUrl(surah, ayah), arAudioFallback(surah, ayah)));
         if (kind === "bn")
           for (let part = 1; part <= bnPartCount(surah, ayah); part++)
-            buffers.push(await fetchAudioBuffer(bnAudioUrl(surah, ayah, part), null));
+            buffers.push(await fetchAudioBuffer(bnAudioUrl(surah, ayah, part), bnAudioFallback(surah, ayah)));
         bytes = window.concatMp3(buffers);
       }
       const name = window.shareFileName(surah, ayah, kind);
@@ -187,7 +187,7 @@ function openSharePopup(ayahN) {
     <div class="label">অডিও (Audio)</div>
     <div class="share-audio-rows">
       ${audioRow("bn", "শুধু বাংলা অডিও (Only Bangla Audio)", bnAudioOk,
-        bnAudioOk ? "বাংলা আক্ষরিক অনুবাদ" : "এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি")}
+        bnAudioOk ? `বাংলা আক্ষরিক অনুবাদ (${bnVoiceLabel()})` : "এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি")}
       ${audioRow("ar", "শুধু আরবি অডিও (Only Arabic Audio)", true, "আরবি তিলাওয়াত")}
       ${audioRow("both", "আরবি+বাংলা অডিও (Arabic+Bangla Audio)", bothAudioOk,
         bothAudioOk ? "আগে আরবি, তারপর বাংলা — এক ফাইলে"

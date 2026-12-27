@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.30"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.31"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -4278,12 +4278,21 @@ const surahHasBnAudio = (s) => {
 };
 const bnPartCount = (s, a) => (window.hasHelioNewAudio && window.hasHelioNewAudio(s, a))
   ? 1 : ((window.BN_AUDIO_PARTS || {})[`${s}:${a}`] || 1);
-const bnAudioUrl = (s, a, part = 1) =>
-  (window.hasHelioNewAudio && window.hasHelioNewAudio(s, a))
-    ? `audio/bn-helio-new/${pad3(s)}${pad3(a)}.mp3`
-    : bnPartCount(s, a) > 1
-      ? `audio/bn-v2/${pad3(s)}${pad3(a)}-${part}.mp3`
-      : `audio/bn-v2/${pad3(s)}${pad3(a)}.mp3`;
+/* Bengali voice choice (v3.52.31): ছেলে কণ্ঠ Helio / মেয়ে কণ্ঠ Aria,
+   both speed-92 light-echo sets, complete 6236 ayahs each:
+   audio/bn-helio-echo92/ and audio/bn-aria-echo92/. Choice is kept in
+   localStorage and used for playback, share and offline download. */
+let bnVoice = localStorage.getItem("aq-bn-voice") === "female" ? "female" : "male";
+const bnVoiceDir = (voice = bnVoice) =>
+  voice === "female" ? "bn-aria-echo92" : "bn-helio-echo92";
+const bnVoiceLabel = (voice = bnVoice) =>
+  voice === "female" ? "মেয়ে কণ্ঠ" : "ছেলে কণ্ঠ";
+const bnAudioUrl = (s, a, part = 1, voice = bnVoice) =>
+  `audio/${bnVoiceDir(voice)}/${pad3(s)}${pad3(a)}.mp3`;
+/* Until the male echo92 folder is uploaded to GitHub, fall back to the
+   previous male set so playback never breaks; female has no old set. */
+const bnAudioFallback = (s, a, voice = bnVoice) =>
+  voice === "male" ? `audio/bn-helio-new/${pad3(s)}${pad3(a)}.mp3` : null;
 function globalAyahNumber(s, a) {
   let total = a;
   for (const x of surahs) { if (x.n < s) total += x.ayahs; }
@@ -4297,7 +4306,7 @@ const needsBismillah = (s) => s !== 1 && s !== 9;
 const bismillahTracks = (mode) => {
   const tracks = [];
   if (mode !== "bn") tracks.push({ ayah: 0, stage: "ar", url: arAudioUrl(1, 1), fallback: arAudioFallback(1, 1) });
-  if (mode !== "ar") tracks.push({ ayah: 0, stage: "bn", url: bnAudioUrl(1, 1), fallback: null });
+  if (mode !== "ar") tracks.push({ ayah: 0, stage: "bn", url: bnAudioUrl(1, 1), fallback: bnAudioFallback(1, 1) });
   return tracks;
 };
 const arAudioFallback = (s, a) =>
@@ -4318,7 +4327,7 @@ const chapterCache = new Map(); // surah -> Promise<{url, segments}>
 function playerStatus(msg) { const el = $("playerStatus"); if (el) el.textContent = msg; }
 function surahName(n) { const s = surahs.find((x) => x.n === n); return s ? s.bn : ""; }
 function surahAyahCount(n) { const s = surahs.find((x) => x.n === n); return s ? s.ayahs : 0; }
-function stageLabel(stage) { return stage === "bn" ? "বাংলা আক্ষরিক অনুবাদ" : "আরবি তিলাওয়াত"; }
+function stageLabel(stage) { return stage === "bn" ? `বাংলা আক্ষরিক অনুবাদ (${bnVoiceLabel()})` : "আরবি তিলাওয়াত"; }
 function playingStatus() {
   if (player.ayah === 0) {
     playerStatus(`▶ সূরা ${surahName(player.surah)} · বিসমিল্লাহ · ${stageLabel(player.stage)} · স্ক্রিন লক করলেও চলবে`);
@@ -4342,9 +4351,9 @@ function findStep(surah, ayah, dir) {
 }
 function trackFor(surah, ayah, stage, part = 1) {
   if (ayah === 0) return stage === "bn"
-    ? { url: bnAudioUrl(1, 1), fallback: null }
+    ? { url: bnAudioUrl(1, 1), fallback: bnAudioFallback(1, 1) }
     : { url: arAudioUrl(1, 1), fallback: arAudioFallback(1, 1) };
-  if (stage === "bn") return { url: bnAudioUrl(surah, ayah, part), fallback: null };
+  if (stage === "bn") return { url: bnAudioUrl(surah, ayah, part), fallback: bnAudioFallback(surah, ayah) };
   return { url: arAudioUrl(surah, ayah), fallback: arAudioFallback(surah, ayah) };
 }
 function nextStep() {
@@ -4544,6 +4553,10 @@ function updatePlayerUi() {
     document.body.style.setProperty("--player-space", (panel.offsetHeight + 16) + "px");
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.classList.toggle("on", b.dataset.mode === player.mode));
+  document.querySelectorAll("[data-voice]").forEach((b) => {
+    b.classList.toggle("on", b.dataset.voice === bnVoice);
+    b.setAttribute("aria-pressed", String(b.dataset.voice === bnVoice));
+  });
   $("playPauseBtn").textContent = player.active && !playerAudio.paused ? "❚❚" : "▶";
   const psb = $("playSurahBtn");
   if (psb) psb.textContent = player.active && player.surah === currentSurah
@@ -4802,7 +4815,7 @@ async function buildMergedTracks(tracks, seq) {
   return { url, segments };
 }
 async function buildMerged(surah, singleAyah, seq) {
-  const key = `${surah}|${player.mode}|${singleAyah || 0}`;
+  const key = `${surah}|${player.mode}|${bnVoice}|${singleAyah || 0}`;
   if (mergedCache && mergedCache.key === key) return mergedCache;
   const built = await buildMergedTracks(tracksFor(surah, singleAyah), seq);
   if (mergedCache) URL.revokeObjectURL(mergedCache.url);
@@ -4998,7 +5011,7 @@ async function startPlayback(surah, fromAyah, single) {
     return;
   }
   const complete = (window.LITERAL_COMPLETE || []).includes(surah);
-  const downloaded = !!offlineState[surah];
+  const downloaded = !!(offlineState[`${surah}:${bnVoice}`] || offlineState[surah]);
   const wholeStart = !single && fromAyah <= 1;
   try {
     if (single && player.mode === "ar") {
@@ -5210,6 +5223,17 @@ function resumeIfNeeded() {
     playerAudio.play().catch(() => {});
 }
 function initPlayer() {
+  document.querySelectorAll("[data-voice]").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (bnVoice === b.dataset.voice) return;
+      bnVoice = b.dataset.voice;
+      localStorage.setItem("aq-bn-voice", bnVoice);
+      if (mergedCache) { URL.revokeObjectURL(mergedCache.url); mergedCache = null; }
+      updatePlayerUi();
+      if (player.active && player.surah && player.mode !== "ar")
+        startPlayback(player.surah, player.ayah || 1, player.single);
+      else playerStatus(`বাংলা অডিওর কণ্ঠ: ${bnVoiceLabel()} সিলেক্ট করা হয়েছে।`);
+    }));
   document.querySelectorAll("[data-mode]").forEach((b) =>
     b.addEventListener("click", () => {
       player.mode = b.dataset.mode;
