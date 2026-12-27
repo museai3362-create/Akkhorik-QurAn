@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.31"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.32"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -4262,23 +4262,17 @@ function jumpToAyah(ayahN) {
      plays Arabic+Bengali for literal ayahs).
    The old per-ayah chain remains only as an error fallback. */
 const pad3 = (n) => String(n).padStart(3, "0");
-/* Bengali literal audio: new Helio set for the current translation
-   (audio/bn-helio-new/, complete 6236 ayahs, ranges in audio-parts.js).
-   The old set (audio/bn-v2/) remains only as the source of the
-   pre-encoded Arabic+Bangla share files for its 336 ayahs. */
-const hasOldBnAudio = (s, a) => !!window.LITERAL[`${s}:${a}`] &&
-  (s >= 85 || s === 1 || (s === 2 && a === 255) || (s === 39 && a === 68));
-const hasBnAudio = (s, a) =>
-  (window.hasHelioNewAudio ? window.hasHelioNewAudio(s, a) : false) ||
-  hasOldBnAudio(s, a);
+/* Bengali literal audio (v3.52.32): only the two new echo92 voice sets
+   below, complete 6236 ayahs each. The old audio folders are no longer
+   used anywhere, so they can be deleted from the repository. */
+const hasBnAudio = (s, a) => s >= 1 && s <= 114 && a >= 1 && a <= surahAyahCount(s);
 const surahHasBnAudio = (s) => {
   const total = surahAyahCount(s);
   for (let a = 1; a <= total; a++) if (hasBnAudio(s, a)) return true;
   return false;
 };
-const bnPartCount = (s, a) => (window.hasHelioNewAudio && window.hasHelioNewAudio(s, a))
-  ? 1 : ((window.BN_AUDIO_PARTS || {})[`${s}:${a}`] || 1);
-/* Bengali voice choice (v3.52.31): ছেলে কণ্ঠ Helio / মেয়ে কণ্ঠ Aria,
+const bnPartCount = () => 1; // one file per ayah in both new voice sets
+/* Bengali voice choice (v3.52.32): ছেলে কণ্ঠ Helio / মেয়ে কণ্ঠ Aria,
    both speed-92 light-echo sets, complete 6236 ayahs each:
    audio/bn-helio-echo92/ and audio/bn-aria-echo92/. Choice is kept in
    localStorage and used for playback, share and offline download. */
@@ -4289,10 +4283,7 @@ const bnVoiceLabel = (voice = bnVoice) =>
   voice === "female" ? "মেয়ে কণ্ঠ" : "ছেলে কণ্ঠ";
 const bnAudioUrl = (s, a, part = 1, voice = bnVoice) =>
   `audio/${bnVoiceDir(voice)}/${pad3(s)}${pad3(a)}.mp3`;
-/* Until the male echo92 folder is uploaded to GitHub, fall back to the
-   previous male set so playback never breaks; female has no old set. */
-const bnAudioFallback = (s, a, voice = bnVoice) =>
-  voice === "male" ? `audio/bn-helio-new/${pad3(s)}${pad3(a)}.mp3` : null;
+const bnAudioFallback = () => null; // no old-set fallback (v3.52.32)
 function globalAyahNumber(s, a) {
   let total = a;
   for (const x of surahs) { if (x.n < s) total += x.ayahs; }

@@ -33,14 +33,7 @@ function offlineEstBytes(s) {
   return Math.round(s.ayahs * 430000 + s.ayahs * 12 * 15000 +
     offlineBnAyahs(s) * 125000 + 200000);
 }
-let bothPartsCache = null;
-function getBothParts() {
-  if (!bothPartsCache)
-    bothPartsCache = fetch("audio/both-v1/parts.json")
-      .then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  return bothPartsCache;
-}
-function offlineUrlsFor(s, bothParts = {}, verses = null, voice = offlineVoice) {
+function offlineUrlsFor(s, verses = null, voice = offlineVoice) {
   const urls = [];
   const seen = new Set();
   const add = (u, fallback) => {
@@ -96,7 +89,7 @@ async function downloadSurahOffline(n, opts = {}) {
     } catch (e) { /* per-ayah audio below still covers offline playback */ }
     // 3) Audio files, a few at a time; already-cached files are skipped
     //    so a cancelled download resumes where it stopped.
-    const items = offlineUrlsFor(s, await getBothParts(), verses, voice);
+    const items = offlineUrlsFor(s, verses, voice);
     job.total = items.length;
     let next = 0, failed = 0;
     async function worker() {
@@ -167,7 +160,7 @@ async function deleteSurahOffline(n, voice = offlineVoice) {
     await cache.delete(offlineDataUrl(n));
     await cache.delete(offlineChapterUrl(n));
   }
-  for (const item of offlineUrlsFor(s, await getBothParts(), null, voice)) {
+  for (const item of offlineUrlsFor(s, null, voice)) {
     if (otherVoiceRemains && !item.url.includes(bnVoiceDir(voice))) continue;
     if (keepBismillah && /001001\.mp3$/.test(item.url)) continue;
     await cache.delete(item.url);
