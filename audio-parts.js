@@ -1,3 +1,7 @@
-// Bengali literal audio (Voice 2) split into parts where one file would be
-// too large to upload through the deployment connector. Player chains parts.
-window.BN_AUDIO_PARTS = {"2:255":4,"39:68":2,"91:14":2,"98:5":2,"98:8":2};
+// Bengali literal audio availability (v3.52.32).
+// Only the two new voice sets are used, each complete for all 6236 ayahs:
+//   male   -> audio/bn-helio-echo92/SSSVVV.mp3
+//   female -> audio/bn-aria-echo92/SSSVVV.mp3
+// One file per ayah, no split parts, no old folders.
+window.BN_AUDIO_PARTS = {};
+window.hasBnEcho92Audio = (s, a) => s >= 1 && s <= 114 && a >= 1;

@@ -19,6 +19,7 @@
 let readAyahs = {};
 try { readAyahs = JSON.parse(localStorage.getItem("aq-read") || "{}") || {}; } catch (e) { readAyahs = {}; }
 let pendingUpdate = null;   // {version, notes_bn} newer than APP_VERSION
+let updateRetryTimer = null; // banner retry while audio/popup blocks it
 let restoredAudio = null;   // audio place restored after update (paused)
 let readObserver = null;
 const readTimers = new Map();
@@ -77,7 +78,7 @@ function updateReaderReadProgress(n) {
 function setLastRead(surah, ayah) {
   if (!surah || !ayah) return;
   if (lastRead && lastRead.surah === surah && lastRead.ayah === ayah) return;
-  lastRead = { surah, ayah };
+  lastRead = { surah, ayah, ts: Date.now() };
   try { localStorage.setItem("aq-last", JSON.stringify(lastRead)); } catch (e) {}
   if (surahs.length) renderContinue();
 }
@@ -178,7 +179,11 @@ function capturePlace(reason) {
     view: currentView === "readerView" ? "reader"
       : currentView === "panelView" ? "panel"
       : currentView === "aboutView" ? "about" : "home",
-    panel: currentView === "panelView" ? currentPanel : null,
+    panel: currentView === "panelView"
+      ? (currentPanel ||
+         (history.state && history.state.panel) ||
+         (location.hash.startsWith("#panel-") ? location.hash.slice(7) : null))
+      : null,
     surah: currentSurah, ayah, scrollY: window.scrollY,
     homeAnchorSurah: homeAnchorSurah || null,
     homeScrollY: homeScrollY || 0,
@@ -186,9 +191,9 @@ function capturePlace(reason) {
     surahSearch: $("surahSearchInput") ? $("surahSearchInput").value : "",
     searchReturn: searchReturn || null,
     activeHitKey: activeHitKey || null,
-    audio: player.surah ? {
+    audio: (player.surah && player.active) ? {
       mode: player.mode, surah: player.surah, ayah: player.ayah,
-      single: !!player.single, active: !!player.active,
+      single: !!player.single, active: true,
       position: playerAudio ? playerAudio.currentTime : 0,
     } : null,
     ts: Date.now(),
@@ -264,9 +269,11 @@ async function restorePlace(place, afterUpdate) {
       }
       if (place.audio && place.audio.surah && place.audio.ayah) {
         restoredAudio = place.audio; // paused at that ayah; never autoplay
-        playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ চাপলে সেখান থেকে শুনতে পারবে।`);
+        playerStatus(`অডিও যেখানে ছিলে: সূরা ${surahName(place.audio.surah)} · আয়াত ${bnNum(place.audio.ayah)}। ▶ আবার চালাও চাপলে সেখান থেকে শুনতে পারবে।`);
+        updatePlayerUi(); // floating resume player, not hidden at reader top
       }
-    } else if (place.view === "panel" && place.panel) {
+    } else if (place.view === "panel" && place.panel &&
+               (typeof validPanel !== "function" || validPanel(place.panel))) {
       history.replaceState({ app: true, view: "home", scrollY: 0 }, "", location.pathname);
       pushNav({ view: "panel", panel: place.panel });
       showPanelUi(place.panel, place.scrollY || 0);
@@ -308,14 +315,13 @@ function cmpVersion(a, b) {
   }
   return 0;
 }
-function appliedVersion() {
-  try { return localStorage.getItem("aq-applied-version") || ""; } catch (e) { return ""; }
-}
-function markApplied(v) {
-  try {
-    if (!v || cmpVersion(v, appliedVersion() || "0") > 0)
-      localStorage.setItem("aq-applied-version", v);
-  } catch (e) {}
+/* v3.52.33: the old "aq-applied-version" marker must never gate the
+   banner. A tab still running an old version (e.g. v3.52.24) while
+   another tab/app copy had already run a newer one kept that marker
+   at the newer version, so every update banner was suppressed in the
+   old tab forever. The running APP_VERSION is the only comparison. */
+function clearLegacyAppliedMarker() {
+  try { localStorage.removeItem("aq-applied-version"); } catch (e) {}
 }
 function updateDismissed(v) {
   try {
@@ -331,14 +337,20 @@ function maybeShowUpdate() {
   if (!pendingUpdate) return;
   // Never show for a version already running or already applied (v2.4.2 fix:
   // banner kept reappearing after updating because APP_VERSION was stale).
-  if (cmpVersion(pendingUpdate.version, APP_VERSION) <= 0 ||
-      cmpVersion(pendingUpdate.version, appliedVersion() || "0") <= 0) {
+  if (cmpVersion(pendingUpdate.version, APP_VERSION) <= 0) {
     pendingUpdate = null;
     $("updateBanner").classList.add("hidden");
     return;
   }
-  if (player.active && !playerAudio.paused) return; // never interrupt audio
-  if (modalOpen) return;                            // wait for popup close
+  if ((player.active && !playerAudio.paused) || modalOpen) {
+    // Never interrupt audio / a popup, but retry soon after it ends
+    // instead of waiting for the next 30s poll (v3.52.33).
+    if (!updateRetryTimer)
+      updateRetryTimer = setTimeout(() => {
+        updateRetryTimer = null; maybeShowUpdate();
+      }, 4000);
+    return;
+  }
   const u = pendingUpdate;
   $("updateVersion").textContent = `নতুন ভার্সন v${u.version} এসেছে (এখন চলছে v${APP_VERSION})`;
   const notes = (u.notes_bn && u.notes_bn.length) ? u.notes_bn
@@ -358,7 +370,6 @@ async function checkForUpdate() {
     if (!res.ok) return;
     const v = await res.json();
     if (v.version && cmpVersion(v.version, APP_VERSION) > 0 &&
-        cmpVersion(v.version, appliedVersion() || "0") > 0 &&
         !updateDismissed(v.version)) {
       pendingUpdate = v;
       maybeShowUpdate();
@@ -373,9 +384,8 @@ async function applyUpdate() {
   const v = pendingUpdate.version;
   savePlace("update"); // remember exactly where he is
   try { localStorage.setItem("aq-just-updated", JSON.stringify({ version: v, ts: Date.now() })); } catch (e) {}
-  // Do NOT markApplied here: if this reload somehow still lands on the
-  // old version, the banner must come back instead of being suppressed.
-  // initLiveUpdate() marks the version that is actually running.
+  // No applied-version marker is written: if this reload somehow
+  // still lands on the old version, the banner must come back.
   const btn = $("updateNowBtn");
   btn.textContent = "আপডেট হচ্ছে… একটু অপেক্ষা করো"; btn.disabled = true;
   let reloaded = false;
@@ -456,7 +466,7 @@ function initLiveUpdate() {
       history.replaceState(history.state, "", u.toString());
     }
   } catch (e) {}
-  markApplied(APP_VERSION); // running version counts as applied
+  clearLegacyAppliedMarker(); // old marker suppressed banners (v3.52.33)
   $("updateNowBtn").addEventListener("click", applyUpdate);
   $("updateLaterBtn").addEventListener("click", () => {
     if (pendingUpdate) {
@@ -469,13 +479,16 @@ function initLiveUpdate() {
     $("updateBanner").classList.add("hidden");
   });
   checkForUpdate();
-  setInterval(checkForUpdate, 60000);
+  setInterval(checkForUpdate, 30000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") checkForUpdate();
     else savePlace("hide");
   });
   window.addEventListener("focus", checkForUpdate);
   window.addEventListener("online", checkForUpdate);
+  window.addEventListener("pageshow", checkForUpdate);
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker.addEventListener("controllerchange", () => setTimeout(checkForUpdate, 300));
   window.addEventListener("pagehide", () => savePlace("hide"));
 }
 

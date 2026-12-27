@@ -19,25 +19,25 @@
   ],
   "icons": [
     {
-      "src": "api/icon?size=192",
+      "src": "api/icon?size=192&v=3.52.10",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "api/icon?size=512",
+      "src": "api/icon?size=512&v=3.52.10",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "api/icon?size=512",
+      "src": "api/icon?size=512&maskable=1&v=3.52.10",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "icon.svg",
+      "src": "icon.svg?v=3.52.10",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

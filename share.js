@@ -24,10 +24,9 @@
     return bytes.subarray(start, end);
   }
   // Concatenate MP3 byte chunks in order, tags stripped. NOTE: only safe
-  // when all chunks share sample rate/bitrate (Bengali parts). Arabic
-  // (44.1kHz) + Bengali (24kHz) must NOT be byte-concatenated — that
-  // produced a broken file in v2.4.0; the merged Arabic+Bangla file is
-  // pre-encoded properly into audio/both-v1/ (see generate-both-audio.py).
+  // when all chunks share sample rate/bitrate. Arabic + Bengali must NOT
+  // be byte-concatenated — that produced a broken file in v2.4.0; the
+  // merged Arabic+Bangla share is decoded and re-encoded as WAV below.
   function concatMp3(buffers) {
     var chunks = buffers.map(stripId3);
     var total = 0;
@@ -95,50 +94,84 @@ async function fetchAudioBuffer(url, fallback) {
     return buf;
   }
 }
-let bothPartsPromise = null;
-function bothPartCount(surah, ayah) {
-  if (!bothPartsPromise)
-    bothPartsPromise = fetch("audio/both-v1/parts.json")
-      .then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  return bothPartsPromise.then((m) => m[`${surah}:${ayah}`] || 1);
-}
-async function fetchBothBuffer(surah, ayah) {
-  // Pre-encoded Arabic+Bangla single MP3 (uniform 32kHz mono 64kbps).
-  // Large files are hosted in <=85KB byte chunks (deploy limit) and
-  // rejoined exactly here.
-  const base = `audio/both-v1/${String(surah).padStart(3, "0")}${String(ayah).padStart(3, "0")}`;
-  const count = await bothPartCount(surah, ayah);
-  if (count <= 1) return fetchAudioBuffer(base + ".mp3", null);
-  const buffers = [];
-  for (let part = 1; part <= count; part++)
-    buffers.push(await fetchAudioBuffer(`${base}-${part}.mp3`, null));
-  return window.concatBytes(buffers).buffer;
+/* Arabic+Bangla one-file share (v3.52.32): decode the Arabic recitation
+   and the selected Bengali voice in the browser and join them into one
+   WAV (Arabic first, then Bengali). Works for every ayah and both
+   voices; no pre-encoded old folder is needed. */
+async function mergeArabicBanglaWav(surah, ayah) {
+  const [arBuf, bnBuf] = await Promise.all([
+    fetchAudioBuffer(arAudioUrl(surah, ayah), arAudioFallback(surah, ayah)),
+    fetchAudioBuffer(bnAudioUrl(surah, ayah), bnAudioFallback(surah, ayah)),
+  ]);
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) throw new Error("AudioContext unavailable");
+  const ctx = new Ctx();
+  try {
+    const [ar, bn] = await Promise.all([
+      ctx.decodeAudioData(arBuf.slice(0)),
+      ctx.decodeAudioData(bnBuf.slice(0)),
+    ]);
+    const rate = 22050; // mono 16-bit WAV: clear voice, shareable size
+    const toMono = (buf) => {
+      const len = Math.max(1, Math.round(buf.duration * rate));
+      const out = new Float32Array(len);
+      const chans = [];
+      for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+      const step = buf.sampleRate / rate;
+      for (let i = 0; i < len; i++) {
+        const pos = Math.min(buf.length - 1, Math.floor(i * step));
+        let v = 0;
+        for (const ch of chans) v += ch[pos];
+        out[i] = v / chans.length;
+      }
+      return out;
+    };
+    const a = toMono(ar), b = toMono(bn);
+    const gap = Math.round(rate * 0.35);
+    const total = a.length + gap + b.length;
+    const bytes = new Uint8Array(44 + total * 2);
+    const view = new DataView(bytes.buffer);
+    const wstr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    wstr(0, "RIFF"); view.setUint32(4, 36 + total * 2, true); wstr(8, "WAVEfmt ");
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    wstr(36, "data"); view.setUint32(40, total * 2, true);
+    let off = 44;
+    const put = (samples) => {
+      for (let i = 0; i < samples.length; i++) {
+        const v = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true); off += 2;
+      }
+    };
+    put(a); off += gap * 2; put(b); // gap bytes stay zero = silence
+    return bytes;
+  } finally {
+    if (ctx.close) ctx.close().catch(() => {});
+  }
 }
 function prepareShareFile(surah, ayah, kind) {
-  const key = `${surah}:${ayah}:${kind}`;
+  const key = `${surah}:${ayah}:${kind}:${kind === "ar" ? "" : bnVoice}`;
   if (!shareFileCache.has(key)) {
     const promise = (async () => {
       let bytes;
       if (kind === "both") {
-        try { bytes = new Uint8Array(await fetchBothBuffer(surah, ayah)); }
-        catch (e) { // future ayah not pre-encoded yet: best-effort merge
-          const buffers = [await fetchAudioBuffer(arAudioUrl(surah, ayah), arAudioFallback(surah, ayah))];
-          for (let part = 1; part <= bnPartCount(surah, ayah); part++)
-            buffers.push(await fetchAudioBuffer(bnAudioUrl(surah, ayah, part), null));
-          bytes = window.concatMp3(buffers);
-        }
+        bytes = await mergeArabicBanglaWav(surah, ayah);
       } else {
         const buffers = [];
         if (kind === "ar")
           buffers.push(await fetchAudioBuffer(arAudioUrl(surah, ayah), arAudioFallback(surah, ayah)));
         if (kind === "bn")
           for (let part = 1; part <= bnPartCount(surah, ayah); part++)
-            buffers.push(await fetchAudioBuffer(bnAudioUrl(surah, ayah, part), null));
+            buffers.push(await fetchAudioBuffer(bnAudioUrl(surah, ayah, part), bnAudioFallback(surah, ayah)));
         bytes = window.concatMp3(buffers);
       }
-      const name = window.shareFileName(surah, ayah, kind);
-      try { return new File([bytes], name, { type: "audio/mpeg" }); }
-      catch (e) { const b = new Blob([bytes], { type: "audio/mpeg" }); b.name = name; return b; }
+      const name = kind === "both"
+        ? window.shareFileName(surah, ayah, kind).replace(/\.mp3$/, ".wav")
+        : window.shareFileName(surah, ayah, kind);
+      const type = kind === "both" ? "audio/wav" : "audio/mpeg";
+      try { return new File([bytes], name, { type }); }
+      catch (e) { const b = new Blob([bytes], { type }); b.name = name; return b; }
     })();
     promise.then((file) => shareReadyFiles.set(key, file),
       () => { shareFileCache.delete(key); shareReadyFiles.delete(key); }); // allow retry after failure
@@ -151,6 +184,7 @@ function openSharePopup(ayahN) {
   if (!d) return;
   const surahN = d.surah.n;
   const bnAudioOk = hasBnAudio(surahN, ayahN);
+  const bothAudioOk = bnAudioOk; // every ayah, selected voice (v3.52.32)
   // Shared text reuses the exact copy format/order. A standard (non-literal)
   // translation is labelled as such in the shared text, never passed off
   // as literal.
@@ -186,10 +220,11 @@ function openSharePopup(ayahN) {
     <div class="label">অডিও (Audio)</div>
     <div class="share-audio-rows">
       ${audioRow("bn", "শুধু বাংলা অডিও (Only Bangla Audio)", bnAudioOk,
-        bnAudioOk ? "বাংলা আক্ষরিক অনুবাদ" : "এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি")}
+        bnAudioOk ? `বাংলা আক্ষরিক অনুবাদ (${bnVoiceLabel()})` : "এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি")}
       ${audioRow("ar", "শুধু আরবি অডিও (Only Arabic Audio)", true, "আরবি তিলাওয়াত")}
-      ${audioRow("both", "আরবি+বাংলা অডিও (Arabic+Bangla Audio)", bnAudioOk,
-        bnAudioOk ? "আগে আরবি, তারপর বাংলা — এক ফাইলে" : "বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি বলে এইটা এখন হবে না")}
+      ${audioRow("both", "আরবি+বাংলা অডিও (Arabic+Bangla Audio)", bothAudioOk,
+        bothAudioOk ? `আগে আরবি, তারপর বাংলা (${bnVoiceLabel()}) — এক ফাইলে`
+          : "বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি বলে এইটা এখন হবে না")}
     </div>
     <p id="shareBothNote" class="share-fallback-note" hidden>WhatsApp, Imo, Messenger লেখা আর অডিও একসাথে নেয় না — অডিওটাই যায়, লেখাটা যায় না। তাই শেয়ার চাপলে লেখাটা নিজে নিজে কপি হয়ে যাবে; অডিও পাঠানোর পর লেখাটা পেস্ট করে পাঠিয়ে দিও।</p>
     <div class="label">লেখা শেয়ার হলে এমন দেখাবে</div>
@@ -287,7 +322,7 @@ function openSharePopup(ayahN) {
     // Audio files are prepared when ticked, so take the ready File
     // objects directly; if one is not ready yet, prepare it now and
     // ask for a fresh tap.
-    const files = kinds.map((k) => shareReadyFiles.get(`${surahN}:${ayahN}:${k}`));
+    const files = kinds.map((k) => shareReadyFiles.get(`${surahN}:${ayahN}:${k}:${k === "ar" ? "" : bnVoice}`));
     if (files.some((f) => !f)) {
       $("shareMsg").textContent = "অডিও প্রস্তুত হচ্ছে…";
       try { await Promise.all(kinds.map((k) => prepareShareFile(surahN, ayahN, k))); }
