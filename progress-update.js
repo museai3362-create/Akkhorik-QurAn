@@ -19,6 +19,7 @@
 let readAyahs = {};
 try { readAyahs = JSON.parse(localStorage.getItem("aq-read") || "{}") || {}; } catch (e) { readAyahs = {}; }
 let pendingUpdate = null;   // {version, notes_bn} newer than APP_VERSION
+let updateRetryTimer = null; // banner retry while audio/popup blocks it
 let restoredAudio = null;   // audio place restored after update (paused)
 let readObserver = null;
 const readTimers = new Map();
@@ -314,14 +315,13 @@ function cmpVersion(a, b) {
   }
   return 0;
 }
-function appliedVersion() {
-  try { return localStorage.getItem("aq-applied-version") || ""; } catch (e) { return ""; }
-}
-function markApplied(v) {
-  try {
-    if (!v || cmpVersion(v, appliedVersion() || "0") > 0)
-      localStorage.setItem("aq-applied-version", v);
-  } catch (e) {}
+/* v3.52.33: the old "aq-applied-version" marker must never gate the
+   banner. A tab still running an old version (e.g. v3.52.24) while
+   another tab/app copy had already run a newer one kept that marker
+   at the newer version, so every update banner was suppressed in the
+   old tab forever. The running APP_VERSION is the only comparison. */
+function clearLegacyAppliedMarker() {
+  try { localStorage.removeItem("aq-applied-version"); } catch (e) {}
 }
 function updateDismissed(v) {
   try {
@@ -342,8 +342,15 @@ function maybeShowUpdate() {
     $("updateBanner").classList.add("hidden");
     return;
   }
-  if (player.active && !playerAudio.paused) return; // never interrupt audio
-  if (modalOpen) return;                            // wait for popup close
+  if ((player.active && !playerAudio.paused) || modalOpen) {
+    // Never interrupt audio / a popup, but retry soon after it ends
+    // instead of waiting for the next 30s poll (v3.52.33).
+    if (!updateRetryTimer)
+      updateRetryTimer = setTimeout(() => {
+        updateRetryTimer = null; maybeShowUpdate();
+      }, 4000);
+    return;
+  }
   const u = pendingUpdate;
   $("updateVersion").textContent = `নতুন ভার্সন v${u.version} এসেছে (এখন চলছে v${APP_VERSION})`;
   const notes = (u.notes_bn && u.notes_bn.length) ? u.notes_bn
@@ -377,9 +384,8 @@ async function applyUpdate() {
   const v = pendingUpdate.version;
   savePlace("update"); // remember exactly where he is
   try { localStorage.setItem("aq-just-updated", JSON.stringify({ version: v, ts: Date.now() })); } catch (e) {}
-  // Do NOT markApplied here: if this reload somehow still lands on the
-  // old version, the banner must come back instead of being suppressed.
-  // initLiveUpdate() marks the version that is actually running.
+  // No applied-version marker is written: if this reload somehow
+  // still lands on the old version, the banner must come back.
   const btn = $("updateNowBtn");
   btn.textContent = "আপডেট হচ্ছে… একটু অপেক্ষা করো"; btn.disabled = true;
   let reloaded = false;
@@ -460,7 +466,7 @@ function initLiveUpdate() {
       history.replaceState(history.state, "", u.toString());
     }
   } catch (e) {}
-  markApplied(APP_VERSION); // running version counts as applied
+  clearLegacyAppliedMarker(); // old marker suppressed banners (v3.52.33)
   $("updateNowBtn").addEventListener("click", applyUpdate);
   $("updateLaterBtn").addEventListener("click", () => {
     if (pendingUpdate) {
