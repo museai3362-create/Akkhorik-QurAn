@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.35"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.36"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -2053,7 +2053,8 @@ function ayahHtml(surah, verse) {
     <div class="ayah-top">
       <span class="ayah-ref">${bnNum(surahN)}:${bnNum(ayahN)}</span>
       <span class="ayah-actions">
-        <button class="act-btn" data-play="${ayahN}">▶ শোনো</button>
+        <button class="act-btn" data-play="${ayahN}" aria-label="শুধু আয়াত ${bnNum(ayahN)} শোনো">▶ এই আয়াত</button>
+        <button class="act-btn" data-play-from="${ayahN}" aria-label="আয়াত ${bnNum(ayahN)} থেকে সূরার শেষ পর্যন্ত শোনো">▶▶ এখান থেকে শেষ পর্যন্ত</button>
       </span>
     </div>${body}</article>`;
 }
@@ -2101,6 +2102,8 @@ async function openSurah(n, jumpAyah, opts = {}) {
     updateReaderReadProgress(n);
     document.querySelectorAll("[data-play]").forEach((b) =>
       b.addEventListener("click", () => playSingleAyah(n, Number(b.dataset.play))));
+    document.querySelectorAll("[data-play-from]").forEach((b) =>
+      b.addEventListener("click", () => playSurahFrom(n, Number(b.dataset.playFrom))));
     document.querySelectorAll("[data-word-audio]").forEach((b) => {
       b.addEventListener("click", () => playWordAudio(b.dataset.wordAudio, b));
       b.addEventListener("keydown", (e) => {
@@ -5061,6 +5064,19 @@ function playSingleAyah(surah, ayah) {
   }
   return startPlayback(surah, ayah, true);
 }
+/* Play from any ayah to the end of the surah (v3.52.36): Mamun was in
+   one surah/ayah and had to go back to the start to hear the whole
+   surah. Single-ayah play stays as it was; this is the continuous one.
+   From ayah 1 it is the whole surah with Bismillah, from any later ayah
+   it starts exactly there (no Bismillah prepended mid-surah) and keeps
+   going ayah after ayah to the end, in the chosen mode and voice. */
+function playSurahFrom(surah, ayah) {
+  if (player.mode === "bn" && !hasBnAudio(surah, ayah)) {
+    playerStatus("এই আয়াতের বাংলা আক্ষরিক অডিও এখনো যোগ হয়নি। শুধু আরবি বা আরবি+বাংলা বেছে শুনতে পারো।");
+    return;
+  }
+  return startPlayback(surah, ayah, false);
+}
 function stopPlayback(msg) {
   restoredAudio = null;
   playSeq++;
@@ -5153,6 +5169,10 @@ function refreshTopActionBar() {
     mark.textContent = on ? "✓ এখানে থেমেছো" : "এখানে থামলাম";
     mark.setAttribute("aria-label", `আয়াত ${bnNum(a)} এখানে থামলাম বলে চিহ্ন দাও`);
   }
+  const playOne = $("topPlayBtn");
+  if (playOne) playOne.textContent = `▶ শুধু আয়াত ${bnNum(a)} শোনো`;
+  const playFrom = $("topPlayFromBtn");
+  if (playFrom) playFrom.textContent = `▶▶ আয়াত ${bnNum(a)} থেকে সূরার শেষ পর্যন্ত শোনো`;
   const diff = (typeof diffOf === "function") ? diffOf(`${currentSurah}:${a}`) : null;
   const diffBtn = $("topDiffBtn");
   if (diffBtn) {
@@ -5178,6 +5198,7 @@ function initTopActionBar() {
   on("topTafsirBtn", () => { const a = need(); if (a) openTafsirPopup(a); });
   on("topShanBtn", () => { const a = need(); if (a) openShanPopup(a); });
   on("topPlayBtn", () => { const a = need(); closeTopMoreMenu(); if (a) playSingleAyah(currentSurah, a); });
+  on("topPlayFromBtn", () => { const a = need(); closeTopMoreMenu(); if (a) playSurahFrom(currentSurah, a); });
   on("topImageBtn", () => { const a = need(); closeTopMoreMenu(); if (a) openImagePopup(a); });
   on("topDiffBtn", () => { const a = need(); closeTopMoreMenu(); if (a) openDiffPopup(a); });
   on("topMoreBtn", (e) => {
