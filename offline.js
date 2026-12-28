@@ -13,6 +13,12 @@ try { offlineState = JSON.parse(localStorage.getItem("aq-offline") || "{}") || {
 const offlineJobs = new Map(); // surah -> {controller, done, total, bytes}
 let offlineAllJob = null; // {cancelled, current, voice}
 let offlineVoice = localStorage.getItem("aq-bn-voice") === "female" ? "female" : "male";
+// Bengali audio set this build downloads (v3.52.38: no-echo sets).
+// Entries saved before the switch hold the old echo files in cache, so
+// they are stale: the panel asks for a re-download (already-cached
+// Arabic/word/data files are skipped, only the new Bengali files fetch).
+const OFFLINE_BN_SET = "noecho92";
+const offlineStale = (st) => !!st && st.bnSet !== OFFLINE_BN_SET;
 const offlineKey = (n, voice = offlineVoice) => `${n}:${voice}`;
 const offlineEntry = (n, voice = offlineVoice) => offlineState[offlineKey(n, voice)] || null;
 const offlineVoiceLabel = (voice = offlineVoice) =>
@@ -130,7 +136,7 @@ async function downloadSurahOffline(n, opts = {}) {
     await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
     if (controller.signal.aborted) return false;
     offlineState[offlineKey(n, voice)] = { at: Date.now(), bytes: job.bytes, files: job.total,
-      failed, wordAudio: true, complete: failed === 0, voice };
+      failed, wordAudio: true, complete: failed === 0, voice, bnSet: OFFLINE_BN_SET };
     saveOfflineState();
     if (failed > 0) {
       if (!opts.quiet) alert(`সূরা ${s.bn} ডাউনলোড পুরো হয়নি — ${bnNum(failed)}টি ফাইল বাকি। ইন্টারনেট দেখে আবার ডাউনলোড চাপলে বাকিগুলো থেকে শুরু হবে।`);
@@ -167,8 +173,18 @@ async function deleteSurahOffline(n, voice = offlineVoice) {
     if (audioCache) await audioCache.delete(item.url).catch(() => {});
     if (item.fallback) await cache.delete(item.fallback);
   }
-  // Remove cached word audio for this surah too (QA bug 6).
+  // Remove cached word audio for this surah too (QA bug 6), plus this
+  // voice's old echo-set files for the surah (pre-v3.52.38 downloads).
   try {
+    const oldDir = voice === "female" ? "bn-aria-echo92" : "bn-helio-echo92";
+    const oldPrefix = `/audio/${oldDir}/${String(n).padStart(3, "0")}`;
+    for (const c of [cache, audioCache]) {
+      if (!c) continue;
+      for (const req of await c.keys())
+        if (req.url.includes(oldPrefix) &&
+            !(keepBismillah && /001001\.mp3$/.test(req.url)))
+          await c.delete(req);
+    }
     if (!otherVoiceRemains) {
     for (const req of await cache.keys())
       if (new RegExp(`/wbw/${String(n).padStart(3,'0')}_\\d+_\\d+\\.mp3$`).test(req.url))
@@ -185,7 +201,7 @@ async function deleteSurahOffline(n, voice = offlineVoice) {
 async function downloadAllOffline() {
   if (offlineAllJob) return;
   const voice = offlineVoice;
-  const todo = surahs.filter((s) => { const st = offlineEntry(s.n, voice); return !st || st.failed > 0 || !st.wordAudio; });
+  const todo = surahs.filter((s) => { const st = offlineEntry(s.n, voice); return !st || st.failed > 0 || !st.wordAudio || offlineStale(st); });
   if (!todo.length) { alert(`সব সূরার ${offlineVoiceLabel(voice)} ডাউনলোড করা আছে।`); return; }
   const est = todo.reduce((sum, s) => sum + offlineEstBytes(s), 0);
   const ok = confirm(
@@ -442,7 +458,7 @@ function renderOfflinePanel() {
   const box = document.getElementById("offlinePanel");
   if (!box || box.classList.contains("hidden") || !surahs.length) return;
   const voiceEntries = surahs.map((s) => offlineEntry(s.n)).filter(Boolean);
-  const doneCount = voiceEntries.filter((v) => !v.failed && v.wordAudio).length;
+  const doneCount = voiceEntries.filter((v) => !v.failed && v.wordAudio && !offlineStale(v)).length;
   const usedBytes = voiceEntries.reduce((sum, v) => sum + (v.bytes || 0), 0);
   const rows = surahs.map((s) => {
     const st = offlineEntry(s.n);
@@ -457,6 +473,10 @@ function renderOfflinePanel() {
       stateHtml = `<span class="offline-state downloading">ডাউনলোড হচ্ছে… ${bnNum(pct)}%</span>
         <span class="offline-bar"><span style="width:${pct}%"></span></span>`;
       action = `<button class="act-btn offline-btn" data-offline-cancel="${s.n}" type="button">বাতিল</button>`;
+    } else if (offlineStale(st)) {
+      stateHtml = `<span class="offline-state">⚠ নতুন ইকো-ছাড়া কণ্ঠের অডিও বাকি · ${formatBytesBn(st.bytes)}</span>`;
+      action = `<button class="act-btn offline-btn primary" data-offline-dl="${s.n}" type="button" ${offlineAllJob ? "disabled" : ""}>⬇ নতুন কণ্ঠ ডাউনলোড</button>
+        <button class="act-btn offline-btn" data-offline-delete="${s.n}" type="button">মুছে ফেলো</button>`;
     } else if (st && (st.failed > 0 || !st.wordAudio)) {
       stateHtml = `<span class="offline-state">⚠ ${st.failed > 0
         ? `${bnNum(st.failed)}টি ফাইল বাকি` : "শব্দের অডিও বাকি"} · ${formatBytesBn(st.bytes)}</span>`;

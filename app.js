@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.37"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.38"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -4265,9 +4265,10 @@ function jumpToAyah(ayahN) {
      plays Arabic+Bengali for literal ayahs).
    The old per-ayah chain remains only as an error fallback. */
 const pad3 = (n) => String(n).padStart(3, "0");
-/* Bengali literal audio (v3.52.32): only the two new echo92 voice sets
-   below, complete 6236 ayahs each. The old audio folders are no longer
-   used anywhere, so they can be deleted from the repository. */
+/* Bengali literal audio (v3.52.38): only the two noecho92 voice sets
+   below, complete 6236 ayahs each, reading the current translation
+   with no echo. The old echo92 folders are no longer used anywhere,
+   so they can be deleted from the repository. */
 const hasBnAudio = (s, a) => s >= 1 && s <= 114 && a >= 1 && a <= surahAyahCount(s);
 const surahHasBnAudio = (s) => {
   const total = surahAyahCount(s);
@@ -4275,18 +4276,18 @@ const surahHasBnAudio = (s) => {
   return false;
 };
 const bnPartCount = () => 1; // one file per ayah in both new voice sets
-/* Bengali voice choice (v3.52.32): ছেলে কণ্ঠ Helio / মেয়ে কণ্ঠ Aria,
-   both speed-92 light-echo sets, complete 6236 ayahs each:
-   audio/bn-helio-echo92/ and audio/bn-aria-echo92/. Choice is kept in
-   localStorage and used for playback, share and offline download. */
+/* Bengali voice choice (v3.52.38): ছেলে কণ্ঠ Helio / মেয়ে কণ্ঠ Aria,
+   both speed-92 no-echo sets, complete 6236 ayahs each:
+   audio/bn-helio-noecho92/ and audio/bn-aria-noecho92/. Choice is kept
+   in localStorage and used for playback, share and offline download. */
 let bnVoice = localStorage.getItem("aq-bn-voice") === "female" ? "female" : "male";
 const bnVoiceDir = (voice = bnVoice) =>
-  voice === "female" ? "bn-aria-echo92" : "bn-helio-echo92";
+  voice === "female" ? "bn-aria-noecho92" : "bn-helio-noecho92";
 const bnVoiceLabel = (voice = bnVoice) =>
   voice === "female" ? "মেয়ে কণ্ঠ" : "ছেলে কণ্ঠ";
 const bnAudioUrl = (s, a, part = 1, voice = bnVoice) =>
   `audio/${bnVoiceDir(voice)}/${pad3(s)}${pad3(a)}.mp3`;
-const bnAudioFallback = () => null; // no old-set fallback (v3.52.32)
+const bnAudioFallback = () => null; // no old-set fallback (v3.52.38)
 function globalAyahNumber(s, a) {
   let total = a;
   for (const x of surahs) { if (x.n < s) total += x.ayahs; }
