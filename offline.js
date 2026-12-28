@@ -408,7 +408,7 @@ function tafsirDownloadSectionHtml() {
     return `<li class="offline-row">
       <span class="surah-num" data-n="${bnNum(s.n)}">${bnNum(s.n)}</span>
       <span class="offline-main">
-        <span class="offline-name">সূরা ${esc(s.bn)} <small>${bnNum(s.ayahs)} আয়াত</small></span>
+        <span class="offline-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">(${esc(s.meaning)})</span>` : ""} <small>${bnNum(s.ayahs)} আয়াত</small></span>
         ${stateHtml}
       </span>${action}</li>`;
   }).join("");
@@ -492,7 +492,7 @@ function renderOfflinePanel() {
     return `<li class="offline-row">
       <span class="surah-num" data-n="${bnNum(s.n)}">${bnNum(s.n)}</span>
       <span class="offline-main">
-        <span class="offline-name">সূরা ${esc(s.bn)} <small>${bnNum(s.ayahs)} আয়াত · ${bnNote}</small></span>
+        <span class="offline-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">(${esc(s.meaning)})</span>` : ""} <small>${bnNum(s.ayahs)} আয়াত · ${bnNote}</small></span>
         ${stateHtml}
       </span>${action}</li>`;
   }).join("");
@@ -509,8 +509,8 @@ function renderOfflinePanel() {
   }
   box.innerHTML = tabsHtml + `
     <div class="offline-tabs" role="group" aria-label="বাংলা কণ্ঠ বেছে ডাউনলোড">
-      <button class="offline-tab${offlineVoice === "male" ? " active" : ""}" data-offline-voice="male" type="button" aria-pressed="${offlineVoice === "male"}">👨 ছেলে কণ্ঠ ডাউনলোড</button>
-      <button class="offline-tab${offlineVoice === "female" ? " active" : ""}" data-offline-voice="female" type="button" aria-pressed="${offlineVoice === "female"}">👩 মেয়ে কণ্ঠ ডাউনলোড</button>
+      <button class="offline-tab${offlineVoice === "male" ? " active" : ""}" data-offline-voice="male" type="button" aria-pressed="${offlineVoice === "male"}">ছেলে কণ্ঠ ডাউনলোড</button>
+      <button class="offline-tab${offlineVoice === "female" ? " active" : ""}" data-offline-voice="female" type="button" aria-pressed="${offlineVoice === "female"}">মেয়ে কণ্ঠ ডাউনলোড</button>
     </div>
     <p class="offline-intro">ডাউনলোড করা সূরা নেটওয়ার্ক ছাড়াই পড়া ও শোনা যাবে — লেখা, অনুবাদ, শব্দে শব্দে অর্থ আর অডিওসহ। উপরে কণ্ঠ বেছে নাও: ছেলে ও মেয়ে কণ্ঠ আলাদা আলাদা ডাউনলোড হবে, একটা ডাউনলোড করলে অন্যটা হবে না। এখন দেখাচ্ছে <strong>${offlineVoiceLabel()}</strong> ডাউনলোডের অবস্থা।</p>
     <div class="offline-top">

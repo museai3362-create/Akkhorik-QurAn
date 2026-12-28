@@ -318,6 +318,8 @@ body.player-active .ayah{scroll-margin-bottom:calc(var(--player-space) + 18px)}
 }
 /* number text is inside the diamond; counter-rotate it via a wrapper effect */
 .surah-main{flex:1;min-width:0;margin-left:4px}
+.surah-meaning{font-size:.78em;font-weight:600;color:var(--muted)}
+html.dark .surah-meaning{color:#c9b98a}
 .surah-name{display:block;font-family:var(--font-head);font-size:19px;font-weight:700;line-height:1.45}
 .surah-sub{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;margin-top:3px}
 .rev-pill{
