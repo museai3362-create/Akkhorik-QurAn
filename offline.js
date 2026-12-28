@@ -408,7 +408,7 @@ function tafsirDownloadSectionHtml() {
     return `<li class="offline-row">
       <span class="surah-num" data-n="${bnNum(s.n)}">${bnNum(s.n)}</span>
       <span class="offline-main">
-        <span class="offline-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">(${esc(s.meaning)})</span>` : ""} <small>${bnNum(s.ayahs)} আয়াত</small></span>
+        <span class="offline-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">— ${esc(s.meaning)}</span>` : ""} <small>${bnNum(s.ayahs)} আয়াত</small></span>
         ${stateHtml}
       </span>${action}</li>`;
   }).join("");
@@ -492,7 +492,7 @@ function renderOfflinePanel() {
     return `<li class="offline-row">
       <span class="surah-num" data-n="${bnNum(s.n)}">${bnNum(s.n)}</span>
       <span class="offline-main">
-        <span class="offline-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">(${esc(s.meaning)})</span>` : ""} <small>${bnNum(s.ayahs)} আয়াত · ${bnNote}</small></span>
+        <span class="offline-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">— ${esc(s.meaning)}</span>` : ""} <small>${bnNum(s.ayahs)} আয়াত · ${bnNote}</small></span>
         ${stateHtml}
       </span>${action}</li>`;
   }).join("");

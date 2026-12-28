@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.39"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.40"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -993,7 +993,7 @@ function renderList(filter = "") {
     <li><button class="surah-card" data-surah="${s.n}">
       <span class="surah-num" data-n="${bnNum(s.n)}">${bnNum(s.n)}</span>
       <span class="surah-main">
-        <span class="surah-name">সূরা ${s.bn}${s.meaning ? ` <span class="surah-meaning">(${esc(s.meaning)})</span>` : ""}</span>
+        <span class="surah-name">সূরা ${s.bn}${s.meaning ? ` <span class="surah-meaning">— ${esc(s.meaning)}</span>` : ""}</span>
         <span class="surah-sub">${bnNum(s.ayahs)} আয়াত <span class="rev-pill">${s.revelation || ""}</span></span>
         <span class="badge-row">${literalBadge(s.n)}</span>
         ${readProgressHtml(s.n)}
@@ -1151,7 +1151,7 @@ function pickerMatches(q, clearOnly) {
   if (clearOnly) return clear.slice(0, 24).map((x) => x.s);
   return (clear.length ? clear : scored).slice(0, 24).map((x) => x.s);
 }
-function pickerLabel(s) { return `${bnNum(s.n)}. সূরা ${s.bn}${s.meaning ? ` (${s.meaning})` : ""}`; }
+function pickerLabel(s) { return `${bnNum(s.n)}. সূরা ${s.bn}${s.meaning ? ` — ${s.meaning}` : ""}`; }
 function setPickerMsg(msg) { const el = $("pickerMsg"); if (el) el.textContent = msg || ""; }
 function updatePickerRange() {
   const s = surahs.find((x) => x.n === pickerSurah);
@@ -1183,7 +1183,7 @@ function renderPickerList(filter = "") {
       role="option" aria-selected="${s.n === pickerSurah}" data-picker-surah="${s.n}">
       <span class="picker-opt-num">${bnNum(s.n)}</span>
       <span class="picker-opt-main">
-        <span class="picker-opt-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">(${esc(s.meaning)})</span>` : ""}</span>
+        <span class="picker-opt-name">সূরা ${esc(s.bn)}${s.meaning ? ` <span class="surah-meaning">— ${esc(s.meaning)}</span>` : ""}</span>
         <span class="picker-opt-sub">${esc(s.en)} · ${bnNum(s.ayahs)} আয়াত · ${esc(s.revelation || "")}</span>
       </span>
       <span class="picker-opt-ar" lang="ar">${esc(s.ar)}</span>
@@ -2069,7 +2069,7 @@ async function openSurah(n, jumpAyah, opts = {}) {
   currentData = {};
   const s = surahs.find((x) => x.n === n);
   show("readerView", 0);
-  $("readerTitle").textContent = `সূরা ${s.bn}${s.meaning ? ` (${s.meaning})` : ""}`;
+  $("readerTitle").textContent = `সূরা ${s.bn}${s.meaning ? ` — ${s.meaning}` : ""}`;
   fillAyahSelect($("readerAyahSelect"), s.ayahs, jumpAyah || 1);
   $("readerMeta").innerHTML = `<span class="reader-ar" lang="ar">${s.ar}</span><span class="reader-info">${bnNum(s.ayahs)} আয়াত · ${s.revelation || ""}</span><span class="badge-row center-row">${literalBadge(n)}</span>`;
   updateReaderReadProgress(n);
@@ -5380,7 +5380,7 @@ function initQuickJump() {
   const sSel = $("homeSurahSelect"), aSel = $("homeAyahSelect"), go = $("homeGoBtn");
   if (!sSel || !aSel || !go) return;
   sSel.innerHTML = surahs.map((s) =>
-    `<option value="${s.n}">${bnNum(s.n)}. সূরা ${esc(s.bn)}${s.meaning ? ` (${esc(s.meaning)})` : ""}</option>`).join("");
+    `<option value="${s.n}">${bnNum(s.n)}. সূরা ${esc(s.bn)}${s.meaning ? ` — ${esc(s.meaning)}` : ""}</option>`).join("");
   const start = (lastRead && surahs.find((x) => x.n === lastRead.surah)) || surahs[0];
   sSel.value = String(start.n);
   fillAyahSelect(aSel, start.ayahs, lastRead && lastRead.surah === start.n ? lastRead.ayah : 1);
