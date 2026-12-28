@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.34"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.35"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -348,15 +348,15 @@ function renderProgress() {
         <span class="progress-pct">${bnNum(pct)}%</span>
       </div>
       <div class="progress-main">
-        <div class="progress-head"><span>আক্ষরিক অনুবাদের অগ্রগতি</span><strong>${bnNum(done)} / ${bnNum(total)} আয়াত</strong></div>
+        <div class="progress-head"><span>বাংলা অনুবাদের অগ্রগতি</span><strong>${bnNum(done)} / ${bnNum(total)} আয়াত</strong></div>
         <div class="progress-bar"><div class="progress-fill" style="width:${Math.max(pct, 1)}%"></div></div>
       </div>
     </div>
-    <p class="progress-sub">আলহামদুলিল্লাহ — পুরো কোরআনের সকল সূরার সকল আয়াতের আক্ষরিক অনুবাদ সম্পূর্ণ।</p>
+    <p class="progress-sub">আলহামদুলিল্লাহ — পুরো কোরআনের সকল সূরার সকল আয়াতের বাংলা অনুবাদ সম্পূর্ণ।</p>
     <p class="progress-sub">⚠ সাধারণ অনুবাদে আক্ষরিক থেকে পার্থক্য পাওয়া গেছে এমন আয়াত: <strong>${bnNum(diffCount())}টি</strong> (পুরো কোরআনের ${bnNum(done)} আয়াত যাচাই করে)।</p>`;
   const box = $("progressBox"); if (box) box.innerHTML = html;
   const about = $("aboutProgress");
-  if (about) about.innerHTML = `<strong>আক্ষরিক অনুবাদ সম্পূর্ণ: ${bnNum(done)} / ${bnNum(total)} আয়াত (${bnNum(pct)}%)।</strong> পুরো কোরআনের সব সূরাই আক্ষরিক। সাধারণ অনুবাদে পার্থক্য চিহ্নিত আয়াত: ${bnNum(diffCount())}টি।`;
+  if (about) about.innerHTML = `<strong>বাংলা অনুবাদ সম্পূর্ণ: ${bnNum(done)} / ${bnNum(total)} আয়াত (${bnNum(pct)}%)।</strong> মূল বাংলা অনুবাদ তাইসিরুল কুরআনের সহজ ভাষায়, শুধু টেন্স ও সর্বনাম আরবি অনুযায়ী। সাধারণ অনুবাদে পার্থক্য চিহ্নিত আয়াত: ${bnNum(diffCount())}টি।`;
 }
 
 /* Header title (v3.40.1): inside a surah the top bar shows the surah
@@ -2031,7 +2031,7 @@ function ayahHtml(surah, verse) {
   let body = `<div class="arabic" lang="ar" dir="rtl">${esc(arabicClean)} <span class="ayah-end" aria-label="আয়াত ${bnNum(ayahN)} শেষ">﴿${bnNum(ayahN)}﴾</span></div>`;
   if (lit) body += `<div class="label">বাংলা উচ্চারণ</div><p class="pron">${esc(lit.pron)}</p>`;
   if (lit) {
-    body += `<div class="label">আক্ষরিক অনুবাদ (বাংলা)</div><p class="literal">${esc(lit.literal)}</p>`;
+    body += `<div class="label">বাংলা অনুবাদ — তাইসিরুল কুরআন (টেন্স ও সর্বনাম আরবি অনুযায়ী)</div><p class="literal">${esc(lit.literal)}</p>`;
   } else if (bnGeneral) {
     body += `<div class="label">সাধারণ অনুবাদ (বাংলা) — তাইসিরুল কুরআন</div><p class="general">${esc(bnGeneral)}</p>`;
   }
@@ -4318,7 +4318,7 @@ const chapterCache = new Map(); // surah -> Promise<{url, segments}>
 function playerStatus(msg) { const el = $("playerStatus"); if (el) el.textContent = msg; }
 function surahName(n) { const s = surahs.find((x) => x.n === n); return s ? s.bn : ""; }
 function surahAyahCount(n) { const s = surahs.find((x) => x.n === n); return s ? s.ayahs : 0; }
-function stageLabel(stage) { return stage === "bn" ? `বাংলা আক্ষরিক অনুবাদ (${bnVoiceLabel()})` : "আরবি তিলাওয়াত"; }
+function stageLabel(stage) { return stage === "bn" ? `বাংলা অনুবাদ (${bnVoiceLabel()})` : "আরবি তিলাওয়াত"; }
 function playingStatus() {
   if (player.ayah === 0) {
     playerStatus(`▶ সূরা ${surahName(player.surah)} · বিসমিল্লাহ · ${stageLabel(player.stage)} · স্ক্রিন লক করলেও চলবে`);
