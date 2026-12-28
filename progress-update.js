@@ -387,7 +387,7 @@ async function applyUpdate() {
   // No applied-version marker is written: if this reload somehow
   // still lands on the old version, the banner must come back.
   const btn = $("updateNowBtn");
-  btn.textContent = "আপডেট হচ্ছে… একটু অপেক্ষা করো"; btn.disabled = true;
+  btn.textContent = "আপডেট হচ্ছে… অনুগ্রহ করে একটু অপেক্ষা করুন"; btn.disabled = true;
   let reloaded = false;
   const reloadFresh = () => {
     if (reloaded) return; reloaded = true;
