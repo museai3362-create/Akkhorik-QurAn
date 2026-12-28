@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.36"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.37"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -356,7 +356,7 @@ function renderProgress() {
     <p class="progress-sub">⚠ সাধারণ অনুবাদে আক্ষরিক থেকে পার্থক্য পাওয়া গেছে এমন আয়াত: <strong>${bnNum(diffCount())}টি</strong> (পুরো কোরআনের ${bnNum(done)} আয়াত যাচাই করে)।</p>`;
   const box = $("progressBox"); if (box) box.innerHTML = html;
   const about = $("aboutProgress");
-  if (about) about.innerHTML = `<strong>বাংলা অনুবাদ সম্পূর্ণ: ${bnNum(done)} / ${bnNum(total)} আয়াত (${bnNum(pct)}%)।</strong> মূল বাংলা অনুবাদ তাইসিরুল কুরআনের সহজ ভাষায়, শুধু টেন্স ও সর্বনাম আরবি অনুযায়ী। সাধারণ অনুবাদে পার্থক্য চিহ্নিত আয়াত: ${bnNum(diffCount())}টি।`;
+  if (about) about.innerHTML = `<strong>বাংলা অনুবাদ সম্পূর্ণ: ${bnNum(done)} / ${bnNum(total)} আয়াত (${bnNum(pct)}%)।</strong> মূল বাংলা অনুবাদ আক্ষরিকভাবে আরবির অর্থ, টেন্স ও সর্বনাম অনুযায়ী। সাধারণ অনুবাদে পার্থক্য চিহ্নিত আয়াত: ${bnNum(diffCount())}টি।`;
 }
 
 /* Header title (v3.40.1): inside a surah the top bar shows the surah
@@ -2031,7 +2031,7 @@ function ayahHtml(surah, verse) {
   let body = `<div class="arabic" lang="ar" dir="rtl">${esc(arabicClean)} <span class="ayah-end" aria-label="আয়াত ${bnNum(ayahN)} শেষ">﴿${bnNum(ayahN)}﴾</span></div>`;
   if (lit) body += `<div class="label">বাংলা উচ্চারণ</div><p class="pron">${esc(lit.pron)}</p>`;
   if (lit) {
-    body += `<div class="label">বাংলা অনুবাদ — তাইসিরুল কুরআন (টেন্স ও সর্বনাম আরবি অনুযায়ী)</div><p class="literal">${esc(lit.literal)}</p>`;
+    body += `<div class="label">বাংলা অনুবাদ — আক্ষরিক</div><p class="literal">${esc(lit.literal)}</p>`;
   } else if (bnGeneral) {
     body += `<div class="label">সাধারণ অনুবাদ (বাংলা) — তাইসিরুল কুরআন</div><p class="general">${esc(bnGeneral)}</p>`;
   }
@@ -5064,7 +5064,7 @@ function playSingleAyah(surah, ayah) {
   }
   return startPlayback(surah, ayah, true);
 }
-/* Play from any ayah to the end of the surah (v3.52.36): Mamun was in
+/* Play from any ayah to the end of the surah (v3.52.37): Mamun was in
    one surah/ayah and had to go back to the start to hear the whole
    surah. Single-ayah play stays as it was; this is the continuous one.
    From ayah 1 it is the whole surah with Bismillah, from any later ayah
