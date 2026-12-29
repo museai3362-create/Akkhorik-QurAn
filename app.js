@@ -1,5 +1,5 @@
 "use strict";
-const APP_VERSION = "3.52.40"; // SINGLE source of truth for running version
+const APP_VERSION = "3.52.41"; // SINGLE source of truth for running version
 const API = "https://api.quran.com/api/v4";
 const $ = (id) => document.getElementById(id);
 const bnNum = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
@@ -5764,11 +5764,26 @@ checkRelatedInstalled();
 /* Live-update checking (poll + banner with changelog) lives in
    initLiveUpdate() above — no more silent reloads. */
 
+/* Register the service worker only after the app has opened and the
+   browser is idle (v3.52.41). Registering in <head> made the worker
+   precache ~94 shell files in parallel with the page's own 87 scripts
+   on a first visit — the same ~4 MB downloaded twice at once, so on a
+   slow phone connection the splash ("অনুগ্রহ করে একটু অপেক্ষা করুন…")
+   could sit there for minutes. The app itself opens first now; the
+   offline cache fills in quietly afterwards. */
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
-    reg.update();
-    reg.addEventListener("updatefound", () => setTimeout(checkForUpdate, 800));
-  }).catch(() => {});
+  const registerSW = () => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+      reg.update();
+      reg.addEventListener("updatefound", () => setTimeout(checkForUpdate, 800));
+    }).catch(() => {});
+  };
+  const whenIdle = () => {
+    if (window.requestIdleCallback) requestIdleCallback(registerSW, { timeout: 8000 });
+    else setTimeout(registerSW, 3000);
+  };
+  if (document.readyState === "complete") whenIdle();
+  else window.addEventListener("load", whenIdle, { once: true });
 }
 
 init();

@@ -1,9 +1,9 @@
-// আক্ষরিক কোরআন service worker — v3.52.40
+// আক্ষরিক কোরআন service worker — v3.52.41
 // Cache-first app shell (v3.42.12): offline open is instant from cache —
 // network-first made every script wait for the network to fail, leaving a
 // blank green screen on desktop. Updates arrive via the version banner +
 // a new worker precaching the new shell. Bump CACHE on every version.
-const CACHE = "akkhorik-quran-v3.52.40";
+const CACHE = "akkhorik-quran-v3.52.41";
 const AUDIO_CACHE = "akkhorik-quran-audio-v2"; // kept across app versions
 const OFFLINE_CACHE = "akkhorik-quran-offline-v1"; // downloaded surahs, kept across versions
 const DATA_CACHE = "akkhorik-quran-data-v1"; // all surah/tafsir data + fonts, kept across versions
@@ -13,7 +13,15 @@ const CORE = ["index.html", "styles.css", "app.js", "surahs-data.js", "offline.j
 async function precacheOne(cache, path) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch(path + (path.includes("?") ? "&" : "?") + "aqv=3.52.40", { cache: "reload" });
+      // Hard timeout per file: one stalled download must never hang the
+      // whole install (and with it, offline readiness) forever.
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      let res;
+      try {
+        res = await fetch(path + (path.includes("?") ? "&" : "?") + "aqv=3.52.41",
+          { cache: "reload", signal: ctrl.signal });
+      } finally { clearTimeout(timer); }
       if (res.ok) { await cache.put(path, res); return true; }
     } catch (err) { /* retry once below */ }
   }
@@ -25,7 +33,15 @@ self.addEventListener("install", (e) => {
   // over — otherwise keep the old worker/cache serving offline.
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    const results = await Promise.all(SHELL.map((path) => precacheOne(cache, path)));
+    // Batched precache (v3.52.41): 94 parallel downloads choked slow
+    // phone connections on first visit. Six at a time fills the cache
+    // just as surely without starving everything else on the network.
+    const results = new Array(SHELL.length).fill(false);
+    for (let i = 0; i < SHELL.length; i += 6) {
+      const batch = SHELL.slice(i, i + 6);
+      const got = await Promise.all(batch.map((path) => precacheOne(cache, path)));
+      got.forEach((ok, j) => { results[i + j] = ok; });
+    }
     const coreOk = CORE.every((path) => results[SHELL.indexOf(path)]);
     if (coreOk) await self.skipWaiting();
   })());
